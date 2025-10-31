@@ -11,3 +11,4 @@ const getEnv = (key: string, defaultValue?: string): string => {
 export const NODE_ENV = getEnv("NODE_ENV", "development");
 export const PORT = getEnv("PORT", "3000");
 export const MONGO_URL = getEnv("MONGO_URL");
+export const APP_ORIGIN = getEnv("APP_ORIGIN");

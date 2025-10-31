@@ -17,10 +17,13 @@ const connectToMongoDataBase = async () => {
 
   try {
     console.log("Connecting to MongoDB...");
+
     await mongoose.connect(process.env.MONGO_URL!);
+
     console.log("MongoDB connected successfully!");
     console.log(`Database Name: ${connection.name}`);
     console.log(`Host: ${connection.host}`);
+
   } catch (error) {
     console.error("Could not connect to Database:", error);
     process.exit(1);
@@ -28,6 +31,7 @@ const connectToMongoDataBase = async () => {
 
   process.on("SIGINT", async () => {
     await mongoose.connection.close();
+
     console.log("MongoDB connection closed on app termination");
     process.exit(0);
   });
