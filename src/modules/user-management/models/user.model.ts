@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema<IUser>(
       type: String,
       require: true,
       enum: Object.values(UserRole),
-      default: "customer",
+      default: UserRole.Customer,
     },
   },
   {

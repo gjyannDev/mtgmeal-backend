@@ -1,0 +1,14 @@
+const enum AppErrorCode {
+  InvalidAccessToken = "AUTH_INVALID_ACCESS_TOKEN",
+  InvalidRefreshToken = "AUTH_INVALID_REFRESH_TOKEN",
+  ExpiredToken = "AUTH_EXPIRED_TOKEN",
+  InvalidCredentials = "AUTH_INVALID_CREDENTIALS",
+  AccountNotVerified = "AUTH_ACCOUNT_NOT_VERIFIED",
+
+  UserAlreadyExists = "USER_ALREADY_EXISTS",
+  UserNotFound = "USER_NOT_FOUND",
+  EmailAlreadyInUse = "USER_EMAIL_ALREADY_IN_USE",
+  InvalidUserRole = "USER_INVALID_ROLE",
+}
+
+export default AppErrorCode;

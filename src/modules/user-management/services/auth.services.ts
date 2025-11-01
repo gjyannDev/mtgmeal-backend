@@ -1,6 +1,9 @@
 import jwt from "jsonwebtoken";
+import AppErrorCode from "../../../constants/appErrorCode";
 import { JWT_REFRESH_SECRET, JWT_SECRET } from "../../../constants/env";
-import { fifteenMinutesFromNow, oneYearFromNow } from "../../../utils/date";
+import { CONFLICT } from "../../../constants/http";
+import appAssert from "../../../utils/appAssert.utils";
+import { oneYearFromNow } from "../../../utils/date";
 import SessionModel from "../models/session.model";
 import UserModel from "../models/user.model";
 import VerificationCodeModel from "../models/verification.model";
@@ -11,13 +14,17 @@ import {
 } from "../types/user.types";
 
 export const createAccount = async (userData: CreateAccountParams) => {
+  console.log(userData)
   //Verify existing user doesnt exist
   const isExistingUser = await UserModel.exists({
     email: userData.email,
   });
-  if (!isExistingUser) {
-    throw new Error("Email already in use");
-  }
+  appAssert(
+    !isExistingUser,
+    CONFLICT,
+    "Email already in use",
+    AppErrorCode.EmailAlreadyInUse
+  );
 
   //create user
   const user = await UserModel.create({
@@ -65,7 +72,7 @@ export const createAccount = async (userData: CreateAccountParams) => {
       expiresIn: "30d",
     }
   );
-
+  
   //return user & tokens
   return {
     user,
