@@ -3,6 +3,7 @@ import { compareValue, hashValue } from "../../../utils/bcrypt";
 import { UserRole } from "../types/user.types";
 
 export interface IUser extends Document {
+  _id: mongoose.Types.ObjectId;
   email: string;
   password: string;
   verified: boolean;
@@ -10,6 +11,7 @@ export interface IUser extends Document {
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidate: string): Promise<boolean>;
+  omitPassword(): Pick<IUser, "_id" | "email" | "verified" | "role" | "createdAt" | "updatedAt">
 }
 
 const userSchema = new mongoose.Schema<IUser>(
@@ -43,6 +45,13 @@ userSchema.pre("save", async function (next) {
 userSchema.methods.comparePassword = async function (val: string) {
   return compareValue(val, this.password);
 };
+
+userSchema.methods.omitPassword = function () {
+  const user_data = this.toObject();
+  delete user_data.password;
+
+  return user_data
+}
 
 const UserModel = mongoose.model<IUser>("User", userSchema);
 

@@ -72,10 +72,10 @@ export const createAccount = async (userData: CreateAccountParams) => {
       expiresIn: "30d",
     }
   );
-  
+
   //return user & tokens
   return {
-    user,
+    user: user.omitPassword(),
     access_token,
     refresh_token,
   };
