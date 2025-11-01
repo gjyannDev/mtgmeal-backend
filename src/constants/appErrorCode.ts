@@ -4,6 +4,7 @@ const enum AppErrorCode {
   ExpiredToken = "AUTH_EXPIRED_TOKEN",
   InvalidCredentials = "AUTH_INVALID_CREDENTIALS",
   AccountNotVerified = "AUTH_ACCOUNT_NOT_VERIFIED",
+  InvalidEmailPassword = "AUTH_INVALID_EMAIL_PASSWORD",
 
   UserAlreadyExists = "USER_ALREADY_EXISTS",
   UserNotFound = "USER_NOT_FOUND",

@@ -35,7 +35,14 @@ export type CreateAccountParams = {
 };
 
 export type SetAuthCookiesParams = {
-  res: Response,
+  res: Response;
   access_token: string;
   refresh_token: string;
-}
+};
+
+export type SignInAccountParams = {
+  email: string;
+  password: string;
+  role: UserRole;
+  userAgent?: string;
+};

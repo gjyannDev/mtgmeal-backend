@@ -1,10 +1,10 @@
-import { CREATED } from "../../../constants/http";
+import { CREATED, OK } from "../../../constants/http";
 import catchErrors from "../../../utils/catchError.utils";
 import { setAuthCookies } from "../../../utils/cookie";
-import { createAccount } from "../services/auth.services";
-import { signUpSchema } from "../user.schema";
+import { createAccount, signInAccount } from "../services/auth.services";
+import { signInSchema, signUpSchema } from "../user.schema";
 
-export const signUpHandler = catchErrors(async (req, res) => {
+export const signUpController = catchErrors(async (req, res) => {
   //Validate the request
   const request_data = signUpSchema.parse({
     ...req.body,
@@ -24,4 +24,24 @@ export const signUpHandler = catchErrors(async (req, res) => {
   })
     .status(CREATED)
     .json(user);
+});
+
+export const signInController = catchErrors(async (req, res) => {
+  //Validate the request
+  const request_data = signInSchema.parse({
+    ...req.body,
+    userAgent: req.headers["user-agent"],
+  });
+
+  //Call service
+  const { access_token, refresh_token } = await signInAccount(request_data);
+
+  return setAuthCookies({ res, access_token, refresh_token })
+    .status(OK)
+    .json({ message: "Sign in Successfull" });
+});
+
+export const logOutController = catchErrors(async (req, res) => {
+  
+
 });
