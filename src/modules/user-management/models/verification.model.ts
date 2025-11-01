@@ -1,12 +1,5 @@
 import mongoose, { Document } from "mongoose";
-import { VerificationCodeType } from "../types/user.types";
-
-export interface IVerfication extends Document {
-  userId: mongoose.Types.ObjectId;
-  type: VerificationCodeType;
-  expiresAt: Date;
-  createdAt: Date;
-}
+import { IVerfication, VerificationCodeType } from "../types/user.types";
 
 const verificationCodeSchema = new mongoose.Schema<IVerfication>({
   userId: {

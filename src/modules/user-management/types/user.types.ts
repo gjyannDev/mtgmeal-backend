@@ -1,3 +1,20 @@
+import { Response } from "express";
+import mongoose from "mongoose";
+
+export interface IVerfication extends Document {
+  userId: mongoose.Types.ObjectId;
+  type: VerificationCodeType;
+  expiresAt: Date;
+  createdAt: Date;
+}
+
+export interface ISession extends Document {
+  userId: mongoose.Types.ObjectId;
+  userAgent?: string;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
 export enum UserRole {
   Customer = "customer",
   Admin = "admin",
@@ -10,9 +27,15 @@ export const enum VerificationCodeType {
   PasswordReset = "password_reset",
 }
 
-export type CreateAccount = {
+export type CreateAccountParams = {
   email: string;
   password: string;
   role: UserRole;
   userAgent?: string;
 };
+
+export type SetAuthCookiesParams = {
+  res: Response,
+  access_token: string;
+  refresh_token: string;
+}
