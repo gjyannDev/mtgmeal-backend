@@ -21,12 +21,10 @@ const userSchema = new mongoose.Schema<IUser>(
 );
 
 userSchema.pre("save", async function (next) {
-  //If not modified then don't continue hashing it
   if (!this.isModified("password")) {
     return next();
   }
 
-  //This able to hashed the password using bcrypt
   this.password = await hashValue(this.password);
   next();
 });
