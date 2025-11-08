@@ -1,18 +1,7 @@
 import mongoose from "mongoose";
-import { compareValue, hashValue } from "../../../utils/bcrypt";
+import { compareValue, hashValue } from "../../../utils/bcrypt.utils";
 import { UserRole } from "../types/user.types";
-
-export interface IUser extends Document {
-  userId: mongoose.Types.ObjectId;
-  email: string;
-  password: string;
-  verified: boolean;
-  role: string;
-  createdAt: Date;
-  updatedAt: Date;
-  comparePassword(candidate: string): Promise<boolean>;
-  omitPassword(): Pick<IUser, "userId" | "email" | "verified" | "role" | "createdAt" | "updatedAt">
-}
+import { IUser } from "../types/user.types";
 
 const userSchema = new mongoose.Schema<IUser>(
   {

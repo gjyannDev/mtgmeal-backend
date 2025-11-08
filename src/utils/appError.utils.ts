@@ -1,5 +1,5 @@
 import AppErrorCode from "../constants/appErrorCode";
-import { HttpStatusCode } from "../constants/http";
+import { HttpStatusCode } from "../constants/httpStatusCode";
 
 class AppError extends Error {
   constructor(
@@ -11,4 +11,4 @@ class AppError extends Error {
   }
 }
 
-export default AppError
+export default AppError;

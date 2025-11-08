@@ -7,7 +7,7 @@ const passwordSchema = z.string().min(8).max(55);
 export const signInSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
-  role: z.enum(UserRole).default(UserRole.Rider),
+  role: z.enum(UserRole).default(UserRole.Customer),
   userAgent: z.string().optional(),
 });
 

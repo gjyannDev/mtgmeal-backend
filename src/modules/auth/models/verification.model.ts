@@ -1,7 +1,7 @@
-import mongoose, { Document } from "mongoose";
-import { IVerfication, VerificationCodeType } from "../types/user.types";
+import mongoose from "mongoose";
+import { IVerification } from "../types/auth.types";
 
-const verificationCodeSchema = new mongoose.Schema<IVerfication>({
+const verificationCodeSchema = new mongoose.Schema<IVerification>({
   userId: {
     ref: "User",
     type: mongoose.Schema.Types.ObjectId,
@@ -13,7 +13,7 @@ const verificationCodeSchema = new mongoose.Schema<IVerfication>({
   expiresAt: { type: Date, required: true },
 });
 
-const VerificationCodeModel = mongoose.model<IVerfication>(
+const VerificationCodeModel = mongoose.model<IVerification>(
   "VerificationCode",
   verificationCodeSchema,
   "verification_codes"

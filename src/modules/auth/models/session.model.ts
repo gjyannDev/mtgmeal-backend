@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import { thirtyDaysFromNow } from "../../../utils/date";
-import { ISession } from "../types/user.types";
+import { thirtyDaysFromNow } from "../../../utils/date.utils";
+import { ISession } from "../types/auth.types";
 
 const sessionSchema = new mongoose.Schema<ISession>({
   userId: {

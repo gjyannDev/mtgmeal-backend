@@ -1,6 +1,9 @@
 import { ErrorRequestHandler, Response } from "express";
 import z from "zod";
-import { BAD_REQUEST, INTERNAL_SERVER_ERROR } from "../constants/http";
+import {
+  BAD_REQUEST,
+  INTERNAL_SERVER_ERROR,
+} from "../constants/httpStatusCode";
 import AppError from "../utils/appError.utils";
 
 const handleZodError = (res: Response, error: z.ZodError) => {

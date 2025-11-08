@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import AppErrorCode from "../constants/appErrorCode";
-import { HttpStatusCode } from "../constants/http";
+import { HttpStatusCode } from "../constants/httpStatusCode";
 import AppError from "./appError.utils";
 
 type AppAssertParams = (

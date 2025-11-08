@@ -5,6 +5,8 @@ const enum AppErrorCode {
   InvalidCredentials = "AUTH_INVALID_CREDENTIALS",
   AccountNotVerified = "AUTH_ACCOUNT_NOT_VERIFIED",
   InvalidEmailPassword = "AUTH_INVALID_EMAIL_PASSWORD",
+  MissingAccessToken = "MISSING_ACCESS_TOKEN",
+  MissingRefreshToken = "MISSING_REFRESH_TOKEN",
 
   UserAlreadyExists = "USER_ALREADY_EXISTS",
   UserNotFound = "USER_NOT_FOUND",
