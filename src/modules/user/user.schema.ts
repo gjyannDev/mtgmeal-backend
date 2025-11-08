@@ -19,3 +19,4 @@ export const signUpSchema = signInSchema
     message: "Password do not match",
     path: ["confirmPassword"],
   });
+

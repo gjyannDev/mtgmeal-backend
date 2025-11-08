@@ -1,5 +1,11 @@
+import { APP_ORIGIN } from "../../../config/env";
 import AppErrorCode from "../../../constants/appErrorCode";
-import { CONFLICT, UNAUTHORIZED } from "../../../constants/httpStatusCode";
+import {
+  CONFLICT,
+  INTERNAL_SERVER_ERROR,
+  NOT_FOUND,
+  UNAUTHORIZED,
+} from "../../../constants/httpStatusCode";
 import {
   RefreshTokenPayload,
   refreshTokenSignOptions,
@@ -22,6 +28,8 @@ import {
 import SessionModel from "../models/session.model";
 import VerificationCodeModel from "../models/verification.model";
 import { VerificationCodeType } from "../types/auth.types";
+import { sendEmail } from "../utils/email.utils";
+import { getVerifyEmailTemplate } from "../utils/emailTemplate.utils";
 
 export const createCustomerAccount = async (userData: CreateAccountParams) => {
   const isExistingUser = await UserModel.exists({
@@ -46,6 +54,14 @@ export const createCustomerAccount = async (userData: CreateAccountParams) => {
     type: VerificationCodeType.EmailVerification,
     expiresAt: fifteenMinutesFromNow(),
   });
+
+  const verification_url = `${APP_ORIGIN}/eamil/verify/${verification_code._id}`;
+
+  const { data, error } = await sendEmail({
+    to: user.email,
+    ...getVerifyEmailTemplate(verification_url),
+  });
+  if (error) console.error(error);
 
   const session = await SessionModel.create({
     userId: user_id,
@@ -163,5 +179,39 @@ export const refreshAccessToken = async (refreshToken: string) => {
   return {
     new_refresh_token,
     access_token,
+  };
+};
+
+export const verifyEmail = async (code: string) => {
+  const valid_code = await VerificationCodeModel.findOne({
+    _id: code,
+    type: VerificationCodeType.EmailVerification,
+    expiresAt: { $gt: new Date() },
+  });
+  appAssert(
+    valid_code,
+    NOT_FOUND,
+    "Invalid or Expired Verification Code",
+    AppErrorCode.INVALIDVERIFICATIONCODE
+  );
+
+  const update_verified = await UserModel.findByIdAndUpdate(
+    valid_code.userId,
+    {
+      verified: true,
+    },
+    { new: true }
+  );
+  appAssert(
+    update_verified,
+    INTERNAL_SERVER_ERROR,
+    "Failed to Verify Email",
+    AppErrorCode.FAILEDEMAILVERIFICATION
+  );
+
+  valid_code.deleteOne();
+
+  return {
+    user: update_verified.omitPassword(),
   };
 };

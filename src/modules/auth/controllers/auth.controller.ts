@@ -7,8 +7,6 @@ import {
 } from "../../../constants/httpStatusCode";
 import {
   clearAuthCookies,
-  signAccessToken,
-  signRefreshToken,
   verifyTokenByRole,
 } from "../../../modules/auth/utils/jwt.utils";
 import appAssert from "../../../utils/appAssert.utils";
@@ -20,11 +18,13 @@ import {
 } from "../../../utils/cookie.utils";
 import { UserRole } from "../../user/types/user.types";
 import { signInSchema, signUpSchema } from "../../user/user.schema";
+import { verificationCodeSchema } from "../auth.schemas";
 import SessionModel from "../models/session.model";
 import {
   createCustomerAccount,
   refreshAccessToken,
   signInAccount,
+  verifyEmail,
 } from "../services/auth.services";
 
 export const signUpController = catchErrors(async (req, res) => {
@@ -109,4 +109,12 @@ export const refreshController = catchErrors(async (req, res) => {
     .status(OK)
     .cookie("accessToken", access_token, getAccessTokenCookieOptions())
     .json({ message: "Access Token Refreshed" });
+});
+
+export const verifyEmailController = catchErrors(async (req, res) => {
+  const verification_code = verificationCodeSchema.parse(req.params.code);
+
+  await verifyEmail(verification_code);
+
+  return res.status(OK).json({ message: "Email was successfully verified" });
 });

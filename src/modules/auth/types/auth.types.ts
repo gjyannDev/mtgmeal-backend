@@ -30,3 +30,10 @@ export type SetAuthCookiesParams = {
 export type SignOptionsAndSecret = SignOptions & {
   secret: string;
 };
+
+export type sendEmailParams = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}
