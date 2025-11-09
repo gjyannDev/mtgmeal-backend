@@ -37,3 +37,8 @@ export type sendEmailParams = {
   text: string;
   html: string;
 }
+
+export type ResetPasswordParams = {
+  password: string,
+  verificationCode: string
+}

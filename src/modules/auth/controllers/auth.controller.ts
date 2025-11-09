@@ -18,11 +18,17 @@ import {
 } from "../../../utils/cookie.utils";
 import { UserRole } from "../../user/types/user.types";
 import { signInSchema, signUpSchema } from "../../user/user.schema";
-import { verificationCodeSchema } from "../auth.schemas";
+import {
+  emailSchema,
+  resetPasswordScehma,
+  verificationCodeSchema,
+} from "../auth.schemas";
 import SessionModel from "../models/session.model";
 import {
   createCustomerAccount,
   refreshAccessToken,
+  resetPassword,
+  sendEmailPasswordReset,
   signInAccount,
   verifyEmail,
 } from "../services/auth.services";
@@ -117,4 +123,24 @@ export const verifyEmailController = catchErrors(async (req, res) => {
   await verifyEmail(verification_code);
 
   return res.status(OK).json({ message: "Email was successfully verified" });
+});
+
+export const sendEmailPasswordResetController = catchErrors(
+  async (req, res) => {
+    const request_email_data = emailSchema.parse(req.body.email);
+
+    await sendEmailPasswordReset(request_email_data);
+
+    return res.status(OK).json({ message: "Password Reset Email Send." });
+  }
+);
+
+export const resetPasswordController = catchErrors(async (req, res) => {
+  const request_data = resetPasswordScehma.parse(req.body);
+
+  await resetPassword(request_data);
+
+  return clearAuthCookies(res).status(OK).json({
+    message: "Password Reset Successfull",
+  });
 });
