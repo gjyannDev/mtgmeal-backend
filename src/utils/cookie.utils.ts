@@ -2,17 +2,18 @@ import { CookieOptions } from "express";
 import { SetAuthCookiesParams } from "../modules/auth/types/auth.types";
 import { fifteenMinutesFromNow, thirtyDaysFromNow } from "./date.utils";
 
-const secure = process.env.NODE_ENV !== "development";
+const isProduction = process.env.NODE_ENV === "production";
 
 const defaults: CookieOptions = {
-  sameSite: "strict",
+  sameSite: isProduction ? "none" : "lax",
   httpOnly: true,
-  secure: secure,
+  secure: isProduction,
 };
 
 export const getAccessTokenCookieOptions = (): CookieOptions => ({
   ...defaults,
   expires: fifteenMinutesFromNow(),
+  path: "/",
 });
 
 export const getRefreshTokenCookieOptions = (): CookieOptions => ({
