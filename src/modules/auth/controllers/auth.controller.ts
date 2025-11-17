@@ -91,11 +91,11 @@ export const logOutController = catchErrors(async (req, res) => {
 });
 
 export const refreshController = catchErrors(async (req, res) => {
-  const refresh_token = req.cookies.refreshToken as string;
+  const refresh_token = (req.cookies?.refreshToken as string) || undefined;
   appAssert(
     refresh_token,
     UNAUTHORIZED,
-    "Missing Token",
+    "Missing Refresh Token",
     AppErrorCode.MissingRefreshToken
   );
 

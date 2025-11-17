@@ -112,7 +112,7 @@ export const signInAccount = async (userData: SignInAccountParams) => {
   );
 
   const session = await SessionModel.create({
-    user_id,
+    userId: user_id,
     userAgent: userData.userAgent,
   });
   const session_id = session._id;
@@ -153,7 +153,8 @@ export const refreshAccessToken = async (refreshToken: string) => {
     AppErrorCode.ExpiredToken
   );
 
-  const userId = (session as any).user_id ?? (session as any).userId;
+  const userId = session.userId;
+  console.log("USER ID: ", userId)
   const user = await UserModel.findById(userId);
   appAssert(
     user,

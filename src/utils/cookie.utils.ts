@@ -5,7 +5,7 @@ import { fifteenMinutesFromNow, thirtyDaysFromNow } from "./date.utils";
 const isProduction = process.env.NODE_ENV === "production";
 
 const defaults: CookieOptions = {
-  sameSite: isProduction ? "none" : "lax",
+  sameSite: "strict",
   httpOnly: true,
   secure: isProduction,
 };
