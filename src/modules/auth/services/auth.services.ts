@@ -154,7 +154,6 @@ export const refreshAccessToken = async (refreshToken: string) => {
   );
 
   const userId = session.userId;
-  console.log("USER ID: ", userId)
   const user = await UserModel.findById(userId);
   appAssert(
     user,
