@@ -1,0 +1,35 @@
+import { RequestHandler } from "express";
+import AppErrorCode from "../constants/appErrorCode";
+import { UNAUTHORIZED } from "../constants/httpStatusCode";
+import {
+  accessTokenSignOptions,
+  verifyToken,
+} from "../modules/auth/utils/jwt.utils";
+import appAssert from "../utils/appAssert.utils";
+
+const authenticate: RequestHandler = (req, res, next) => {
+  const access_token = req.cookies.accessToken as string | undefined;
+  appAssert(
+    access_token,
+    UNAUTHORIZED,
+    "Not authorized",
+    AppErrorCode.InvalidAccessToken
+  );
+
+  const { error, payload } = verifyToken(
+    access_token,
+    accessTokenSignOptions.secret
+  );
+  appAssert(
+    payload,
+    UNAUTHORIZED,
+    error === "jwt expired" ? "Token expired" : "Invalid token",
+    AppErrorCode.InvalidAccessToken
+  );
+
+  req.userId = payload.userId;
+  req.sessionId = payload.sessionId;
+  next();
+};
+
+export default authenticate;
