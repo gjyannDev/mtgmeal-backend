@@ -6,10 +6,11 @@ import mongoose from "mongoose";
 import connectToMongoDataBase from "./config/db.connection";
 import { APP_ORIGIN, NODE_ENV, PORT } from "./config/env";
 import { OK } from "./constants/httpStatusCode";
+import authenticate from "./middleware/authenticate.middleware";
 import errorHandler from "./middleware/error.middleware";
+import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
 import userRouter from "./modules/user/routers/user.routes";
-import authenticate from "./middleware/authenticate.middleware";
 
 const app = express();
 
@@ -30,6 +31,7 @@ app.get("/", (req, res) => {
 });
 
 app.use("/auth", authRouter);
+app.use("/auth/admin", authAdminRouter);
 app.use("/user", authenticate, userRouter);
 
 app.use(errorHandler);

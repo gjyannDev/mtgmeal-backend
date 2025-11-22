@@ -17,6 +17,8 @@ const enum AppErrorCode {
   UserNotFound = "USER_NOT_FOUND",
   EmailAlreadyInUse = "USER_EMAIL_ALREADY_IN_USE",
   InvalidUserRole = "USER_INVALID_ROLE",
+
+  ForbiddenResource = "INSUFFICIENT_PERMISSION"
 }
 
 export default AppErrorCode;

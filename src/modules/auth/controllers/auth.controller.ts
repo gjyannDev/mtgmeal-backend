@@ -52,13 +52,15 @@ export const signUpController = catchErrors(async (req, res) => {
     .json(user);
 });
 
-export const signInController = catchErrors(async (req, res) => {
+export const customerSignInController = catchErrors(async (req, res) => {
   const request_data = signInSchema.parse({
     ...req.body,
     userAgent: req.headers["user-agent"],
   });
 
-  const { access_token, refresh_token } = await signInAccount(request_data);
+  const { access_token, refresh_token } = await signInAccount(request_data, {
+    allowedRoles: [UserRole.Customer],
+  });
 
   return setAuthCookies({ res, access_token, refresh_token })
     .status(OK)

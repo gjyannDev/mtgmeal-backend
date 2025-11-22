@@ -4,16 +4,16 @@ import {
   refreshController,
   resetPasswordController,
   sendEmailPasswordResetController,
-  signInController,
+  customerSignInController,
   signUpController,
   verifyEmailController,
 } from "../controllers/auth.controller";
 
 const authRouter = Router();
-  
+
 //Post
 authRouter.post("/signup", signUpController);
-authRouter.post("/signin", signInController);
+authRouter.post("/signin", customerSignInController);
 authRouter.post("/password/forgot", sendEmailPasswordResetController);
 authRouter.post("/password/reset", resetPasswordController);
 

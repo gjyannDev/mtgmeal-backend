@@ -16,7 +16,10 @@ export interface IUser extends Document {
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidate: string): Promise<boolean>;
-  omitPassword(): Pick<IUser, "userId" | "email" | "verified" | "role" | "createdAt" | "updatedAt">
+  omitPassword(): Pick<
+    IUser,
+    "userId" | "email" | "verified" | "role" | "createdAt" | "updatedAt"
+  >;
 }
 
 export type CreateAccountParams = {
@@ -31,4 +34,8 @@ export type SignInAccountParams = {
   password: string;
   role: UserRole;
   userAgent?: string;
+};
+
+export type SignInAccountOpts = {
+  allowedRoles?: UserRole[];
 };

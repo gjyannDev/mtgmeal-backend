@@ -26,6 +26,7 @@ import {
 import UserModel from "../../user/models/user.model";
 import {
   CreateAccountParams,
+  SignInAccountOpts,
   SignInAccountParams,
   UserRole,
 } from "../../user/types/user.types";
@@ -93,7 +94,10 @@ export const createCustomerAccount = async (userData: CreateAccountParams) => {
   };
 };
 
-export const signInAccount = async (userData: SignInAccountParams) => {
+export const signInAccount = async (
+  userData: SignInAccountParams,
+  options: SignInAccountOpts = {}
+) => {
   const user = await UserModel.findOne({ email: userData.email });
   appAssert(
     user,
@@ -102,6 +106,19 @@ export const signInAccount = async (userData: SignInAccountParams) => {
     AppErrorCode.InvalidEmailPassword
   );
   const user_id = user._id;
+
+  if (options.allowedRoles && options.allowedRoles.length > 0) {
+    const is_role_allowed = options.allowedRoles.includes(
+      user.role as UserRole
+    );
+
+    appAssert(
+      is_role_allowed,
+      UNAUTHORIZED,
+      "Invalid email or password",
+      AppErrorCode.InvalidEmailPassword
+    );
+  }
 
   const isPasswordMatch = await user.comparePassword(userData.password);
   appAssert(
