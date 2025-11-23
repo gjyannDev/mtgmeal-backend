@@ -18,7 +18,10 @@ const enum AppErrorCode {
   EmailAlreadyInUse = "USER_EMAIL_ALREADY_IN_USE",
   InvalidUserRole = "USER_INVALID_ROLE",
 
-  ForbiddenResource = "INSUFFICIENT_PERMISSION"
+  ForbiddenResource = "INSUFFICIENT_PERMISSION",
+
+  //Meal Plans
+  MealPlanNameExist = "MEAL_PLAN_NAME_EXIST"
 }
 
 export default AppErrorCode;

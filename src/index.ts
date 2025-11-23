@@ -10,6 +10,7 @@ import authenticate from "./middleware/authenticate.middleware";
 import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
+import mealPlanCategoryRouter from "./modules/meal-plans/routers/meal-plan.category.routes";
 import userRouter from "./modules/user/routers/user.routes";
 
 const app = express();
@@ -33,6 +34,7 @@ app.get("/", (req, res) => {
 app.use("/auth", authRouter);
 app.use("/auth/admin", authAdminRouter);
 app.use("/user", authenticate, userRouter);
+app.use("/meal-plan", mealPlanCategoryRouter);
 
 app.use(errorHandler);
 
