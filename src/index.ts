@@ -3,6 +3,7 @@ import cors from "cors";
 import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
+import path from "path";
 import connectToMongoDataBase from "./config/db.connection";
 import { APP_ORIGIN, NODE_ENV, PORT } from "./config/env";
 import { OK } from "./constants/httpStatusCode";
@@ -11,6 +12,7 @@ import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
 import mealPlanCategoryRouter from "./modules/meal-plans/routers/meal-plan.category.routes";
+import uploadRouter from "./modules/uploads/routers/uploads.routes";
 import userRouter from "./modules/user/routers/user.routes";
 
 const app = express();
@@ -35,6 +37,9 @@ app.use("/auth", authRouter);
 app.use("/auth/admin", authAdminRouter);
 app.use("/user", authenticate, userRouter);
 app.use("/meal-plan", mealPlanCategoryRouter);
+app.use("/api/uploads", uploadRouter);
+
+app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
 app.use(errorHandler);
 

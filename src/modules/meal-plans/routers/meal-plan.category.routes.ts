@@ -8,5 +8,4 @@ mealPlanCategoryRouter.post("/meal-plan-categories", createMealPlanController)
 
 //Get
 
-
 export default mealPlanCategoryRouter;
