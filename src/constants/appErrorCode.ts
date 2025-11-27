@@ -21,7 +21,8 @@ const enum AppErrorCode {
   ForbiddenResource = "INSUFFICIENT_PERMISSION",
 
   //Meal Plans
-  MealPlanNameExist = "MEAL_PLAN_NAME_EXIST"
+  MealPlanNameExist = "MEAL_PLAN_NAME_EXIST",
+  MealPlanDoesNotExist = "MEAL_PLAN_NOT_FOUND"
 }
 
 export default AppErrorCode;
