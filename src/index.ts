@@ -12,6 +12,7 @@ import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
 import mealPlanCategoryRouter from "./modules/meal-plans/routers/meal-plan.category.routes";
+import paymentRouter from "./modules/payments/routers/payment.routes";
 import uploadRouter from "./modules/uploads/routers/uploads.routes";
 import userRouter from "./modules/user/routers/user.routes";
 
@@ -38,6 +39,7 @@ app.use("/auth/admin", authAdminRouter);
 app.use("/user", authenticate, userRouter);
 app.use("/meal-plan", mealPlanCategoryRouter);
 app.use("/api/uploads", uploadRouter);
+app.use("/payment", paymentRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
