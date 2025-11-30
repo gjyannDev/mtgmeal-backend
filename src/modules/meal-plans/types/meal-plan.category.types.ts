@@ -35,3 +35,5 @@ export interface MealPlanCategory extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+//Stores
