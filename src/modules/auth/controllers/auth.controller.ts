@@ -84,7 +84,10 @@ export const logOutController = catchErrors(async (req, res) => {
       await SessionModel.findByIdAndDelete(payload.sessionId);
     }
 
-    return clearAuthCookies(res).json({ message: "Log out successfull" });
+    return clearAuthCookies(res).json({
+      success: true,
+      message: "Log out successfull",
+    });
   } catch (error) {
     res.status(FORBIDDEN).json({
       message: "Forbidden Invalid Role",
