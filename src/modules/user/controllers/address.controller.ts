@@ -30,6 +30,13 @@ export const getDefaultAddressByIdController = catchErrors(async (req, res) => {
 export const createAddressController = catchErrors(async (req, res) => {
   const request_body = AddressSchema.parse(req.body);
 
+  if (request_body.isDefault) {
+    await AddressModel.updateMany(
+      { userId: req.userId, isDefault: true },
+      { $set: { isDefault: false } }
+    );
+  }
+
   const data = {
     ...request_body,
     userId: req.userId,
