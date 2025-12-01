@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import { compareValue, hashValue } from "../../../utils/bcrypt.utils";
-import { UserRole } from "../types/user.types";
-import { IUser } from "../types/user.types";
+import { IUser, UserRole } from "../types/user.types";
 
 const userSchema = new mongoose.Schema<IUser>(
   {

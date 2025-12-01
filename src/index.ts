@@ -14,6 +14,7 @@ import authRouter from "./modules/auth/routers/auth.routes";
 import mealPlanCategoryRouter from "./modules/meal-plans/routers/meal-plan.category.routes";
 import paymentRouter from "./modules/payments/routers/payment.routes";
 import uploadRouter from "./modules/uploads/routers/uploads.routes";
+import addressRouter from "./modules/user/routers/address.routes";
 import userRouter from "./modules/user/routers/user.routes";
 
 const app = express();
@@ -40,6 +41,7 @@ app.use("/user", authenticate, userRouter);
 app.use("/meal-plan", mealPlanCategoryRouter);
 app.use("/api/uploads", uploadRouter);
 app.use("/payment", paymentRouter);
+app.use("/address", authenticate, addressRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
