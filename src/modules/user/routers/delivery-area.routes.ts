@@ -1,8 +1,12 @@
 import { Router } from "express";
-import { getAllDeliveryAreaController } from "../controllers/delivery-area.controller";
+import {
+  createDeliveryAreaController,
+  getAllDeliveryAreaController,
+} from "../controllers/delivery-area.controller";
 
-const deliveryAreaRouter = Router()
+const deliveryAreaRouter = Router();
 
-deliveryAreaRouter.get("/get-all-area", getAllDeliveryAreaController)
+deliveryAreaRouter.get("/get-all-area", getAllDeliveryAreaController);
+deliveryAreaRouter.post("/post-area", createDeliveryAreaController);
 
 export default deliveryAreaRouter;

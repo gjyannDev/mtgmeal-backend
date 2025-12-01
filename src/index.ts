@@ -54,7 +54,7 @@ app.use("/meal-plan", mealPlanCategoryRouter);
 app.use("/api/uploads", uploadRouter);
 app.use("/payment", paymentRouter);
 app.use("/address", authenticate, addressRouter);
-app.use("/address", deliveryAreaRouter);
+app.use("/delivery-area", deliveryAreaRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 

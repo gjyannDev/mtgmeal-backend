@@ -33,3 +33,9 @@ export const AddressSchema = z.object({
   isDefault: z.boolean().optional().default(false),
   email: z.string().email({ message: "Invalid email address" }),
 });
+
+//Delivery Area Schema
+export const DeliveryAreaSchema = z.object({
+  areaName: z.string().nonempty().min(1, "Area name is required."),
+  deliveryFee: z.number().min(1, "Delivery fee is required.")
+});
