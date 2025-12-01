@@ -1,8 +1,9 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import "dotenv/config";
-import express from "express";
+import express, { Request } from "express";
 import mongoose from "mongoose";
+import morgan from "morgan";
 import path from "path";
 import connectToMongoDataBase from "./config/db.connection";
 import { APP_ORIGIN, NODE_ENV, PORT } from "./config/env";
@@ -15,7 +16,9 @@ import mealPlanCategoryRouter from "./modules/meal-plans/routers/meal-plan.categ
 import paymentRouter from "./modules/payments/routers/payment.routes";
 import uploadRouter from "./modules/uploads/routers/uploads.routes";
 import addressRouter from "./modules/user/routers/address.routes";
+import deliveryAreaRouter from "./modules/user/routers/delivery-area.routes";
 import userRouter from "./modules/user/routers/user.routes";
+import { customColoredFormat } from "./utils/logs.utils";
 
 const app = express();
 
@@ -35,6 +38,15 @@ app.get("/", (req, res) => {
   });
 });
 
+morgan.token("req-body", (req: Request) => {
+  if (req.method === "POST" || req.method === "PUT") {
+    return JSON.stringify(req.body);
+  }
+  return "";
+});
+
+app.use(morgan(customColoredFormat as any))
+
 app.use("/auth", authRouter);
 app.use("/auth/admin", authAdminRouter);
 app.use("/user", authenticate, userRouter);
@@ -42,6 +54,7 @@ app.use("/meal-plan", mealPlanCategoryRouter);
 app.use("/api/uploads", uploadRouter);
 app.use("/payment", paymentRouter);
 app.use("/address", authenticate, addressRouter);
+app.use("/address", deliveryAreaRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
