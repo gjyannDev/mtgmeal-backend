@@ -45,6 +45,8 @@ export const setDefaultAddressController = catchErrors(async (req, res) => {
   const { addressId } = req.params;
   appAssert(addressId, NOT_FOUND, "Address ID not found.");
 
+  await AddressModel.updateMany({ userId: req.userId }, { isDefault: false });
+
   const set_default = await AddressModel.findByIdAndUpdate(
     addressId,
     {

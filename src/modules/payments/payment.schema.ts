@@ -51,17 +51,13 @@ export const CreateSessionParamsSchema = z.object({
   line_items: z
     .array(PaymentLineItemsSchema)
     .nonempty("At least one line item is required"),
-
   payment_method_types: z
     .array(PaymentMethodTypeEnum)
     .nonempty("At least one payment method is required"),
-
   send_email_receipt: z.boolean().default(false),
   show_description: z.boolean().default(true),
   show_line_items: z.boolean().default(true),
-
   description: z.string().nullable().optional(),
-
   cancel_url: RedirectUrlSchema,
   success_url: RedirectUrlSchema,
 });
@@ -78,9 +74,8 @@ export const PaymongoCreateSessionPayload = z.object({
     id: z.string(),
     type: z.string(),
     attributes: CreateSessionParamsSchema,
-
-  })
-})
+  }),
+});
 
 export type CreateSessionValueTypes = z.infer<typeof CreateSessionSchema>;
 
