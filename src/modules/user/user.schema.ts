@@ -20,3 +20,22 @@ export const signUpSchema = signInSchema
     path: ["confirmPassword"],
   });
 
+//Address Schema
+export const AddressSchema = z.object({
+  fullName: z.string().min(1, "Name is required"),
+  line1: z.string().nonempty({ message: "Line1 is required" }),
+  line2: z.string().optional(),
+  city: z.string().nonempty({ message: "City is required" }),
+  state: z.string().optional(),
+  postalCode: z.string().nonempty({ message: "Postal code is required" }),
+  country: z.string().nonempty({ message: "Country is required" }),
+  phone: z.string().optional(),
+  isDefault: z.boolean().optional().default(false),
+  email: z.string().email({ message: "Invalid email address" }),
+});
+
+//Delivery Area Schema
+export const DeliveryAreaSchema = z.object({
+  areaName: z.string().nonempty().min(1, "Area name is required."),
+  deliveryFee: z.number().min(1, "Delivery fee is required.")
+});

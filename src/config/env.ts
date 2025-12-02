@@ -15,3 +15,4 @@ export const APP_ORIGIN = getEnv("APP_ORIGIN");
 export const JWT_SECRET = getEnv("JWT_SECRET");
 export const JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
 export const RESEND_API_KEY = getEnv("RESEND_API_KEY");
+export const PAYMONGO_SECRET_KEY = getEnv("PAYMONGO_SECRET_KEY");

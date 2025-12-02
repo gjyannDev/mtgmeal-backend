@@ -1,0 +1,52 @@
+import paymongoClient from "../../../config/api/paymongo-client";
+import {
+  CreateSessionValueTypes,
+  PaymongoCreateSessionAttributes,
+} from "../payment.schema";
+
+export const createPaymongoCheckoutSessionService = async (
+  paymentData: CreateSessionValueTypes
+) => {
+  const { billing, lineItems } = paymentData;
+
+  const attributes_data: PaymongoCreateSessionAttributes = {
+    data: {
+      attributes: {
+        billing: {
+          address: {
+            city: billing.address.city,
+            country: billing.address.country,
+            line1: billing.address.line1,
+            line2: billing.address.line2,
+            postal_code: billing.address.postal_code,
+            state: billing.address.state,
+          },
+          email: billing.email,
+          name: billing.name,
+          phone: billing.phone,
+        },
+        line_items: lineItems.map((item) => ({
+          name: item.name,
+          description: item.description,
+          amount: item.amount,
+          currency: item.currency,
+          quantity: item.quantity,
+        })),
+        payment_method_types: ["gcash", "paymaya", "card"],
+        send_email_receipt: false, //When in production make sure it's true
+        show_description: true,
+        show_line_items: true,
+        cancel_url: "https://example.com", //Add path for cancel page
+        description: "MTG Meal Plan Checkout",
+        success_url: "https://example.com", //Add paht for successfull page
+      },
+    },
+  };
+
+  const create_checkout_session = await paymongoClient.post(
+    "/checkout_sessions",
+    attributes_data
+  );
+
+  return create_checkout_session.data;
+};

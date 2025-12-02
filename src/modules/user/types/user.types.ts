@@ -39,3 +39,20 @@ export type SignInAccountParams = {
 export type SignInAccountOpts = {
   allowedRoles?: UserRole[];
 };
+
+//User Address Types
+export interface IAddress extends Document {
+  userId: mongoose.Types.ObjectId;
+  fullName: string;
+  email: string;
+  phone: string;
+  city: string;
+  country: string;
+  line1: string;
+  line2: string;
+  postalCode: string;
+  state: string;
+  isDefault: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
