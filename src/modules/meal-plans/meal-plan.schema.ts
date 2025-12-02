@@ -1,0 +1,40 @@
+import z from "zod";
+import { MealPlanStatusEnum } from "./types/meal-plan.category.types";
+
+const pipedUrlSchema = z.string().trim().min(1, "Image URL is required");
+
+export const ThumbnailImageSchema = z.object({
+  url: pipedUrlSchema,
+  originalName: z.string().optional(),
+  mimeType: z.string().optional(),
+  sizeInKb: z.number().optional(),
+});
+
+export const PricePerBundleSchema = z.object({
+  days: z.number().int().min(1, "Days must be at least 1"),
+  price: z.number().nonnegative(),
+});
+
+const DayBundleSchema = z
+  .number()
+  .int()
+  .min(1, "Minimum is 1")
+  .max(99, "Maximum 2 digits allowed");
+
+export const MealPlanOptionSchema = z.object({
+  label: z.string().min(1, "Label is required"),
+  calories: z.number().int().nonnegative(),
+  mealsPerDay: z.number().int().min(1, "Meals per day must be at least 1"),
+  pricesPerBundle: z.array(PricePerBundleSchema),
+});
+
+export const MealPlanCategorySchema = z.object({
+  mealPlanName: z.string().trim().min(1, "Meal Plan Name is Required."),
+  status: z.enum([MealPlanStatusEnum.Active, MealPlanStatusEnum.Inactive]),
+  description: z.string().min(1, "Descriptio is Required."),
+  thumbnailImages: z.array(ThumbnailImageSchema),
+  dayBundles: z.array(DayBundleSchema),
+  options: z.array(MealPlanOptionSchema),
+});
+
+export type MealPlanCategoryType = z.infer<typeof MealPlanCategorySchema>;
