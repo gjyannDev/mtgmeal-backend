@@ -22,7 +22,10 @@ const enum AppErrorCode {
 
   //Meal Plans
   MealPlanNameExist = "MEAL_PLAN_NAME_EXIST",
-  MealPlanDoesNotExist = "MEAL_PLAN_NOT_FOUND"
+  MealPlanDoesNotExist = "MEAL_PLAN_NOT_FOUND",
+
+  //Web Hooks
+  SIGNATUREINVALID = "SIGNATURE_INVALID"
 }
 
 export default AppErrorCode;

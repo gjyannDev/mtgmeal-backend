@@ -26,3 +26,22 @@ export type CreateSessionType = {
   billing: PaymentBilling;
   lineItems: PaymentLineItems[];
 };
+
+export type PayMongoWebhook = {
+  data: {
+    id: string;
+    type: string;
+    attributes: {
+      type: string; // e.g., "checkout_session.paid"
+      data: {
+        id: string;
+        type: string;
+        attributes: {
+          id: string; // session ID
+          amount: number;
+          metadata: { orderId: string; userId: string };
+        };
+      };
+    };
+  };
+};

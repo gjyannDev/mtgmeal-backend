@@ -50,3 +50,7 @@ export const createPaymongoCheckoutSessionService = async (
 
   return create_checkout_session.data;
 };
+
+export const paymentWebhooksServices = async () => {
+  
+}
