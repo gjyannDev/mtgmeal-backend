@@ -19,3 +19,6 @@ export const PAYMONGO_SECRET_KEY = getEnv("PAYMONGO_SECRET_KEY");
 export const PAYMONGO_WEBHOOK_SECRET_KEY = getEnv(
   "PAYMONGO_WEBHOOK_SECRET_KEY"
 );
+export const REDIS_HOST = getEnv("REDIS_HOST");
+export const REDIS_PORT = getEnv("REDIS_PORT");
+export const LOG_LEVEL = getEnv("LOG_LEVEL");

@@ -13,14 +13,24 @@ import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
 import mealPlanCategoryRouter from "./modules/meal-plans/routers/meal-plan.category.routes";
+import { paymentWebhookController } from "./modules/payments/controllers/payment-webhook.controller";
 import paymentRouter from "./modules/payments/routers/payment.routes";
 import uploadRouter from "./modules/uploads/routers/uploads.routes";
 import addressRouter from "./modules/user/routers/address.routes";
 import deliveryAreaRouter from "./modules/user/routers/delivery-area.routes";
 import userRouter from "./modules/user/routers/user.routes";
+import "./queues/payment.job";
+import agenda from "./queues/payment.queue";
 import { customColoredFormat } from "./utils/logs.utils";
 
 const app = express();
+
+//Called before adding the express.json middleware
+app.post(
+  "/payment/webhooks/paymongo",
+  express.raw({ type: "*/*" }),
+  paymentWebhookController
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -40,12 +50,13 @@ app.get("/", (req, res) => {
 
 morgan.token("req-body", (req: Request) => {
   if (req.method === "POST" || req.method === "PUT") {
+    if (Buffer.isBuffer(req.body)) return "<raw buffer>";
     return JSON.stringify(req.body);
   }
   return "";
 });
 
-app.use(morgan(customColoredFormat as any))
+app.use(morgan(customColoredFormat as any));
 
 app.use("/auth", authRouter);
 app.use("/auth/admin", authAdminRouter);
@@ -63,8 +74,12 @@ app.use(errorHandler);
 app.listen(PORT, async () => {
   console.log(`Server listening on port ${PORT} in ${NODE_ENV} environment`);
   console.log(`Serving is running on http://localhost:${PORT}`);
+
   //Use to see if the model is already on the database
   console.log(mongoose.modelNames());
 
   await connectToMongoDataBase();
+
+  await agenda.start();
+  console.log("Agenda scheduler started");
 });
