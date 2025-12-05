@@ -15,6 +15,7 @@ const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
     customerEmail: { type: String, default: null },
     paymentMethodTypes: { type: [String], required: true },
     paymentMethodUsed: { type: String, required: true },
+    mealPlanName: { type: String, required: true },
   },
   { timestamps: true }
 );

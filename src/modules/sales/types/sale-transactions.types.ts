@@ -6,6 +6,7 @@ export interface ISaleTransaction extends Document {
   customerEmail: string | null;
   paymentMethodTypes: string[];
   paymentMethodUsed: string | null;
+  mealPlanName: string;
   createdAt: Date;
   updatedAt: Date;
 }

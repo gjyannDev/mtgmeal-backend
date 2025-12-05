@@ -9,6 +9,8 @@ export async function SaveSaleTransaction(
   const intent = session.payment_intent;
   const paymentIntentId = intent.id;
 
+  const selectedMealPlan = session.line_items[0].name
+
   const filter = { paymentIntentId: paymentIntentId };
   const update = {
     $set: {
@@ -18,6 +20,7 @@ export async function SaveSaleTransaction(
       customerEmail: session.billing?.email ?? null,
       paymentMethodTypes: session.payment_method_types ?? [],
       paymentMethodUsed: session.payment_method_used ?? null,
+      mealPlanName: selectedMealPlan,
     },
     $setOnInsert: { paymentIntentId: paymentIntentId },
   };
