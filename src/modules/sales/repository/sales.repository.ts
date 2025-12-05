@@ -45,7 +45,7 @@ export async function findTransactionByPaymentId(paymentId: string) {
 export async function getAllSalesTransactions() {
   return await SaleTransactions.find({})
     .select(
-      "ammount currency createdAt customerEmail paymentMethodUsed status updatedAt mealPlanName customerName"
+      "amount currency createdAt customerEmail paymentMethodUsed status updatedAt mealPlanName customerName"
     )
     .lean();
 }
