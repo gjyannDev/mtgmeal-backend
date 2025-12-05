@@ -71,15 +71,19 @@ app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
 app.use(errorHandler);
 
-app.listen(PORT, async () => {
+const server = app.listen(PORT, async () => {
   console.log(`Server listening on port ${PORT} in ${NODE_ENV} environment`);
   console.log(`Serving is running on http://localhost:${PORT}`);
 
-  //Use to see if the model is already on the database
+  // Use to see if the model is already on the database
   console.log(mongoose.modelNames());
 
+  // Connect to MongoDB
   await connectToMongoDataBase();
 
+  // Start Agenda
   await agenda.start();
   console.log("Agenda scheduler started");
 });
+
+//TODO: Handle shutdown gracefully

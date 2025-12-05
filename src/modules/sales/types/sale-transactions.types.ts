@@ -5,6 +5,7 @@ export interface ISaleTransaction extends Document {
   status: string;
   customerEmail: string | null;
   paymentMethodTypes: string[];
+  paymentMethodUsed: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -12,4 +13,5 @@ export interface ISaleTransaction extends Document {
 export interface SaleTransactionsResponse {
   transaction: ISaleTransaction | null;
   created: boolean;
+  retryScheduled?: boolean;
 }

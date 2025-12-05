@@ -7,8 +7,9 @@ export async function SaveSaleTransaction(
 ): Promise<SaleTransactionsResponse> {
   const session = data.sessionData;
   const intent = session.payment_intent;
+  const paymentIntentId = intent.id;
 
-  const filter = { paymentIntentId: intent.id };
+  const filter = { paymentIntentId: paymentIntentId };
   const update = {
     $set: {
       status: intent.attributes.status,
@@ -16,8 +17,9 @@ export async function SaveSaleTransaction(
       currency: intent.attributes.currency,
       customerEmail: session.billing?.email ?? null,
       paymentMethodTypes: session.payment_method_types ?? [],
+      paymentMethodUsed: session.payment_method_used ?? null,
     },
-    $setOnInsert: { paymentIntentId: intent.id },
+    $setOnInsert: { paymentIntentId: paymentIntentId },
   };
 
   const doc = await SaleTransactions.findOneAndUpdate(filter, update, {

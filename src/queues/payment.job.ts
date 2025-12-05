@@ -14,6 +14,7 @@ agenda.define(
     if (!event) return;
 
     try {
+      //Save sale transaction to database
       const { transaction, created } = await SaveSaleTransaction(event);
       logger.info(
         "Processed job for paymentIntent=%s created=%s",
