@@ -17,6 +17,7 @@ export async function SaveSaleTransaction(
       amount: intent.attributes.amount,
       currency: intent.attributes.currency,
       customerEmail: session.billing?.email ?? null,
+      customerName: session.billing?.name ?? null,
       paymentMethodTypes: session.payment_method_types ?? [],
       paymentMethodUsed: session.payment_method_used ?? null,
       mealPlanName: selectedMealPlan,
@@ -44,7 +45,7 @@ export async function findTransactionByPaymentId(paymentId: string) {
 export async function getAllSalesTransactions() {
   return await SaleTransactions.find({})
     .select(
-      "ammount currency createdAt customerEmail paymentMethodUsed status updatedAt mealPlanName"
+      "ammount currency createdAt customerEmail paymentMethodUsed status updatedAt mealPlanName customerName"
     )
     .lean();
 }

@@ -13,6 +13,7 @@ const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
     currency: { type: String, required: true },
     status: { type: String, required: true },
     customerEmail: { type: String, default: null },
+    customerName: { type: String, default: null },
     paymentMethodTypes: { type: [String], required: true },
     paymentMethodUsed: { type: String, required: true },
     mealPlanName: { type: String, required: true },
