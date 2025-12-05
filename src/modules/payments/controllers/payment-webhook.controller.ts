@@ -47,19 +47,29 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
   const event = JSON.parse(rawBody.toString("utf-8"));
   const type = event?.data?.attributes?.type;
   const sessionData = event?.data?.attributes?.data?.attributes;
+  const paymentIntent = sessionData.payment_intent;
 
   try {
-    if (type === "checkout_session.payment.paid" && sessionData) {
-      const paymentId = sessionData.payment_intent.id;
+    //TODO: Go back to the separate service
+    switch (type) {
+      case "checkout_session.payment.paid":
+        await agenda.now("process payment webhook", { sessionData });
+        logger.info("Enqueued payment.paid event %s to Agenda", sessionData);
+        break;
 
-      await agenda.now("process payment webhook", { paymentId });
+      case "checkout_session.payment.expired":
+      case "checkout_session.payment.failed":
+        await agenda.now("process failed payment", { sessionData });
+        logger.warn("Enqueued payment.failed event %s to Agenda", sessionData);
+        break;
 
-      console.log("Type: ", type)
-
-      logger.info(
-        "Enqueued webhook event %s to Agenda",
-        event?.data?.attributes?.data?.attributes?.payment_intent?.id
-      );
+      default:
+        logger.warn(
+          "Unhandled webhook event type: %s for event %s",
+          type,
+          paymentIntent
+        );
+        break;
     }
   } catch (error: any) {
     logger.error(

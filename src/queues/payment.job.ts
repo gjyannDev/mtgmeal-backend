@@ -1,19 +1,41 @@
 import { Job } from "agenda";
 import { NOT_FOUND } from "../constants/httpStatusCode";
+import { AgendaJobParams } from "../modules/payments/types/payment.types";
+import { SaveSaleTransaction } from "../modules/sales/repository/sale-transactions.repository";
 import appAssert from "../utils/appAssert.utils";
+import { logger } from "../utils/logs.utils";
 import agenda from "./payment.queue";
-
-export type AgendaJobParams = {
-  paymentId: string;
-};
 
 agenda.define(
   "process payment webhook",
   { concurrency: 10 },
   async (job: Job) => {
+    const event = job.attrs.data;
+    if (!event) return;
+
+    try {
+      const { transaction, created } = await SaveSaleTransaction(event);
+      logger.info(
+        "Processed job for paymentIntent=%s created=%s",
+        transaction?.paymentIntentId,
+        created
+      );
+    } catch (error: any) {
+      logger.error("Failed to process job: %s", error?.message ?? error);
+    }
+  }
+);
+
+//TODO: Need to do something to make it work
+agenda.define(
+  "process failed payment",
+  { concurrency: 10 },
+  async (job: Job) => {
     const { paymentId } = job.attrs.data as AgendaJobParams;
     appAssert(paymentId, NOT_FOUND, "Invalid Parameter");
 
-    console.log("Job is working")
+    console.log("Processing failed payment:", paymentId);
+
+    // TODO: notify customer, retry logic, update DB status
   }
 );

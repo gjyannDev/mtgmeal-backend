@@ -28,7 +28,7 @@ const app = express();
 //Called before adding the express.json middleware
 app.post(
   "/payment/webhooks/paymongo",
-  express.raw({ type: "*/*" }),
+  express.raw({ type: "application/json" }),
   paymentWebhookController
 );
 

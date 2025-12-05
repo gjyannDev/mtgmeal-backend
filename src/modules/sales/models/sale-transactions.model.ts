@@ -1,0 +1,26 @@
+import mongoose from "mongoose";
+import { ISaleTransaction } from "../types/sale-transactions.types";
+
+const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
+  {
+    paymentIntentId: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+    },
+    amount: { type: Number, required: true },
+    currency: { type: String, required: true },
+    status: { type: String, required: true },
+    customerEmail: { type: String, default: null },
+    paymentMethodTypes: { type: [String], required: true },
+  },
+  { timestamps: true }
+);
+
+const SaleTransactions = mongoose.model<ISaleTransaction>(
+  "Sale Transactions",
+  saleTransactionSchema
+);
+
+export default SaleTransactions;

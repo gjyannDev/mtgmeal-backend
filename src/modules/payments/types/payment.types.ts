@@ -45,3 +45,7 @@ export type PayMongoWebhook = {
     };
   };
 };
+
+export type AgendaJobParams = {
+  paymentId: string;
+};
