@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { createCheckoutSessionController } from "../controllers/payment.controller";
 
-const paymentRouter = Router()
+const paymentRouter = Router();
 
-paymentRouter.post("/checkout-session", createCheckoutSessionController)
+paymentRouter.post("/checkout-session", createCheckoutSessionController);
 
 export default paymentRouter;

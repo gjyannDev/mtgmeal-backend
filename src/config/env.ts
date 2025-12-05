@@ -16,3 +16,9 @@ export const JWT_SECRET = getEnv("JWT_SECRET");
 export const JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
 export const RESEND_API_KEY = getEnv("RESEND_API_KEY");
 export const PAYMONGO_SECRET_KEY = getEnv("PAYMONGO_SECRET_KEY");
+export const PAYMONGO_WEBHOOK_SECRET_KEY = getEnv(
+  "PAYMONGO_WEBHOOK_SECRET_KEY"
+);
+export const REDIS_HOST = getEnv("REDIS_HOST");
+export const REDIS_PORT = getEnv("REDIS_PORT");
+export const LOG_LEVEL = getEnv("LOG_LEVEL");

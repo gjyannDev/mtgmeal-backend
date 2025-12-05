@@ -1,4 +1,6 @@
 import chalk from "chalk";
+import { createLogger, format, transports } from "winston";
+import { LOG_LEVEL } from "../config/env";
 
 const colorStatus = (status: number) => {
   if (status >= 500) return chalk.red(status.toString());
@@ -16,3 +18,14 @@ export const customColoredFormat = (tokens: any, req: Request, res: any) => {
 
   return `${method} ${url} ${status} - ${responseTime} ${reqBody}`;
 };
+
+export const logger = createLogger({
+  level: LOG_LEVEL,
+  format: format.combine(
+    format.timestamp(),
+    format.errors({ stack: true }),
+    format.splat(),
+    format.json()
+  ),
+  transports: [new transports.Console()],
+});
