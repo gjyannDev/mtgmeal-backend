@@ -1,7 +1,6 @@
 import SaleTransactions from "../models/sale-transactions.model";
-import { SaleTransactionsResponse } from "../types/sale-transactions.types";
+import { SaleTransactionsResponse } from "../types/sales.types";
 
-//TODO: fixed it, some data are not in there because the object is too nested, use immer for that IMMER (library for nested things)
 export async function SaveSaleTransaction(
   data: any
 ): Promise<SaleTransactionsResponse> {
@@ -9,7 +8,7 @@ export async function SaveSaleTransaction(
   const intent = session.payment_intent;
   const paymentIntentId = intent.id;
 
-  const selectedMealPlan = session.line_items[0].name
+  const selectedMealPlan = session.line_items[0].name;
 
   const filter = { paymentIntentId: paymentIntentId };
   const update = {
@@ -40,4 +39,8 @@ export async function SaveSaleTransaction(
 
 export async function findTransactionByPaymentId(paymentId: string) {
   return await SaleTransactions.findOne({ paymentIntentId: paymentId }).exec();
+}
+
+export async function getAllSalesTransactions() {
+  return await SaleTransactions.find({}).lean();
 }

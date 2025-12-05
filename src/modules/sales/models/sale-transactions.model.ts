@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ISaleTransaction } from "../types/sale-transactions.types";
+import { ISaleTransaction } from "../types/sales.types";
 
 const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
   {

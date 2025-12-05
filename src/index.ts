@@ -22,6 +22,7 @@ import userRouter from "./modules/user/routers/user.routes";
 import "./queues/payment.job";
 import agenda from "./queues/payment.queue";
 import { customColoredFormat } from "./utils/logs.utils";
+import salesRouter from "./modules/sales/routers/sales.routes";
 
 const app = express();
 
@@ -66,6 +67,7 @@ app.use("/api/uploads", uploadRouter);
 app.use("/payment", paymentRouter);
 app.use("/address", authenticate, addressRouter);
 app.use("/delivery-area", deliveryAreaRouter);
+app.use("/sales", salesRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
