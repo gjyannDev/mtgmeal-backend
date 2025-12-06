@@ -9,6 +9,12 @@ const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
       unique: true,
       index: true,
     },
+    paymentEventId: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+    },
     amount: { type: Number, required: true },
     currency: { type: String, required: true },
     status: { type: String, required: true },

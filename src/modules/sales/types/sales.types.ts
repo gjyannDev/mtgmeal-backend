@@ -1,5 +1,6 @@
 export interface ISaleTransaction extends Document {
   paymentIntentId: string;
+  paymentEventId: string;
   amount: number;
   currency: string;
   status: string;
@@ -17,3 +18,8 @@ export interface SaleTransactionsResponse {
   created: boolean;
   retryScheduled?: boolean;
 }
+
+export type PaymentWebhookJob = {
+  sessionData: any;
+  paymentEventId: string;
+};

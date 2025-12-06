@@ -5,12 +5,13 @@ import { SaveSaleTransaction } from "../modules/sales/repository/sales.repositor
 import appAssert from "../utils/appAssert.utils";
 import { logger } from "../utils/logs.utils";
 import agenda from "./payment.queue";
+import { PaymentWebhookJob } from "../modules/sales/types/sales.types";
 
 agenda.define(
   "process payment webhook",
   { concurrency: 10 },
   async (job: Job) => {
-    const event = job.attrs.data;
+    const event = job.attrs.data as PaymentWebhookJob;
     if (!event) return;
 
     try {

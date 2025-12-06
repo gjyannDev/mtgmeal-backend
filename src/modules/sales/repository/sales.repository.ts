@@ -1,12 +1,16 @@
 import SaleTransactions from "../models/sale-transactions.model";
-import { SaleTransactionsResponse } from "../types/sales.types";
+import {
+  PaymentWebhookJob,
+  SaleTransactionsResponse,
+} from "../types/sales.types";
 
 export async function SaveSaleTransaction(
-  data: any
+  data: PaymentWebhookJob
 ): Promise<SaleTransactionsResponse> {
   const session = data.sessionData;
   const intent = session.payment_intent;
   const paymentIntentId = intent.id;
+  const paymentEventId = data.paymentEventId;
 
   const selectedMealPlan = session.line_items[0].name;
 
@@ -22,7 +26,10 @@ export async function SaveSaleTransaction(
       paymentMethodUsed: session.payment_method_used ?? null,
       mealPlanName: selectedMealPlan,
     },
-    $setOnInsert: { paymentIntentId: paymentIntentId },
+    $setOnInsert: {
+      paymentIntentId: paymentIntentId,
+      paymentEventId: paymentEventId,
+    },
   };
 
   const doc = await SaleTransactions.findOneAndUpdate(filter, update, {
