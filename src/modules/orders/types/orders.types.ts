@@ -1,5 +1,6 @@
 import mongoose, { ClientSession } from "mongoose";
 import { MetaDataValueTypes } from "../../payments/payment.schema";
+import { ISaleTransaction, SaleTransactionDTO } from "../../sales/types/sales.types";
 
 export enum SubscriptionStatus {
   Active = "active",
@@ -17,10 +18,10 @@ export interface ISubscription extends Document {
   userId: mongoose.Types.ObjectId;
   mealPlanId: string;
   saleTransactionId: mongoose.Types.ObjectId;
-  mealPlanName: string
-  mealsPerday: number,
-  calories: number,
-  quantity: number,
+  mealPlanName: string;
+  mealsPerday: number;
+  calories: number;
+  quantity: number;
   startDate: Date;
   endDate: Date;
   daysOccurences: number;
@@ -47,6 +48,6 @@ export interface IOrder extends Document {
 
 export type CreateSubscriptionParams = {
   metaData: MetaDataValueTypes;
-  saleTransactionId: string;
+  saleTransactionData: ISaleTransaction;
   session: ClientSession;
 };

@@ -1,7 +1,10 @@
 import mongoose from "mongoose";
+import { NOT_FOUND } from "../../../constants/httpStatusCode";
+import appAssert from "../../../utils/appAssert.utils";
 import { logger } from "../../../utils/logs.utils";
 import { HandleCheckoutProccessParams } from "../../payments/types/payment.types";
 import { SaveSaleTransactionService } from "../../sales/services/sales.services";
+import { CreateSubscriptionService } from "../services/subscription.services";
 
 export const handleCheckoutProcessPaid = async ({
   sessionData,
@@ -11,9 +14,19 @@ export const handleCheckoutProcessPaid = async ({
 
   try {
     session.startTransaction();
-    const { transaction, created } = await SaveSaleTransactionService({
-      checkoutData: sessionData,
-      paymentEventId,
+
+    const { transaction: saleTransaction, created } =
+      await SaveSaleTransactionService({
+        checkoutData: sessionData,
+        paymentEventId,
+        session,
+      });
+
+    appAssert(saleTransaction, NOT_FOUND, "Failed to create sale transaction");
+
+    await CreateSubscriptionService({
+      metaData: sessionData.metadata,
+      saleTransactionData: saleTransaction,
       session,
     });
 
@@ -21,7 +34,7 @@ export const handleCheckoutProcessPaid = async ({
 
     logger.info(
       "Processed job for paymentIntent=%s created=%s",
-      transaction?.paymentIntentId,
+      saleTransaction?.paymentIntentId,
       created
     );
   } catch (error: any) {
