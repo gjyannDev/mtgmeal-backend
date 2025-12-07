@@ -9,10 +9,9 @@ const subscriptionSchema = new mongoose.Schema<ISubscription>(
       required: true,
     },
     mealPlanId: {
-      type: String,
-      required: true,
-      unique: true,
-      index: true,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Meal Plan Category",
+      required: true
     },
     saleTransactionId: {
       type: mongoose.Schema.Types.ObjectId,

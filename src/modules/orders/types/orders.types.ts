@@ -16,7 +16,7 @@ export enum OrderStatus {
 
 export interface ISubscription extends Document {
   userId: mongoose.Types.ObjectId;
-  mealPlanId: string;
+  mealPlanId: mongoose.Types.ObjectId;
   saleTransactionId: mongoose.Types.ObjectId;
   mealPlanName: string;
   mealsPerday: number;

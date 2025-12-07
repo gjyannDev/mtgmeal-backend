@@ -13,28 +13,41 @@ export const thirtyDaysFromNow = () =>
 
 export const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-export const addDaysISO = (dateISO: string, days: number): string => {
-  const d = new Date(`${dateISO}T00:00:00`); // prevents timezone shift
-  d.setDate(d.getDate() + days);
+export const toISODate = (dateStr?: string): string => {
+  if (!dateStr) return new Date().toISOString().split("T")[0];
 
-  return d.toISOString().split("T")[0]; // still safe since we force midnight
-};
+  // Already ISO format
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr;
 
-export const computeEndDateISO = (startISO: string, days: number) => {
-  const lastIndex = Math.max(days - 1, 0);
-  return addDaysISO(startISO, lastIndex);
-};
-
-export const toISODate = (dateStr?: string) => {
-  if (!dateStr) {
-    return new Date().toISOString().slice(0, 10);
+  // MM/DD/YYYY
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dateStr)) {
+    const [month, day, year] = dateStr.split("/");
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   }
 
-  const parts = dateStr.split("/");
-  if (parts.length !== 3) {
-    throw new Error(`Invalid date format: ${dateStr}`);
+  // Any other JS-recognized date string
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) throw new Error(`Invalid date format: ${dateStr}`);
+
+  return d.toISOString().split("T")[0];
+};
+
+export const addWeekdaysISO  = (startISO: string, days: number): string => {
+  const date = new Date(`${startISO}T00:00:00`);
+  let added = 0;
+
+  while (added < days) {
+    date.setDate(date.getDate() + 1);
+    const dayOfWeek = date.getDay(); // 0 = Sunday, 6 = Saturday
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+      added++;
+    }
   }
 
-  const [month, day, year] = parts;
-  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  return date.toISOString().split("T")[0]; // YYYY-MM-DD
+};
+
+export const computeEndDateISO = (startDateStr: string, days: number): string => {
+  const startISO = toISODate(startDateStr);
+  return addWeekdaysISO(startISO, days > 0 ? days - 1 : 0); // inclusive of start day
 };
