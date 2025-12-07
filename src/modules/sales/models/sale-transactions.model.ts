@@ -3,6 +3,11 @@ import { ISaleTransaction } from "../types/sales.types";
 
 const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     paymentIntentId: {
       type: String,
       required: true,

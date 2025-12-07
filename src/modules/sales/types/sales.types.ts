@@ -1,4 +1,7 @@
+import mongoose from "mongoose";
+
 export interface ISaleTransaction extends Document {
+  userId: mongoose.Schema.Types.ObjectId;
   paymentIntentId: string;
   paymentEventId: string;
   amount: number;

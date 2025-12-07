@@ -12,11 +12,10 @@ export async function SaveSaleTransaction(
   const paymentIntentId = intent.id;
   const paymentEventId = data.paymentEventId;
 
-  const selectedMealPlan = session.line_items[0].name;
-
   const filter = { paymentIntentId: paymentIntentId };
   const update = {
     $set: {
+      userId: session.metadata.userId,
       status: intent.attributes.status,
       amount: intent.attributes.amount,
       currency: intent.attributes.currency,
@@ -24,7 +23,7 @@ export async function SaveSaleTransaction(
       customerName: session.billing?.name ?? null,
       paymentMethodTypes: session.payment_method_types ?? [],
       paymentMethodUsed: session.payment_method_used ?? null,
-      mealPlanName: selectedMealPlan,
+      mealPlanName: session.metadata.mealPlanName,
     },
     $setOnInsert: {
       paymentIntentId: paymentIntentId,

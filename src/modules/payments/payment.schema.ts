@@ -39,11 +39,28 @@ export const PaymentBillingSchema = z.object({
   phone: z.string().optional(),
 });
 
+export const MetaDataSchema = z.object({
+  userId: z.string().min(1, "User id Required"),
+  mealPlanId: z.string().min(1, "Meal plan id Required"),
+  mealPlanName: z.string().nonempty("Meal plan name required"),
+  unitPrice: z.number(),
+  mealsPerDay: z.number(),
+  calories: z.number(),
+  quantity: z.number(),
+  days: z.number().int().min(1, "Days is required"),
+  deliveryWindow: z.string().min(1, "Deliveyr window is required"),
+  deliveryType: z.string().min(1, "Deliveyr type is required"),
+  label: z.string().nonempty("Label is required"),
+  startDate: z.string().nonempty("Start date is required"),
+  address: PaymentAddressSchema,
+});
+
 export const CreateSessionSchema = z.object({
   billing: PaymentBillingSchema,
   lineItems: z
     .array(PaymentLineItemsSchema)
     .nonempty("At least one line item is required"),
+  metaData: MetaDataSchema
 });
 
 export const CreateSessionParamsSchema = z.object({
@@ -51,6 +68,7 @@ export const CreateSessionParamsSchema = z.object({
   line_items: z
     .array(PaymentLineItemsSchema)
     .nonempty("At least one line item is required"),
+  metadata: MetaDataSchema,
   payment_method_types: z
     .array(PaymentMethodTypeEnum)
     .nonempty("At least one payment method is required"),
