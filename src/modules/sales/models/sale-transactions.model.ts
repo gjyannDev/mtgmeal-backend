@@ -11,14 +11,10 @@ const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
     paymentIntentId: {
       type: String,
       required: true,
-      unique: true,
-      index: true,
     },
     paymentEventId: {
       type: String,
       required: true,
-      unique: true,
-      index: true,
     },
     amount: { type: Number, required: true },
     currency: { type: String, required: true },
@@ -28,9 +24,16 @@ const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
     paymentMethodTypes: { type: [String], required: true },
     paymentMethodUsed: { type: String, required: true },
     mealPlanName: { type: String, required: true },
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
   },
   { timestamps: true }
 );
+
+saleTransactionSchema.index({ paymentIntentId: 1 }, { unique: true });
+saleTransactionSchema.index({ paymentEventId: 1 }, { unique: true });
 
 const SaleTransactions = mongoose.model<ISaleTransaction>(
   "Sale Transactions",

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { MONGO_URL } from "./env";
 
 const connectToMongoDataBase = async () => {
   const connection = mongoose.connection;
@@ -18,7 +19,7 @@ const connectToMongoDataBase = async () => {
   try {
     console.log("Connecting to MongoDB...");
 
-    await mongoose.connect(process.env.MONGO_URL!);
+    await mongoose.connect(MONGO_URL);
 
     console.log("MongoDB connected successfully!");
     console.log(`Database Name: ${connection.name}`);

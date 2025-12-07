@@ -60,7 +60,7 @@ export const CreateSessionSchema = z.object({
   lineItems: z
     .array(PaymentLineItemsSchema)
     .nonempty("At least one line item is required"),
-  metaData: MetaDataSchema
+  metaData: MetaDataSchema,
 });
 
 export const CreateSessionParamsSchema = z.object({
@@ -100,3 +100,5 @@ export type CreateSessionValueTypes = z.infer<typeof CreateSessionSchema>;
 export type PaymongoCreateSessionAttributes = z.infer<
   typeof PaymongoCreateSessionAttributesSchema
 >;
+
+export type MetaDataValueTypes = z.infer<typeof MetaDataSchema>;

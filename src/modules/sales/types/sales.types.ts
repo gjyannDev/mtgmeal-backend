@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
+import { SessionData } from "../../payments/types/payment.types";
 
 export interface ISaleTransaction extends Document {
   userId: mongoose.Schema.Types.ObjectId;
@@ -12,6 +13,7 @@ export interface ISaleTransaction extends Document {
   paymentMethodTypes: string[];
   paymentMethodUsed: string | null;
   mealPlanName: string;
+  metadata: mongoose.Schema.Types.Mixed
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,4 +27,10 @@ export interface SaleTransactionsResponse {
 export type PaymentWebhookJob = {
   sessionData: any;
   paymentEventId: string;
+};
+
+export type SaveSaleTransaction = {
+  checkoutData: SessionData;
+  paymentEventId: string;
+  session: ClientSession;
 };

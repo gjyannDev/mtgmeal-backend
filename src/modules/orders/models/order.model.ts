@@ -1,0 +1,37 @@
+import mongoose from "mongoose";
+import { IOrder, OrderStatus } from "../types/orders.types";
+
+const orderSchema = new mongoose.Schema<IOrder>(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    subscriptionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Subscription",
+      required: true,
+    },
+    saleTransactionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SaleTransaction",
+      required: true,
+    },
+    mealPlanName: { type: String, required: true },
+    deliveryDate: { type: String, required: true },
+    deliveryWindow: String,
+    deliveryType: String,
+    orderStatus: {
+      type: String,
+      enum: OrderStatus,
+      default: OrderStatus.Scheduled,
+    },
+    amount: { type: Number, required: true },
+  },
+  { timestamps: true }
+);
+
+const Order = mongoose.model<IOrder>("Orders", orderSchema);
+
+export default Order;

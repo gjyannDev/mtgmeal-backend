@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
+import { MetaDataValueTypes } from "../../payments/payment.schema";
 
 export enum SubscriptionStatus {
   Active = "active",
@@ -6,12 +7,46 @@ export enum SubscriptionStatus {
   Completed = "completed",
 }
 
+export enum OrderStatus {
+  Scheduled = "scheduled",
+  Delivered = "delivered",
+  Cancelled = "cancelled",
+}
+
 export interface ISubscription extends Document {
-  customerId: mongoose.Types.ObjectId;
-  saleTransactionId: string;
+  userId: mongoose.Types.ObjectId;
+  mealPlanId: string;
+  saleTransactionId: mongoose.Types.ObjectId;
+  mealPlanName: string
+  mealsPerday: number,
+  calories: number,
+  quantity: number,
   startDate: Date;
-  subscriptionStatus: string;
+  endDate: Date;
   daysOccurences: number;
+  deliveryWindow: string;
+  deliveryType: string;
+  subscriptionStatus: string;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface IOrder extends Document {
+  userId: mongoose.Schema.Types.ObjectId;
+  subscriptionId: mongoose.Schema.Types.ObjectId;
+  saleTransactionId: mongoose.Schema.Types.ObjectId;
+  mealPlanName: string;
+  deliveryDate: string;
+  deliveryWindow: string;
+  deliveryType: string;
+  orderStatus: OrderStatus;
+  amount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type CreateSubscriptionParams = {
+  metaData: MetaDataValueTypes;
+  saleTransactionId: string;
+  session: ClientSession;
+};
