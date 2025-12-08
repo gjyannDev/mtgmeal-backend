@@ -73,7 +73,7 @@ app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
 app.use(errorHandler);
 
-const server = app.listen(PORT, async () => {
+app.listen(PORT, async () => {
   console.log(`Server listening on port ${PORT} in ${NODE_ENV} environment`);
   console.log(`Serving is running on http://localhost:${PORT}`);
 

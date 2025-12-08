@@ -42,13 +42,17 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
 
   const event = JSON.parse(rawBody.toString("utf-8"));
   const type = event?.data?.attributes?.type;
+  const paymentEventId = event?.data?.id;
   const sessionData = event?.data?.attributes?.data?.attributes;
   const paymentIntent = sessionData.payment_intent;
 
   try {
     switch (type) {
       case "checkout_session.payment.paid":
-        await agenda.now("process payment webhook", { sessionData });
+        await agenda.now("process payment webhook", {
+          sessionData,
+          paymentEventId,
+        });
         logger.info("Enqueued payment.paid event %s to Agenda", sessionData);
         break;
 

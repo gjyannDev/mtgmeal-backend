@@ -3,11 +3,22 @@ import { ISaleTransaction } from "../types/sales.types";
 
 const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     paymentIntentId: {
       type: String,
       required: true,
-      unique: true,
       index: true,
+      unique: true,
+    },
+    paymentEventId: {
+      type: String,
+      required: true,
+      index: true,
+      unique: true,
     },
     amount: { type: Number, required: true },
     currency: { type: String, required: true },
@@ -17,6 +28,10 @@ const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
     paymentMethodTypes: { type: [String], required: true },
     paymentMethodUsed: { type: String, required: true },
     mealPlanName: { type: String, required: true },
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
   },
   { timestamps: true }
 );

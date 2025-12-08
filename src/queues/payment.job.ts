@@ -1,7 +1,8 @@
 import { Job } from "agenda";
 import { NOT_FOUND } from "../constants/httpStatusCode";
+import { handleCheckoutProcessPaid } from "../modules/orders/orchestrator/checkout.orchestrator";
 import { AgendaJobParams } from "../modules/payments/types/payment.types";
-import { SaveSaleTransaction } from "../modules/sales/repository/sales.repository";
+import { PaymentWebhookJob } from "../modules/sales/types/sales.types";
 import appAssert from "../utils/appAssert.utils";
 import { logger } from "../utils/logs.utils";
 import agenda from "./payment.queue";
@@ -10,17 +11,14 @@ agenda.define(
   "process payment webhook",
   { concurrency: 10 },
   async (job: Job) => {
-    const event = job.attrs.data;
+    const event = job.attrs.data as PaymentWebhookJob;
+    const session = event.sessionData;
+    const paymentEventId = event.paymentEventId;
+
     if (!event) return;
 
     try {
-      //Save sale transaction to database
-      const { transaction, created } = await SaveSaleTransaction(event);
-      logger.info(
-        "Processed job for paymentIntent=%s created=%s",
-        transaction?.paymentIntentId,
-        created
-      );
+      await handleCheckoutProcessPaid({ sessionData: session, paymentEventId });
     } catch (error: any) {
       logger.error("Failed to process job: %s", error?.message ?? error);
     }

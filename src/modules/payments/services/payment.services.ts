@@ -7,20 +7,22 @@ import {
 export const createPaymongoCheckoutSessionService = async (
   paymentData: CreateSessionValueTypes
 ) => {
-  const { billing, lineItems } = paymentData;
+  const { billing, lineItems, metaData } = paymentData;
+
+  const address_data = {
+    city: billing.address.city,
+    country: billing.address.country,
+    line1: billing.address.line1,
+    line2: billing.address.line2,
+    postal_code: billing.address.postal_code,
+    state: billing.address.state,
+  };
 
   const attributes_data: PaymongoCreateSessionAttributes = {
     data: {
       attributes: {
         billing: {
-          address: {
-            city: billing.address.city,
-            country: billing.address.country,
-            line1: billing.address.line1,
-            line2: billing.address.line2,
-            postal_code: billing.address.postal_code,
-            state: billing.address.state,
-          },
+          address: address_data,
           email: billing.email,
           name: billing.name,
           phone: billing.phone,
@@ -31,7 +33,7 @@ export const createPaymongoCheckoutSessionService = async (
           amount: item.amount,
           currency: item.currency,
           quantity: item.quantity,
-        })),
+        })),  
         payment_method_types: ["gcash", "paymaya", "card"],
         send_email_receipt: false, //When in production make sure it's true
         show_description: true,
@@ -39,6 +41,21 @@ export const createPaymongoCheckoutSessionService = async (
         cancel_url: "https://example.com", //Add path for cancel page
         description: "MTG Meal Plan Checkout",
         success_url: "https://example.com", //Add paht for successfull page
+        metadata: {
+          userId: metaData.userId,
+          mealPlanId: metaData.mealPlanId,
+          mealPlanName: metaData.mealPlanName,
+          unitPrice: metaData.unitPrice,
+          mealsPerDay: metaData.mealsPerDay,
+          calories: metaData.calories,
+          quantity: metaData.quantity,
+          days: metaData.days,
+          deliveryWindow: metaData.deliveryWindow,
+          deliveryType: metaData.deliveryType,
+          label: metaData.label,
+          startDate: metaData.startDate,
+          address: address_data,
+        },
       },
     },
   };
