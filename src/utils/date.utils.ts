@@ -32,7 +32,7 @@ export const toISODate = (dateStr?: string): string => {
   return d.toISOString().split("T")[0];
 };
 
-export const addWeekdaysISO  = (startISO: string, days: number): string => {
+export const addWeekdaysISO = (startISO: string, days: number): string => {
   const date = new Date(`${startISO}T00:00:00`);
   let added = 0;
 
@@ -47,7 +47,16 @@ export const addWeekdaysISO  = (startISO: string, days: number): string => {
   return date.toISOString().split("T")[0]; // YYYY-MM-DD
 };
 
-export const computeEndDateISO = (startDateStr: string, days: number): string => {
+export const computeEndDateISO = (
+  startDateStr: string,
+  days: number
+): string => {
   const startISO = toISODate(startDateStr);
   return addWeekdaysISO(startISO, days > 0 ? days - 1 : 0); // inclusive of start day
 };
+
+export const addDaysISO = (dateISO: string, days: number) => {
+  const d = new Date(dateISO);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}

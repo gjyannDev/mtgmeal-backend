@@ -46,7 +46,6 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
   const sessionData = event?.data?.attributes?.data?.attributes;
   const paymentIntent = sessionData.payment_intent;
 
-  console.log("EVENT: ", event)
   try {
     switch (type) {
       case "checkout_session.payment.paid":

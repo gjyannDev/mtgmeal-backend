@@ -4,8 +4,14 @@ import appAssert from "../../../utils/appAssert.utils";
 import { logger } from "../../../utils/logs.utils";
 import { HandleCheckoutProccessParams } from "../../payments/types/payment.types";
 import { SaveSaleTransactionService } from "../../sales/services/sales.services";
+import { CreateOrdersService } from "../services/orders.services";
 import { CreateSubscriptionService } from "../services/subscription.services";
 
+/**
+ * Orchestrator: fully transactional using session.withTransaction
+ * - All repository/service calls MUST accept and use the passed `session`
+ * - Services must NOT call commitTransaction/abortTransaction/endSession themselves
+ */
 export const handleCheckoutProcessPaid = async ({
   sessionData,
   paymentEventId,
@@ -13,33 +19,84 @@ export const handleCheckoutProcessPaid = async ({
   const session = await mongoose.startSession();
 
   try {
-    session.startTransaction();
+    const result = await session.withTransaction(
+      async () => {
+        // 1) Save sale transaction (upsert)
+        const { transaction: saleTransaction, created } =
+          await SaveSaleTransactionService({
+            checkoutData: sessionData,
+            paymentEventId,
+            session,
+          });
 
-    const { transaction: saleTransaction, created } =
-      await SaveSaleTransactionService({
-        checkoutData: sessionData,
-        paymentEventId,
-        session,
-      });
+        appAssert(
+          saleTransaction,
+          NOT_FOUND,
+          "Failed to create sale transaction"
+        );
 
-    appAssert(saleTransaction, NOT_FOUND, "Failed to create sale transaction");
+        // 2) Create subscription
+        const subscription = await CreateSubscriptionService({
+          metaData: sessionData.metadata,
+          saleTransactionData: saleTransaction,
+          session,
+        });
 
-    await CreateSubscriptionService({
-      metaData: sessionData.metadata,
-      saleTransactionData: saleTransaction,
-      session,
-    });
+        appAssert(subscription, NOT_FOUND, "Failed to create subscription");
 
-    await session.commitTransaction();
+        // 3) Create orders
+        const orders = await CreateOrdersService({
+          subscriptionData: subscription,
+          saleTransactionData: saleTransaction,
+          sessionData,
+          session,
+        });
+
+        return {
+          saleTransaction,
+          created,
+          subscription,
+          orders,
+        };
+      },
+      {
+        readPreference: "primary",
+        readConcern: { level: "local" },
+        writeConcern: { w: "majority" },
+      }
+    );
+
+    if (!result) {
+      throw new Error("Transaction completed but no result was returned");
+    }
+
+    const { saleTransaction, created, subscription, orders } = result as {
+      saleTransaction: any;
+      created: boolean;
+      subscription: any;
+      orders: any[];
+    };
 
     logger.info(
-      "Processed job for paymentIntent=%s created=%s",
-      saleTransaction?.paymentIntentId,
-      created
+      "Processed job for paymentIntent=%s created=%s subscription=%s orders=%d",
+      saleTransaction?.paymentIntentId ?? "unknown",
+      created,
+      subscription?._id?.toString() ?? "unknown",
+      Array.isArray(orders) ? orders.length : 0
     );
+
+    return result;
   } catch (error: any) {
-    await session.abortTransaction();
-    session.endSession();
+    logger.error("Failed to process job: %s", error?.message ?? error);
     throw error;
+  } finally {
+    try {
+      session.endSession();
+    } catch (e) {
+      logger.warn(
+        "Failed to end session cleanly: %s",
+        (e as Error)?.message ?? e
+      );
+    }
   }
 };

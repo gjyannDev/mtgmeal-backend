@@ -28,6 +28,7 @@ const orderSchema = new mongoose.Schema<IOrder>(
       default: OrderStatus.Scheduled,
     },
     amount: { type: Number, required: true },
+    paymentIntentId: { type: String, required: true },
   },
   { timestamps: true }
 );

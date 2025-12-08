@@ -2,7 +2,6 @@ import { Job } from "agenda";
 import { NOT_FOUND } from "../constants/httpStatusCode";
 import { handleCheckoutProcessPaid } from "../modules/orders/orchestrator/checkout.orchestrator";
 import { AgendaJobParams } from "../modules/payments/types/payment.types";
-import { SaveSaleTransactionService } from "../modules/sales/services/sales.services";
 import { PaymentWebhookJob } from "../modules/sales/types/sales.types";
 import appAssert from "../utils/appAssert.utils";
 import { logger } from "../utils/logs.utils";
