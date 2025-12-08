@@ -1,10 +1,7 @@
-import { DateTime } from "luxon";
-import { computeDeliveryDates } from "../../../utils/date.utils";
 import { splitIntegerEven } from "../../../utils/utils";
 import { OrderRepository } from "../repository/order.repository";
 import { CreateOrderParams, OrderStatus } from "../types/orders.types";
 
-//TODO: Fix the start date and end date
 export const CreateOrdersService = async ({
   subscriptionData,
   saleTransactionData,
@@ -17,40 +14,31 @@ export const CreateOrdersService = async ({
   const orders: any[] = [];
 
   // Dates
-  const days = Number(subscriptionData.daysOccurences ?? 1);
-  const deliveryDates: string[] = subscriptionData.deliveryDates
+  const deliveryDates: string[] = subscriptionData.deliveryDates;
+  const days = deliveryDates.length;
 
+  //TODO: Re check the computation of amount per day
   //Meal plan pricing details
-  const unitPrice = Number(
-    metaData.unitPrice ?? saleTransactionData.amount ?? 0
-  );
+  const unitPrice = Math.round(metaData.unitPrice);
+
   const mealsPerDay = Number(
     metaData.mealsPerDay ?? subscriptionData.mealsPerday ?? 1
   );
   const quantity = Number(metaData.quantity ?? subscriptionData.quantity ?? 1);
 
-  // delivery fee line item in the stripe/pay provider session (fallback to 0)
   const deliveryFee =
     lineItems.find((li: any) => /delivery/i.test(String(li.name ?? "")))
       ?.amount ?? 0;
-  const totalDeliveryFee = Number(deliveryFee ?? 0);
+  const totalDeliveryFee = Math.round(Number(deliveryFee ?? 0));
 
-  // Compute total meal amount (saleTransactionData.amount may include delivery fees)
-  const totalPaid = Number(saleTransactionData.amount ?? 0);
-  // If meta unitPrice exists and mealsPerDay etc, we prefer to compute expected totalMealAmount.
+  const totalPaid = Math.round(Number(saleTransactionData.amount ?? 0));
   const totalMealAmount =
-    metaData.unitPrice && metaData.mealsPerDay
+    unitPrice && mealsPerDay
       ? unitPrice * mealsPerDay * quantity * days
       : Math.max(0, totalPaid - totalDeliveryFee);
 
-  // Distribute meal amount across days (integer cents/units)
-  const mealPerDayParts = splitIntegerEven(Math.round(totalMealAmount), days);
-
-  // Distribute delivery fee across days
-  const deliveryPerDayParts = splitIntegerEven(
-    Math.round(totalDeliveryFee),
-    days
-  );
+  const mealPerDayParts = splitIntegerEven(totalMealAmount, days);
+  const deliveryPerDayParts = splitIntegerEven(totalDeliveryFee, days);
 
   for (let i = 0; i < deliveryDates.length; i++) {
     const deliveryDate = deliveryDates[i];

@@ -10,7 +10,6 @@ import {
   SubscriptionStatus,
 } from "../types/orders.types";
 
-//TODO: Fix the start date and end date
 export const CreateSubscriptionService = async ({
   metaData,
   saleTransactionData,
