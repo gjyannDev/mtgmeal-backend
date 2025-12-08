@@ -15,6 +15,8 @@ export enum OrderStatus {
   Cancelled = "cancelled",
 }
 
+export type DeliveryWindow = "AM" | "PM";
+
 export interface ISubscription extends Document {
   _id: mongoose.Schema.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
@@ -30,6 +32,7 @@ export interface ISubscription extends Document {
   deliveryWindow: string;
   deliveryType: string;
   subscriptionStatus: string;
+  deliveryDates: string[]
   createdAt: Date;
   updatedAt: Date;
 }

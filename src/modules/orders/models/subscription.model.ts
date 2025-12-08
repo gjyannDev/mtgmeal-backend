@@ -11,7 +11,7 @@ const subscriptionSchema = new mongoose.Schema<ISubscription>(
     mealPlanId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Meal Plan Category",
-      required: true
+      required: true,
     },
     saleTransactionId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -32,6 +32,7 @@ const subscriptionSchema = new mongoose.Schema<ISubscription>(
       enum: SubscriptionStatus,
       default: SubscriptionStatus.Active,
     },
+    deliveryDates: { type: [String], required: true },
   },
   { timestamps: true }
 );

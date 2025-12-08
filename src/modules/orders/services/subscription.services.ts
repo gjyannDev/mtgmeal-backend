@@ -1,4 +1,9 @@
-import { computeEndDateISO } from "../../../utils/date.utils";
+import { DateTime } from "luxon";
+import {
+  checkDateMondayISO,
+  computeDeliveryDates,
+  computeEndDateISO,
+} from "../../../utils/date.utils";
 import { SubscriptionRepository } from "../repository/subscription.repository";
 import {
   CreateSubscriptionParams,
@@ -11,9 +16,18 @@ export const CreateSubscriptionService = async ({
   saleTransactionData,
   session,
 }: CreateSubscriptionParams) => {
-  const startDate = metaData.startDate ?? new Date().toISOString().slice(0, 10);
+  const rawStartDate =
+    metaData.startDate ?? DateTime.now().setZone("Asia/Manila").toISODate();
+  const startDate = checkDateMondayISO(rawStartDate, false);
+
   const days = Number(metaData.days ?? 1);
   const endDate = computeEndDateISO(startDate, days);
+
+  const deliveryDates = computeDeliveryDates(
+    startDate,
+    metaData.deliveryWindow,
+    endDate
+  );
 
   const filter = { saleTransactionId: saleTransactionData._id };
   const update = {
@@ -30,6 +44,7 @@ export const CreateSubscriptionService = async ({
       deliveryWindow: metaData.deliveryWindow,
       deliveryType: metaData.deliveryType,
       subscriptionStatus: SubscriptionStatus.Active,
+      deliveryDates,
     },
     $setOnInsert: {
       createdFrom: "checkout_webhook",

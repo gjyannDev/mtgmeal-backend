@@ -5,3 +5,16 @@ export const parseSignatureHeader = (header: string) => {
     return acc;
   }, {});
 };
+
+// Helper: integer-safe split into `n` parts where first few get +1 remainder
+export const splitIntegerEven = (total: number, n: number): number[] => {
+  const parts: number[] = new Array(n).fill(0);
+  if (n <= 0) return parts;
+  const base = Math.floor(total / n);
+  let rem = total - base * n; // remainder >= 0 and < n
+  for (let i = 0; i < n; i++) {
+    parts[i] = base + (rem > 0 ? 1 : 0);
+    if (rem > 0) rem--;
+  }
+  return parts;
+};
