@@ -33,6 +33,7 @@ export interface ISubscription extends Document {
   deliveryType: string;
   subscriptionStatus: string;
   deliveryDates: string[]
+  kitchenDates: string[]
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,6 +50,7 @@ export interface IOrder extends Document {
   orderStatus: OrderStatus;
   amount: number;
   paymentIntentId: string;
+  kitchenDate: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -65,3 +67,8 @@ export type CreateOrderParams = {
   sessionData: SessionData;
   session: ClientSession;
 }
+
+export type DeliveryWithKitchen = {
+  deliveryDate: string; // scheduled day (YYYY-MM-DD)
+  kitchenDate: string;  // cooking day (YYYY-MM-DD)
+};

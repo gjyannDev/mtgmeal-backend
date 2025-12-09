@@ -2,6 +2,7 @@ import { splitIntegerEven } from "../../../utils/utils";
 import { OrderRepository } from "../repository/order.repository";
 import { CreateOrderParams, OrderStatus } from "../types/orders.types";
 
+//TODO: Fixed the delivery date and kitchen date
 export const CreateOrdersService = async ({
   subscriptionData,
   saleTransactionData,
@@ -15,6 +16,7 @@ export const CreateOrdersService = async ({
 
   // Dates
   const deliveryDates: string[] = subscriptionData.deliveryDates;
+  const kitchenDates: string[] = subscriptionData.kitchenDates;
   const days = deliveryDates.length;
 
   //TODO: Re check the computation of amount per day
@@ -42,6 +44,7 @@ export const CreateOrdersService = async ({
 
   for (let i = 0; i < deliveryDates.length; i++) {
     const deliveryDate = deliveryDates[i];
+    const kitchenDate = kitchenDates[i];
 
     const perDayMealAmount = mealPerDayParts[i] ?? 0;
     const perDayDeliveryAmount = deliveryPerDayParts[i] ?? 0;
@@ -62,6 +65,7 @@ export const CreateOrdersService = async ({
         orderStatus: OrderStatus.Scheduled,
         amount: perDayAmount,
         paymentIntentId: saleTransactionData.paymentIntentId,
+        kitchenDate,
       },
       $setOnInsert: {
         createdFrom: "checkout_webhook",

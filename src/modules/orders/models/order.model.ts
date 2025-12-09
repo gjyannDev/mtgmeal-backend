@@ -29,6 +29,7 @@ const orderSchema = new mongoose.Schema<IOrder>(
     },
     amount: { type: Number, required: true },
     paymentIntentId: { type: String, required: true },
+    kitchenDate: { type: String, required: true },
   },
   { timestamps: true }
 );

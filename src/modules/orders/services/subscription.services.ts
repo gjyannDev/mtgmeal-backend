@@ -1,15 +1,16 @@
 import { DateTime } from "luxon";
-import {
-  checkDateMondayISO,
-  computeDeliveryDates,
-  computeEndDateISO,
-} from "../../../utils/date.utils";
 import { SubscriptionRepository } from "../repository/subscription.repository";
 import {
   CreateSubscriptionParams,
   SubscriptionStatus,
 } from "../types/orders.types";
+import {
+  checkDateMondayISO,
+  computeDeliveryDatesWithKitchen,
+  computeEndDateISO,
+} from "../utils/date.orders.utils";
 
+//TODO: Fixed the delivery date and kitchen date
 export const CreateSubscriptionService = async ({
   metaData,
   saleTransactionData,
@@ -22,11 +23,14 @@ export const CreateSubscriptionService = async ({
   const days = Number(metaData.days ?? 1);
   const endDate = computeEndDateISO(startDate, days);
 
-  const deliveryDates = computeDeliveryDates(
+  const deliveryKitchenDates = computeDeliveryDatesWithKitchen(
     startDate,
     metaData.deliveryWindow,
     endDate
   );
+
+  const deliveryDates = deliveryKitchenDates.map((d) => d.deliveryDate);
+  const kitchenDates = deliveryKitchenDates.map((d) => d.kitchenDate);
 
   const filter = { saleTransactionId: saleTransactionData._id };
   const update = {
@@ -44,6 +48,7 @@ export const CreateSubscriptionService = async ({
       deliveryType: metaData.deliveryType,
       subscriptionStatus: SubscriptionStatus.Active,
       deliveryDates,
+      kitchenDates,
     },
     $setOnInsert: {
       createdFrom: "checkout_webhook",
