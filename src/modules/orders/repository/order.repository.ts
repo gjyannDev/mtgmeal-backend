@@ -10,4 +10,25 @@ export class OrderRepository {
       session,
     }).exec();
   }
+
+  static async getDKVOrdersTableData(
+    query: any,
+    pageIndex: number,
+    pageSize: number
+  ) {
+    const [orders, totalCount] = await Promise.all([
+      Order.find(query)
+        .select(
+          "mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea"
+        )
+        .populate("saleTransactionId", "customerName")
+        .skip(pageIndex * pageSize)
+        .limit(pageSize)
+        .sort({ kitchenDay: 1 }) //TODO: Fix this because there is none kitchen day in the data
+        .lean(),
+      Order.countDocuments(query), // <-- total count for pagination
+    ]);
+
+    return { rows: orders, totalCount };
+  }
 }

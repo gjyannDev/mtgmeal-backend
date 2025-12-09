@@ -1,6 +1,7 @@
 import paymongoClient from "../../../config/api/paymongo-client";
 import {
   CreateSessionValueTypes,
+  MetaDataSchema,
   PaymongoCreateSessionAttributes,
 } from "../payment.schema";
 
@@ -33,7 +34,7 @@ export const createPaymongoCheckoutSessionService = async (
           amount: item.amount,
           currency: item.currency,
           quantity: item.quantity,
-        })),  
+        })),
         payment_method_types: ["gcash", "paymaya", "card"],
         send_email_receipt: false, //When in production make sure it's true
         show_description: true,
@@ -55,6 +56,7 @@ export const createPaymongoCheckoutSessionService = async (
           label: metaData.label,
           startDate: metaData.startDate,
           address: address_data,
+          deliveryArea: metaData.deliveryArea
         },
       },
     },

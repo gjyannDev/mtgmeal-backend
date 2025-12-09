@@ -33,6 +33,7 @@ const subscriptionSchema = new mongoose.Schema<ISubscription>(
       default: SubscriptionStatus.Active,
     },
     deliveryDates: { type: [String], required: true },
+    kitchenDates: { type: [String], required: true },
   },
   { timestamps: true }
 );
