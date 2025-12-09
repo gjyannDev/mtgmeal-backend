@@ -6,7 +6,7 @@ const orderSchema = new mongoose.Schema<IOrder>(
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+    required: true,
     },
     subscriptionId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -15,13 +15,14 @@ const orderSchema = new mongoose.Schema<IOrder>(
     },
     saleTransactionId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "SaleTransaction",
+      ref: "Sale Transactions",
       required: true,
     },
     mealPlanName: { type: String, required: true },
     deliveryDate: { type: String, required: true },
     deliveryWindow: String,
     deliveryType: String,
+    deliveryArea: String,
     orderStatus: {
       type: String,
       enum: OrderStatus,

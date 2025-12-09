@@ -53,6 +53,7 @@ export const MetaDataSchema = z.object({
   label: z.string().nonempty("Label is required"),
   startDate: z.string().nonempty("Start date is required"),
   address: PaymentAddressSchema,
+  deliveryArea: z.string().min(1, "Delivery area name is required")
 });
 
 export const CreateSessionSchema = z.object({

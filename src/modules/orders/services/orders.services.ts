@@ -62,6 +62,7 @@ export const CreateOrdersService = async ({
         deliveryDate,
         deliveryWindow: subscriptionData.deliveryWindow,
         deliveryType: subscriptionData.deliveryType,
+        deliveryArea: metaData.deliveryArea,
         orderStatus: OrderStatus.Scheduled,
         amount: perDayAmount,
         paymentIntentId: saleTransactionData.paymentIntentId,

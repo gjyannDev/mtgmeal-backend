@@ -47,6 +47,7 @@ export interface IOrder extends Document {
   deliveryDate: string;
   deliveryWindow: string;
   deliveryType: string;
+  deliveryArea: string;
   orderStatus: OrderStatus;
   amount: number;
   paymentIntentId: string;

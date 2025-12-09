@@ -6,17 +6,19 @@ import { parseEncodedQueryDateToISO } from "../utils/date.orders.utils";
 export const getDKVOrdersTableDataController = catchErrors(async (req, res) => {
   const pageIndex = Number(req.query.pageIndex ?? 0);
   const pageSize = Number(req.query.pageSize ?? 10);
-  const { startDate, deliveryArea, deliveryWindow } = req.query;
+  const { kitchenDate, deliveryArea, deliveryWindow } = req.query;
 
   const query: Record<string, any> = {};
 
-  console.log(startDate);
-  console.log(deliveryArea);
-  console.log(deliveryWindow);
-  console.log(parseEncodedQueryDateToISO(startDate as string));
+  if (!kitchenDate) {
+    return res.status(OK).json({
+      rows: [],
+      totalCount: 0,
+    });
+  }
 
-  if (startDate) {
-    query.startDate = parseEncodedQueryDateToISO(startDate as string);
+  if (kitchenDate) {
+    query.kitchenDate = parseEncodedQueryDateToISO(kitchenDate as string);
   }
 
   if (deliveryArea && typeof deliveryArea === "string") {
