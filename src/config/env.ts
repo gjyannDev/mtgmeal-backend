@@ -11,7 +11,10 @@ const getEnv = (key: string, defaultValue?: string): string => {
 export const NODE_ENV = getEnv("NODE_ENV", "development");
 export const PORT = getEnv("PORT", "3000");
 export const MONGO_URL = getEnv("MONGO_URL");
-export const APP_ORIGIN = getEnv("APP_ORIGIN");
+export const APP_ORIGIN =
+  process.env.NODE_ENV === "production"
+    ? getEnv("APP_ORIGIN") // must be https://yourdomain.com
+    : "http://localhost:5173";
 export const JWT_SECRET = getEnv("JWT_SECRET");
 export const JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
 export const RESEND_API_KEY = getEnv("RESEND_API_KEY");
