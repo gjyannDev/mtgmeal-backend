@@ -32,6 +32,7 @@ const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+    transactionDate: { type: String, required: true },
   },
   { timestamps: true }
 );
