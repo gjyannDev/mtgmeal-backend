@@ -15,6 +15,7 @@ export interface ISaleTransaction extends Document {
   paymentMethodUsed: string | null;
   mealPlanName: string;
   metadata: mongoose.Schema.Types.Mixed;
+  transactionDate: string;
   createdAt: Date;
   updatedAt: Date;
 }

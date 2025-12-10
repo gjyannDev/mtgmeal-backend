@@ -24,7 +24,7 @@ export class OrderRepository {
         .populate("saleTransactionId", "customerName")
         .skip(pageIndex * pageSize)
         .limit(pageSize)
-        .sort({ kitchenDay: 1 }) //TODO: Fix this because there is none kitchen day in the data
+        .sort({ kitchenDate: 1 })
         .lean(),
       Order.countDocuments(query), // <-- total count for pagination
     ]);

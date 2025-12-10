@@ -1,9 +1,12 @@
 import paymongoClient from "../../../config/api/paymongo-client";
+import { APP_ORIGIN } from "../../../config/env";
 import {
   CreateSessionValueTypes,
-  MetaDataSchema,
   PaymongoCreateSessionAttributes,
 } from "../payment.schema";
+
+const cancelUrl = `${APP_ORIGIN}/checkout/cancel`;
+const successUrl = `${APP_ORIGIN}/checkout/success`;
 
 export const createPaymongoCheckoutSessionService = async (
   paymentData: CreateSessionValueTypes
@@ -39,9 +42,9 @@ export const createPaymongoCheckoutSessionService = async (
         send_email_receipt: false, //When in production make sure it's true
         show_description: true,
         show_line_items: true,
-        cancel_url: "https://example.com", //Add path for cancel page
+        cancel_url: cancelUrl, //Add path for cancel page
         description: "MTG Meal Plan Checkout",
-        success_url: "https://example.com", //Add paht for successfull page
+        success_url: successUrl, //Add paht for successfull page
         metadata: {
           userId: metaData.userId,
           mealPlanId: metaData.mealPlanId,
@@ -56,7 +59,7 @@ export const createPaymongoCheckoutSessionService = async (
           label: metaData.label,
           startDate: metaData.startDate,
           address: address_data,
-          deliveryArea: metaData.deliveryArea
+          deliveryArea: metaData.deliveryArea,
         },
       },
     },

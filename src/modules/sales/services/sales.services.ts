@@ -47,6 +47,7 @@ export const SaveSaleTransactionService = async ({
     $setOnInsert: {
       paymentIntentId: paymentIntentId,
       paymentEventId: paymentEventId,
+      transactionDate: new Date().toISOString().split("T")[0],
     },
   };
 
