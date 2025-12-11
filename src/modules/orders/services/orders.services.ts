@@ -2,7 +2,6 @@ import { splitIntegerEven } from "../../../utils/utils";
 import { OrderRepository } from "../repository/order.repository";
 import { CreateOrderParams, OrderStatus } from "../types/orders.types";
 
-//TODO: Fixed the delivery date and kitchen date
 export const CreateOrdersService = async ({
   subscriptionData,
   saleTransactionData,

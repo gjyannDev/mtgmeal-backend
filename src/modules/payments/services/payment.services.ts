@@ -38,7 +38,7 @@ export const createPaymongoCheckoutSessionService = async (
           currency: item.currency,
           quantity: item.quantity,
         })),
-        payment_method_types: ["gcash", "paymaya", "card"],
+        payment_method_types: ["gcash", "paymaya", "card", "qrph"],
         send_email_receipt: false, //When in production make sure it's true
         show_description: true,
         show_line_items: true,

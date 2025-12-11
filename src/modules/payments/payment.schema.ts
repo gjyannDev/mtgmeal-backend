@@ -13,7 +13,7 @@ const RedirectUrlSchema = z
     }
   );
 
-export const PaymentMethodTypeEnum = z.enum(["gcash", "paymaya", "card"]);
+export const PaymentMethodTypeEnum = z.enum(["gcash", "paymaya", "card", "qrph"]);
 
 export const PaymentLineItemsSchema = z.object({
   currency: z.string(),
