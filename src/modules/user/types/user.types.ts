@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Document, Model } from "mongoose";
 
 export enum UserRole {
   Customer = "customer",
@@ -7,20 +7,25 @@ export enum UserRole {
   Kitchen = "kitchen",
 }
 
-export interface IUser extends Document {
+export interface IUser {
   userId: mongoose.Types.ObjectId;
   email: string;
   password: string;
   verified: boolean;
   role: string;
-  createdAt: Date;
-  updatedAt: Date;
-  comparePassword(candidate: string): Promise<boolean>;
-  omitPassword(): Pick<
-    IUser,
-    "userId" | "email" | "verified" | "role" | "createdAt" | "updatedAt"
-  >;
 }
+
+export interface IUserMethods {
+  comparePassword(val: string): Promise<boolean>;
+  omitPassword(): Omit<IUser, "password">;
+}
+
+export interface IUserDocument extends IUser, Document, IUserMethods {
+  _id: mongoose.Types.ObjectId;
+}
+
+export interface IUserModel extends Model<IUserDocument, {}, IUserMethods> {}
+
 
 export type CreateAccountParams = {
   email: string;

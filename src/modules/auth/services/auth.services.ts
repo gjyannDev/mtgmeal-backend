@@ -8,7 +8,6 @@ import {
   UNAUTHORIZED,
 } from "../../../constants/httpStatusCode";
 import {
-  RefreshTokenPayload,
   refreshTokenSignOptions,
   signAccessToken,
   signRefreshToken,

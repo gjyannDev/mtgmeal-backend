@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 import { thirtyDaysFromNow } from "../../../utils/date.utils";
-import { ISession } from "../types/auth.types";
+import { ISessionDocument, ISessionModel } from "../types/auth.types";
 
-const sessionSchema = new mongoose.Schema<ISession>({
+const sessionSchema = new mongoose.Schema<ISessionDocument, ISessionModel>({
   userId: {
     ref: "User",
     type: mongoose.Schema.Types.ObjectId,
@@ -21,6 +21,9 @@ const sessionSchema = new mongoose.Schema<ISession>({
   },
 });
 
-const SessionModel = mongoose.model<ISession>("Session", sessionSchema);
+const SessionModel = mongoose.model<ISessionDocument, ISessionModel>(
+  "Session",
+  sessionSchema
+);
 
 export default SessionModel;
