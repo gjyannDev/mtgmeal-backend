@@ -13,6 +13,8 @@ export interface IUser {
   password: string;
   verified: boolean;
   role: string;
+  createdAt: Date;
+  updatedAt: Date
 }
 
 export interface IUserMethods {
@@ -25,7 +27,6 @@ export interface IUserDocument extends IUser, Document, IUserMethods {
 }
 
 export interface IUserModel extends Model<IUserDocument, {}, IUserMethods> {}
-
 
 export type CreateAccountParams = {
   email: string;

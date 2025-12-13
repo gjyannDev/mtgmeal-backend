@@ -1,14 +1,6 @@
 import AppErrorCode from "../../../constants/appErrorCode";
-import {
-  CREATED,
-  FORBIDDEN,
-  OK,
-  UNAUTHORIZED,
-} from "../../../constants/httpStatusCode";
-import {
-  clearAuthCookies,
-  verifyTokenByRole,
-} from "../../../modules/auth/utils/jwt.utils";
+import { CREATED, OK, UNAUTHORIZED } from "../../../constants/httpStatusCode";
+import { clearAuthCookies } from "../../../modules/auth/utils/jwt.utils";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import {
@@ -16,6 +8,7 @@ import {
   getRefreshTokenCookieOptions,
   setAuthCookies,
 } from "../../../utils/cookie.utils";
+import { logger } from "../../../utils/logs.utils";
 import { UserRole } from "../../user/types/user.types";
 import { signInSchema, signUpSchema } from "../../user/user.schema";
 import {
@@ -23,129 +16,112 @@ import {
   resetPasswordScehma,
   verificationCodeSchema,
 } from "../auth.schemas";
-import SessionModel from "../models/session.model";
-import {
-  createCustomerAccount,
-  refreshAccessToken,
-  resetPassword,
-  sendEmailPasswordReset,
-  signInAccount,
-  verifyEmail,
-} from "../services/auth.services";
+import AuthService from "../services/auth.services";
 
-export const signUpController = catchErrors(async (req, res) => {
-  const request_data = signUpSchema.parse({
-    ...req.body,
-    userAgent: req.headers["user-agent"],
+export default class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  signUpController = catchErrors(async (req, res) => {
+    const request_data = signUpSchema.parse({
+      ...req.body,
+      userAgent: req.headers["user-agent"],
+    });
+
+    const { user, access_token, refresh_token, created } =
+      await this.authService.createCustomerAccount(request_data);
+
+    logger.info("Processed account creation. created=%s", created);
+
+    return setAuthCookies({
+      res,
+      access_token,
+      refresh_token,
+    })
+      .status(CREATED)
+      .json(user);
   });
 
-  const { user, access_token, refresh_token } = await createCustomerAccount(
-    request_data
-  );
+  customerSignInController = catchErrors(async (req, res) => {
+    const request_data = signInSchema.parse({
+      ...req.body,
+      userAgent: req.headers["user-agent"],
+    });
 
-  return setAuthCookies({
-    res,
-    access_token,
-    refresh_token,
-  })
-    .status(CREATED)
-    .json(user);
-});
+    const { user, access_token, refresh_token } =
+      await this.authService.signInAccount(request_data, {
+        allowedRoles: [UserRole.Customer],
+      });
+    logger.info("Processed sign in. user=%s", user.userId);
 
-export const customerSignInController = catchErrors(async (req, res) => {
-  const request_data = signInSchema.parse({
-    ...req.body,
-    userAgent: req.headers["user-agent"],
+    return setAuthCookies({ res, access_token, refresh_token })
+      .status(OK)
+      .json({ message: "Sign in Successfull" });
   });
 
-  const { access_token, refresh_token } = await signInAccount(request_data, {
-    allowedRoles: [UserRole.Customer],
-  });
+  refreshController = catchErrors(async (req, res) => {
+    const refresh_token = (req.cookies?.refreshToken as string) || undefined;
+    appAssert(
+      refresh_token,
+      UNAUTHORIZED,
+      "Missing Refresh Token",
+      AppErrorCode.MissingRefreshToken
+    );
 
-  return setAuthCookies({ res, access_token, refresh_token })
-    .status(OK)
-    .json({ message: "Sign in Successfull" });
-});
+    const { access_token, new_refresh_token } =
+      await this.authService.refreshAccessToken(refresh_token);
+    logger.info(
+      "Processed new refresh token. refresh_token=%s",
+      new_refresh_token
+    );
 
-export const logOutController = catchErrors(async (req, res) => {
-  const access_token = (req.cookies?.accessToken as string) || undefined;
-
-  appAssert(
-    access_token,
-    UNAUTHORIZED,
-    "Missing Token",
-    AppErrorCode.MissingAccessToken
-  );
-
-  try {
-    const payload = verifyTokenByRole(access_token || "", UserRole.Customer);
-
-    if (payload.sessionId) {
-      await SessionModel.findByIdAndDelete(payload.sessionId);
+    if (new_refresh_token) {
+      res.cookie(
+        "refreshToken",
+        new_refresh_token,
+        getRefreshTokenCookieOptions()
+      );
     }
+
+    return res
+      .status(OK)
+      .cookie("accessToken", access_token, getAccessTokenCookieOptions())
+      .json({ message: "Access Token Refreshed" });
+  });
+
+  verifyEmailController = catchErrors(async (req, res) => {
+    const verification_code = verificationCodeSchema.parse(req.params.code);
+
+    await this.authService.verifyEmail(verification_code);
+
+    return res.status(OK).json({ message: "Email was successfully verified" });
+  });
+
+  sendEmailPasswordResetController = catchErrors(async (req, res) => {
+    const request_email_data = emailSchema.parse(req.body.email);
+
+    await this.authService.sendEmailPasswordReset(request_email_data);
+
+    return res.status(OK).json({ message: "Password Reset Email Send." });
+  });
+
+  resetPasswordController = catchErrors(async (req, res) => {
+    const request_data = resetPasswordScehma.parse(req.body);
+
+    await this.authService.resetPassword(request_data);
+
+    return clearAuthCookies(res).status(OK).json({
+      message: "Password Reset Successfull",
+    });
+  });
+
+  logOutController = catchErrors(async (req, res) => {
+    const accessToken = req.cookies?.accessToken as string | undefined;
+
+    await this.authService.logOut(accessToken);
 
     return clearAuthCookies(res).json({
       success: true,
-      message: "Log out successfull",
+      message: "Log out successful",
     });
-  } catch (error) {
-    res.status(FORBIDDEN).json({
-      message: "Forbidden Invalid Role",
-    });
-  }
-});
-
-export const refreshController = catchErrors(async (req, res) => {
-  const refresh_token = (req.cookies?.refreshToken as string) || undefined;
-  appAssert(
-    refresh_token,
-    UNAUTHORIZED,
-    "Missing Refresh Token",
-    AppErrorCode.MissingRefreshToken
-  );
-
-  const { access_token, new_refresh_token } = await refreshAccessToken(
-    refresh_token
-  );
-
-  if (new_refresh_token) {
-    res.cookie(
-      "refreshToken",
-      new_refresh_token,
-      getRefreshTokenCookieOptions()
-    );
-  }
-
-  return res
-    .status(OK)
-    .cookie("accessToken", access_token, getAccessTokenCookieOptions())
-    .json({ message: "Access Token Refreshed" });
-});
-
-export const verifyEmailController = catchErrors(async (req, res) => {
-  const verification_code = verificationCodeSchema.parse(req.params.code);
-
-  await verifyEmail(verification_code);
-
-  return res.status(OK).json({ message: "Email was successfully verified" });
-});
-
-export const sendEmailPasswordResetController = catchErrors(
-  async (req, res) => {
-    const request_email_data = emailSchema.parse(req.body.email);
-
-    await sendEmailPasswordReset(request_email_data);
-
-    return res.status(OK).json({ message: "Password Reset Email Send." });
-  }
-);
-
-export const resetPasswordController = catchErrors(async (req, res) => {
-  const request_data = resetPasswordScehma.parse(req.body);
-
-  await resetPassword(request_data);
-
-  return clearAuthCookies(res).status(OK).json({
-    message: "Password Reset Successfull",
   });
-});
+}

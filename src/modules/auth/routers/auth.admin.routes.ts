@@ -1,8 +1,12 @@
 import { Router } from "express";
-import { adminSignInController } from "../controllers/auth.admin.controllers";
+import AdminAuthController from "../controllers/auth.admin.controllers";
+import AuthService from "../services/auth.services";
 
 const authAdminRouter = Router();
 
-authAdminRouter.post("/signin", adminSignInController);
+const authService = new AuthService();
+const adminAuthController = new AdminAuthController(authService);
+
+authAdminRouter.post("/signin", adminAuthController.adminSignInController);
 
 export default authAdminRouter;
