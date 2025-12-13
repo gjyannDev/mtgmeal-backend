@@ -3,9 +3,13 @@ import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import UserModel from "../models/user.model";
 
-export const getUserController = catchErrors(async (req, res) => {
-  const user = await UserModel.findById(req.userId);
-  appAssert(user, NOT_FOUND, "User not found");
+export default class UserController {
+  constructor() {}
 
-  return res.status(OK).json(user.omitPassword());
-});
+  getUserController = catchErrors(async (req, res) => {
+    const user = await UserModel.findById(req.userId);
+    appAssert(user, NOT_FOUND, "User not found");
+
+    return res.status(OK).json(user.omitPassword());
+  });
+}

@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { getUserController } from "../controllers/user.controller";
+import UserController from "../controllers/user.controller";
 
 const userRouter = Router();
+const userController = new UserController();
 
-userRouter.get("/", getUserController);
-  
+userRouter.get("/", userController.getUserController);
+
 export default userRouter;

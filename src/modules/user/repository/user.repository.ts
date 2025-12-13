@@ -1,4 +1,4 @@
-import mongoose, { ClientSession, Model } from "mongoose";
+import { ClientSession, Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import UserModel from "../models/user.model";
 import { IUserDocument } from "../types/user.types";
@@ -15,5 +15,4 @@ export default class UserRepository extends BaseRepository<IUserDocument> {
   async checkIfUserExist(email: string) {
     return this.model.exists({ email });
   }
-  
 }
