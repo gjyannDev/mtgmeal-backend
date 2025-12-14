@@ -1,15 +1,104 @@
-import { NOT_FOUND, OK } from "../../../constants/httpStatusCode";
+import mongoose from "mongoose";
+import {
+  BAD_REQUEST,
+  CREATED,
+  NOT_FOUND,
+  OK,
+} from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
-import UserModel from "../models/user.model";
+import { logger } from "../../../utils/logs.utils";
+import UserService from "../services/user.services";
+import { AddressSchema, DeliveryAreaSchema } from "../user.schema";
 
 export default class UserController {
-  constructor() {}
+  constructor(private readonly userService: UserService) {}
 
   getUserController = catchErrors(async (req, res) => {
-    const user = await UserModel.findById(req.userId);
+    appAssert(req.userId, NOT_FOUND, "User ID is required.");
+
+    const user = await this.userService.findUserBydId(req.userId);
     appAssert(user, NOT_FOUND, "User not found");
 
     return res.status(OK).json(user.omitPassword());
+  });
+
+  getAddressesController = catchErrors(async (req, res) => {
+    appAssert(req.userId, NOT_FOUND, "User ID is required.");
+    console.log(typeof req.userId)
+
+    const get_addresss = await this.userService.getAllAddress(
+      req.userId,
+      {
+        isDefault: -1,
+        updatedAt: -1,
+      }
+    );
+    appAssert(get_addresss, NOT_FOUND, "Failed to get all address.");
+
+    return res.status(OK).json(get_addresss);
+  });
+
+  getDefaultAddressByIdController = catchErrors(async (req, res) => {
+    appAssert(req.userId, NOT_FOUND, "User ID is required.");
+
+    const default_address = await this.userService.getDefaultAddress(
+      {
+        userId: req.userId,
+        isDefault: true,
+      },
+      { lean: true }
+    );
+    appAssert(default_address, BAD_REQUEST, "Default address not found.");
+
+    return res.status(OK).json(default_address);
+  });
+
+  createAddressController = catchErrors(async (req, res) => {
+    const request_body = AddressSchema.parse(req.body);
+    const user_id = req.userId;
+
+    appAssert(user_id, NOT_FOUND, "User ID is required.");
+
+    const { address, created } = await this.userService.createAddress(
+      request_body,
+      user_id
+    );
+    logger.info(
+      "Processed address creation address=%s created=%d",
+      address?.id,
+      created
+    );
+
+    return res.status(CREATED).json(address);
+  });
+
+  setDefaultAddressController = catchErrors(async (req, res) => {
+    const { addressId } = req.params;
+    appAssert(addressId, NOT_FOUND, "Address ID not found.");
+
+    appAssert(req.userId, NOT_FOUND, "User ID is required.");
+
+    const { set_default } = await this.userService.setDefaultAddress(
+      req.userId,
+      addressId
+    );
+
+    return res.status(OK).json(set_default);
+  });
+
+  getAllDeliveryAreaController = catchErrors(async (req, res) => {
+    const get_area = await this.userService.getAllDeliveryArea();
+    appAssert(get_area, BAD_REQUEST, "Failed to get all of the delivery area.");
+
+    return res.status(OK).json(get_area);
+  });
+
+  createDeliveryAreaController = catchErrors(async (req, res) => {
+    const request_body = DeliveryAreaSchema.parse(req.body);
+
+    const create_area = await this.userService.createDeliveryArea(request_body);
+
+    return res.status(CREATED).json(create_area);
   });
 }

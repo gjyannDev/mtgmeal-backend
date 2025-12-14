@@ -1,4 +1,4 @@
-import mongoose, { ClientSession, Document, FilterQuery } from "mongoose";
+import mongoose, { ClientSession, Document, FilterQuery, UpdateQuery } from "mongoose";
 import { logger } from "../utils/logs.utils";
 import BaseRepository from "./BaseRepository";
 
@@ -11,33 +11,41 @@ class BaseService<T extends Document> {
     this.repository = repository;
   }
 
-  async create(data: Partial<Document>, session?: ClientSession) {
+  create = async (data: Partial<Document>, session?: ClientSession) => {
     return this.repository.create(data as any, session);
-  }
+  };
 
-  async findById(id: string) {
+  findById = async (id: string) => {
     return this.repository.findById(id);
-  }
+  };
 
-  async findOne(filter: FilterQuery<Document>) {
+  findOne = async (filter: FilterQuery<Document>) => {
     return this.repository.findOne(filter);
-  }
+  };
 
-  async deleteById(id: string, session?: ClientSession) {
+  deleteById = async (id: string, session?: ClientSession) => {
     return this.repository.deleteById(id, session);
-  }
+  };
 
-  async countDoc(filter: FilterQuery<T>, session?: ClientSession) {
+  countDoc = async (filter: FilterQuery<T>, session?: ClientSession) => {
     return this.repository.countDoc(filter as any, session);
-  }
+  };
 
-  async findOrCreate(
+  findOrCreate = async (
     filter: FilterQuery<T>,
     doc: Partial<T>,
     session?: ClientSession
-  ) {
+  ) => {
     return this.repository.findOrCreate(filter as any, doc as any, session);
-  }
+  };
+
+  updateMany = async (
+    filter: FilterQuery<Document>,
+    update: UpdateQuery<Document>,
+    session?: ClientSession
+  ) => {
+    return this.repository.updateMany(filter, update, session);
+  };
 
   async findPaginated(
     filter: FilterQuery<T> = {} as FilterQuery<T>,

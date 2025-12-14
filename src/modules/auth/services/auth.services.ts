@@ -55,7 +55,7 @@ export default class AuthService {
 
   async createCustomerAccount(userData: CreateAccountParams) {
     return this.userBaseService.withTransaction(
-      async (session, regsiterPostCommit) => {
+      async (session, registerPostCommit) => {
         const is_existing_user = await this.userRepository.checkIfUserExist(
           userData.email
         );
@@ -92,7 +92,7 @@ export default class AuthService {
         });
         const session_id = user_session._id;
 
-        regsiterPostCommit(async () => {
+        registerPostCommit(async () => {
           const verification_url = `${APP_ORIGIN}/email/verify/${verification_code._id}`;
 
           const { data, error } = await sendEmail({

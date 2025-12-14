@@ -14,7 +14,7 @@ export interface IUser {
   verified: boolean;
   role: string;
   createdAt: Date;
-  updatedAt: Date
+  updatedAt: Date;
 }
 
 export interface IUserMethods {
@@ -47,7 +47,7 @@ export type SignInAccountOpts = {
 };
 
 //User Address Types
-export interface IAddress extends Document {
+export interface IAddress {
   userId: mongoose.Types.ObjectId;
   fullName: string;
   email: string;
@@ -62,3 +62,28 @@ export interface IAddress extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface IAddressMethods {}
+
+export interface IAddressDocument extends IAddress, Document, IAddressMethods {}
+
+export interface IAddressModel
+  extends Model<IAddressDocument, {}, IAddressMethods> {}
+
+// Delivery ARea
+export interface IDeliveryArea {
+  areaName: string;
+  deliveryFee: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IDelieryAreaMethods {}
+
+export interface IDeliveryAreaDocument
+  extends IDeliveryArea,
+    Document,
+    IDelieryAreaMethods {}
+
+export interface IDeliveryAreaModel
+  extends Model<IDeliveryAreaDocument, {}, IDelieryAreaMethods> {}

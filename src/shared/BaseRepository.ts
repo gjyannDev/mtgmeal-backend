@@ -4,6 +4,8 @@ import mongoose, {
   FilterQuery,
   Model,
   PopulateOptions,
+  QueryOptions,
+  SortOrder,
   UpdateQuery,
 } from "mongoose";
 
@@ -14,38 +16,43 @@ class BaseRepository<T extends Document> {
     this.model = model;
   }
 
-  async create(data: Partial<Document>, session?: ClientSession) {
+  create = async (data: Partial<Document>, session?: ClientSession) => {
     const [doc] = await this.model.create([{ ...data }], { session });
 
     return doc;
-  }
+  };
 
-  async findById(id: string | mongoose.Types.ObjectId) {
+  findById = async (id: string | mongoose.Types.ObjectId) => {
     return this.model.findById(id);
-  }
+  };
 
-  async findOne(filter: FilterQuery<Document>) {
-    return this.model.findOne(filter);
-  }
+  findOne = async (
+    filter: FilterQuery<Document>,
+    options?: { lean?: boolean }
+  ) => {
+    return options?.lean
+      ? this.model.findOne(filter).lean()
+      : this.model.findOne(filter);
+  };
 
-  async deleteById(
+  deleteById = async (
     id: string | mongoose.Types.ObjectId,
     session?: ClientSession
-  ) {
+  ) => {
     return this.model.findByIdAndDelete(id, { session });
-  }
+  };
 
-  async countDoc(filter: FilterQuery<Document>, session?: ClientSession) {
+  countDoc = async (filter: FilterQuery<Document>, session?: ClientSession) => {
     return session
       ? this.model.countDocuments(filter).session(session)
       : this.model.countDocuments(filter);
-  }
+  };
 
-  async findOrCreate(
+  findOrCreate = async (
     filter: FilterQuery<Document>,
     doc: Partial<Document>,
     session?: ClientSession
-  ) {
+  ) => {
     return this.model
       .findOneAndUpdate(
         filter,
@@ -53,21 +60,54 @@ class BaseRepository<T extends Document> {
         { upsert: true, new: true, setDefaultsOnInsert: true, session }
       )
       .exec();
-  }
+  };
 
-  async findByIdAndUpdate(
+  findByIdAndUpdate = async (
     id: string | mongoose.Types.ObjectId,
     update: UpdateQuery<Document>,
-    options?: mongoose.QueryOptions
-  ) {
-    return this.model.findByIdAndUpdate(id, update, options);
-  }
+    options?: QueryOptions
+  ) => {
+    return options?.lean
+      ? this.model.findByIdAndUpdate(id, update, options).lean()
+      : this.model.findByIdAndUpdate(id, update, options);
+  };
 
-  async deleteMany(filter: FilterQuery<Document>, session?: ClientSession) {
+  deleteMany = async (
+    filter: FilterQuery<Document>,
+    session?: ClientSession
+  ) => {
     return this.model.deleteMany(filter, { session });
-  }
+  };
 
-  async findPaginatedData(
+  updateMany = async (
+    filter: FilterQuery<Document>,
+    update: UpdateQuery<Document>,
+    session?: ClientSession
+  ) => {
+    return this.model.updateMany(filter, update, { session });
+  };
+
+  findAllDataInCollection = async (
+    filter: FilterQuery<Document> = {},
+    options?: {
+      sort?: Record<string, SortOrder>;
+      session?: ClientSession;
+      lean?: boolean;
+    }
+  ) => {
+    const { sort, session, lean } = options ?? {};
+
+    let query = this.model.find(filter);
+
+    if (sort) query = query.sort(options?.sort);
+    if (session) query = query.session(session);
+
+    const finalQuery = lean ? query.lean() : query;
+
+    return finalQuery;
+  };
+
+  findPaginatedData = async (
     filter: FilterQuery<T> = {},
     pageIndex: number = 0,
     pageSize: number = 10,
@@ -78,7 +118,7 @@ class BaseRepository<T extends Document> {
       session?: ClientSession;
       lean?: boolean;
     }
-  ): Promise<{ rows: Document<T>[]; totalCount: number }> {
+  ): Promise<{ rows: Document<T>[]; totalCount: number }> => {
     const { select, populate, session, lean = true } = options ?? {};
 
     const safePageIndex = Math.max(0, Math.floor(pageIndex));
@@ -103,7 +143,7 @@ class BaseRepository<T extends Document> {
     ]);
 
     return { rows: rows as Document<T>[], totalCount };
-  }
+  };
 }
 
 export default BaseRepository;
