@@ -206,8 +206,8 @@ export default class AuthService {
       AppErrorCode.ExpiredToken
     );
 
-    const session_id = session.userId;
-    const user = await this.userRepository.findById(session_id);
+    const user_id = session.userId;
+    const user = await this.userRepository.findById(user_id);
     appAssert(
       user,
       UNAUTHORIZED,

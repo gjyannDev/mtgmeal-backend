@@ -70,7 +70,7 @@ export interface IAddressDocument extends IAddress, Document, IAddressMethods {}
 export interface IAddressModel
   extends Model<IAddressDocument, {}, IAddressMethods> {}
 
-// Delivery ARea
+// Delivery Area
 export interface IDeliveryArea {
   areaName: string;
   deliveryFee: number;

@@ -25,7 +25,6 @@ export default class UserController {
 
   getAddressesController = catchErrors(async (req, res) => {
     appAssert(req.userId, NOT_FOUND, "User ID is required.");
-    console.log(typeof req.userId)
 
     const get_addresss = await this.userService.getAllAddress(
       req.userId,
