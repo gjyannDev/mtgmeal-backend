@@ -1,8 +1,15 @@
+import mongoose from "mongoose";
 import z from "zod";
 import { UserRole } from "./types/user.types";
 
 const emailSchema = z.email().min(1).max(55);
 const passwordSchema = z.string().min(8).max(55);
+
+export const ObjectIdString = z
+  .string()
+  .refine((val) => mongoose.Types.ObjectId.isValid(val), {
+    message: "Invalid ObjectId",
+  });
 
 export const signInSchema = z.object({
   email: emailSchema,
@@ -22,6 +29,7 @@ export const signUpSchema = signInSchema
 
 //Address Schema
 export const AddressSchema = z.object({
+  userId: z.instanceof(mongoose.Types.ObjectId).optional(),
   fullName: z.string().min(1, "Name is required"),
   line1: z.string().nonempty({ message: "Line1 is required" }),
   line2: z.string().optional(),
@@ -37,5 +45,8 @@ export const AddressSchema = z.object({
 //Delivery Area Schema
 export const DeliveryAreaSchema = z.object({
   areaName: z.string().nonempty().min(1, "Area name is required."),
-  deliveryFee: z.number().min(1, "Delivery fee is required.")
+  deliveryFee: z.number().min(1, "Delivery fee is required."),
 });
+
+export type AddressValueType = z.infer<typeof AddressSchema>;
+export type DeliveryAreaValueType = z.infer<typeof DeliveryAreaSchema>;

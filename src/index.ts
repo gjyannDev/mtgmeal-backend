@@ -16,8 +16,6 @@ import mealPlanCategoryRouter from "./modules/meal-plans/routers/meal-plan.categ
 import { paymentWebhookController } from "./modules/payments/controllers/payment-webhook.controller";
 import paymentRouter from "./modules/payments/routers/payment.routes";
 import uploadRouter from "./modules/uploads/routers/uploads.routes";
-import addressRouter from "./modules/user/routers/address.routes";
-import deliveryAreaRouter from "./modules/user/routers/delivery-area.routes";
 import userRouter from "./modules/user/routers/user.routes";
 import "./queues/payment.job";
 import agenda from "./queues/payment.queue";
@@ -66,8 +64,6 @@ app.use("/user", authenticate, userRouter);
 app.use("/meal-plan", mealPlanCategoryRouter);
 app.use("/api/uploads", uploadRouter);
 app.use("/payment", paymentRouter);
-app.use("/address", authenticate, addressRouter);
-app.use("/delivery-area", deliveryAreaRouter);
 app.use("/sales", salesRouter);
 app.use("/order", ordersRouter);
 

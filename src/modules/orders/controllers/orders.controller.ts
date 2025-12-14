@@ -1,39 +1,55 @@
 import { OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
-import { OrderRepository } from "../repository/order.repository";
+import OrderService from "../services/orders.services";
 import { parseEncodedQueryDateToISO } from "../utils/date.orders.utils";
 
-export const getDKVOrdersTableDataController = catchErrors(async (req, res) => {
-  const pageIndex = Number(req.query.pageIndex ?? 0);
-  const pageSize = Number(req.query.pageSize ?? 10);
-  const { kitchenDate, deliveryArea, deliveryWindow } = req.query;
+export default class OrderController {
+  constructor(private readonly orderService: OrderService) {}
 
-  const query: Record<string, any> = {};
+  getDKVOrdersTableDataController = catchErrors(async (req, res) => {
+    const pageIndex = Number(req.query.pageIndex ?? 0);
+    const pageSize = Number(req.query.pageSize ?? 10);
+    const { kitchenDate, deliveryArea, deliveryWindow } = req.query;
 
-  if (!kitchenDate) {
-    return res.status(OK).json({
-      rows: [],
-      totalCount: 0,
-    });
-  }
+    const query: Record<string, any> = {};
 
-  if (kitchenDate) {
-    query.kitchenDate = parseEncodedQueryDateToISO(kitchenDate as string);
-  }
+    if (!kitchenDate) {
+      return res.status(OK).json({
+        rows: [],
+        totalCount: 0,
+      });
+    }
 
-  if (deliveryArea && typeof deliveryArea === "string") {
-    query.deliveryArea = deliveryArea;
-  }
+    if (kitchenDate) {
+      query.kitchenDate = parseEncodedQueryDateToISO(kitchenDate as string);
+    }
 
-  if (deliveryWindow && typeof deliveryWindow === "string") {
-    query.deliveryWindow = deliveryWindow;
-  }
+    if (deliveryArea && typeof deliveryArea === "string") {
+      query.deliveryArea = deliveryArea;
+    }
 
-  const orders = await OrderRepository.getDKVOrdersTableData(
-    query,
-    pageIndex,
-    pageSize
-  );
+    if (deliveryWindow && typeof deliveryWindow === "string") {
+      query.deliveryWindow = deliveryWindow;
+    }
 
-  return res.status(OK).json(orders);
-});
+    const options = {
+      select:
+        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea",
+      populate: {
+        path: "saleTransactionId",
+        select: "customerName",
+      },
+      lean: true,
+    };
+
+    const orders = await this.orderService.getTableOrdersData(
+      query,
+      pageIndex,
+      pageSize,
+      { createdAt: 1 },
+      options
+    );
+
+    return res.status(OK).json(orders);
+  });
+}

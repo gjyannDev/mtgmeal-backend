@@ -1,3 +1,5 @@
+import { Document, Model } from "mongoose";
+
 export enum MealPlanStatusEnum {
   Active = "active",
   Inactive = "inactive",
@@ -25,7 +27,7 @@ export interface MealPlanOption {
   pricesPerBundle: PricePerBundle[];
 }
 
-export interface MealPlanCategory extends Document {
+export interface IMealPlanCategory extends Document {
   mealPlanName: string;
   status: MealPlanStatus;
   description?: string;
@@ -36,4 +38,8 @@ export interface MealPlanCategory extends Document {
   updatedAt: Date;
 }
 
-//Stores
+export interface IMealPlanCategoryMethods {}
+
+export interface IMealPlanCategoryDocument extends IMealPlanCategory, Document, IMealPlanCategoryMethods {}
+
+export interface IMealPlanCategoryModel extends Model<IMealPlanCategoryDocument, {}, IMealPlanCategoryMethods> {}

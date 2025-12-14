@@ -1,7 +1,13 @@
 import mongoose from "mongoose";
-import { ISaleTransaction } from "../types/sales.types";
+import {
+  ISaleTransactionDocument,
+  ISaleTransactionModel,
+} from "../types/sales.types";
 
-const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
+const saleTransactionSchema = new mongoose.Schema<
+  ISaleTransactionDocument,
+  ISaleTransactionModel
+>(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -37,9 +43,9 @@ const saleTransactionSchema = new mongoose.Schema<ISaleTransaction>(
   { timestamps: true }
 );
 
-const SaleTransactions = mongoose.model<ISaleTransaction>(
-  "Sale Transactions",
-  saleTransactionSchema
-);
+const SaleTransactions = mongoose.model<
+  ISaleTransactionDocument,
+  ISaleTransactionModel
+>("Sale Transactions", saleTransactionSchema);
 
 export default SaleTransactions;

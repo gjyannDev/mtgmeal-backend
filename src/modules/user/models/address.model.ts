@@ -1,9 +1,13 @@
 import mongoose, { Schema } from "mongoose";
-import { IAddress } from "../types/user.types";
+import { IAddressDocument, IAddressModel } from "../types/user.types";
 
-const addressSchema = new mongoose.Schema<IAddress>(
+const addressSchema = new mongoose.Schema<IAddressDocument, IAddressModel>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     fullName: { type: String, required: true },
     line1: { type: String, required: true },
     line2: { type: String },
@@ -18,6 +22,9 @@ const addressSchema = new mongoose.Schema<IAddress>(
   { timestamps: true }
 );
 
-const AddressModel = mongoose.model<IAddress>("Address", addressSchema);
+const AddressModel = mongoose.model<IAddressDocument, IAddressModel>(
+  "Address",
+  addressSchema
+);
 
 export default AddressModel;

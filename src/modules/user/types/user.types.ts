@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Document, Model } from "mongoose";
 
 export enum UserRole {
   Customer = "customer",
@@ -7,7 +7,7 @@ export enum UserRole {
   Kitchen = "kitchen",
 }
 
-export interface IUser extends Document {
+export interface IUser {
   userId: mongoose.Types.ObjectId;
   email: string;
   password: string;
@@ -15,12 +15,18 @@ export interface IUser extends Document {
   role: string;
   createdAt: Date;
   updatedAt: Date;
-  comparePassword(candidate: string): Promise<boolean>;
-  omitPassword(): Pick<
-    IUser,
-    "userId" | "email" | "verified" | "role" | "createdAt" | "updatedAt"
-  >;
 }
+
+export interface IUserMethods {
+  comparePassword(val: string): Promise<boolean>;
+  omitPassword(): Omit<IUser, "password">;
+}
+
+export interface IUserDocument extends IUser, Document, IUserMethods {
+  _id: mongoose.Types.ObjectId;
+}
+
+export interface IUserModel extends Model<IUserDocument, {}, IUserMethods> {}
 
 export type CreateAccountParams = {
   email: string;
@@ -41,7 +47,7 @@ export type SignInAccountOpts = {
 };
 
 //User Address Types
-export interface IAddress extends Document {
+export interface IAddress {
   userId: mongoose.Types.ObjectId;
   fullName: string;
   email: string;
@@ -56,3 +62,28 @@ export interface IAddress extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface IAddressMethods {}
+
+export interface IAddressDocument extends IAddress, Document, IAddressMethods {}
+
+export interface IAddressModel
+  extends Model<IAddressDocument, {}, IAddressMethods> {}
+
+// Delivery Area
+export interface IDeliveryArea {
+  areaName: string;
+  deliveryFee: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IDelieryAreaMethods {}
+
+export interface IDeliveryAreaDocument
+  extends IDeliveryArea,
+    Document,
+    IDelieryAreaMethods {}
+
+export interface IDeliveryAreaModel
+  extends Model<IDeliveryAreaDocument, {}, IDelieryAreaMethods> {}

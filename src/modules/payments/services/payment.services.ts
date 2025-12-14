@@ -38,7 +38,7 @@ export const createPaymongoCheckoutSessionService = async (
           currency: item.currency,
           quantity: item.quantity,
         })),
-        payment_method_types: ["gcash", "paymaya", "card"],
+        payment_method_types: ["gcash", "paymaya", "card", "qrph"],
         send_email_receipt: false, //When in production make sure it's true
         show_description: true,
         show_line_items: true,
@@ -71,19 +71,4 @@ export const createPaymongoCheckoutSessionService = async (
   );
 
   return create_checkout_session.data;
-};
-
-export const getPaymentIntents = async (paymentIntentId: string) => {
-  try {
-    const get_payment_intents = await paymongoClient.get(
-      `/payment_intents/${paymentIntentId}`
-    );
-
-    return get_payment_intents.data;
-  } catch (error: any) {
-    console.error(
-      "Error fetching Payment Intent:",
-      error.response?.data || error
-    );
-  }
 };

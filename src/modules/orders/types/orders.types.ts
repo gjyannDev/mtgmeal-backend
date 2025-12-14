@@ -1,7 +1,7 @@
-import mongoose, { ClientSession } from "mongoose";
+import mongoose, { ClientSession, Document, Model } from "mongoose";
 import { MetaDataValueTypes } from "../../payments/payment.schema";
-import { ISaleTransaction, SaleTransactionDTO } from "../../sales/types/sales.types";
 import { SessionData } from "../../payments/types/payment.types";
+import { ISaleTransactionDocument } from "../../sales/types/sales.types";
 
 export enum SubscriptionStatus {
   Active = "active",
@@ -17,8 +17,7 @@ export enum OrderStatus {
 
 export type DeliveryWindow = "AM" | "PM";
 
-export interface ISubscription extends Document {
-  _id: mongoose.Schema.Types.ObjectId;
+export interface ISubscription {
   userId: mongoose.Types.ObjectId;
   mealPlanId: mongoose.Types.ObjectId;
   saleTransactionId: mongoose.Types.ObjectId;
@@ -32,14 +31,25 @@ export interface ISubscription extends Document {
   deliveryWindow: string;
   deliveryType: string;
   subscriptionStatus: string;
-  deliveryDates: string[]
-  kitchenDates: string[]
+  deliveryDates: string[];
+  kitchenDates: string[];
+}
+
+export interface ISubscriptionMethods {}
+
+export interface ISubscriptionDocument
+  extends ISubscription,
+    Document,
+    ISubscriptionMethods {
+  _id: mongoose.Schema.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface IOrder extends Document {
-  _id: mongoose.Schema.Types.ObjectId;
+export interface ISubscriptionModel
+  extends Model<ISubscriptionDocument, {}, ISubscriptionMethods> {}
+
+export interface IOrder {
   userId: mongoose.Schema.Types.ObjectId;
   subscriptionId: mongoose.Schema.Types.ObjectId;
   saleTransactionId: mongoose.Schema.Types.ObjectId;
@@ -52,24 +62,32 @@ export interface IOrder extends Document {
   amount: number;
   paymentIntentId: string;
   kitchenDate: string;
+}
+
+export interface IOrderMethods {}
+
+export interface IOrderDocument extends IOrder, Document, IOrderMethods {
+  _id: mongoose.Schema.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
+export interface IOrderModel extends Model<IOrderDocument, {}, IOrderMethods> {}
+
 export type CreateSubscriptionParams = {
   metaData: MetaDataValueTypes;
-  saleTransactionData: ISaleTransaction;
+  saleTransactionData: ISaleTransactionDocument;
   session: ClientSession;
 };
 
 export type CreateOrderParams = {
-  subscriptionData: ISubscription;
-  saleTransactionData: ISaleTransaction;
+  subscriptionData: ISubscriptionDocument;
+  saleTransactionData: ISaleTransactionDocument;
   sessionData: SessionData;
   session: ClientSession;
-}
+};
 
 export type DeliveryWithKitchen = {
   deliveryDate: string; // scheduled day (YYYY-MM-DD)
-  kitchenDate: string;  // cooking day (YYYY-MM-DD)
+  kitchenDate: string; // cooking day (YYYY-MM-DD)
 };

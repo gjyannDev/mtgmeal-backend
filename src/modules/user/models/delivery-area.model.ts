@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
+import { IDeliveryAreaDocument, IDeliveryAreaModel } from "../types/user.types";
 
-const deliveryAreaSchema = new mongoose.Schema(
+const deliveryAreaSchema = new mongoose.Schema<
+  IDeliveryAreaDocument,
+  IDeliveryAreaModel
+>(
   {
     areaName: { type: String, required: true, unique: true },
     deliveryFee: { type: Number, required: true },
@@ -8,6 +12,9 @@ const deliveryAreaSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-const DeliveryArea = mongoose.model("DeliveryArea", deliveryAreaSchema);
+const DeliveryArea = mongoose.model<IDeliveryAreaDocument, IDeliveryAreaModel>(
+  "DeliveryArea",
+  deliveryAreaSchema
+);
 
 export default DeliveryArea;

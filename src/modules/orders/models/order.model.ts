@@ -1,12 +1,16 @@
 import mongoose from "mongoose";
-import { IOrder, OrderStatus } from "../types/orders.types";
+import {
+  IOrderDocument,
+  IOrderModel,
+  OrderStatus,
+} from "../types/orders.types";
 
-const orderSchema = new mongoose.Schema<IOrder>(
+const orderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-    required: true,
+      required: true,
     },
     subscriptionId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -35,6 +39,9 @@ const orderSchema = new mongoose.Schema<IOrder>(
   { timestamps: true }
 );
 
-const Order = mongoose.model<IOrder>("Orders", orderSchema);
+const Order = mongoose.model<IOrderDocument, IOrderModel>(
+  "Orders",
+  orderSchema
+);
 
 export default Order;

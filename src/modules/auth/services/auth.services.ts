@@ -8,12 +8,13 @@ import {
   UNAUTHORIZED,
 } from "../../../constants/httpStatusCode";
 import {
-  RefreshTokenPayload,
+  accessTokenSignOptions,
   refreshTokenSignOptions,
   signAccessToken,
   signRefreshToken,
   verifyToken,
 } from "../../../modules/auth/utils/jwt.utils";
+import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
 import { hashValue } from "../../../utils/bcrypt.utils";
 import {
@@ -24,14 +25,16 @@ import {
   thirtyDaysFromNow,
 } from "../../../utils/date.utils";
 import UserModel from "../../user/models/user.model";
+import UserRepository from "../../user/repository/user.repository";
 import {
   CreateAccountParams,
+  IUserDocument,
   SignInAccountOpts,
   SignInAccountParams,
   UserRole,
 } from "../../user/types/user.types";
-import SessionModel from "../models/session.model";
-import VerificationCodeModel from "../models/verification.model";
+import SessionRepository from "../repository/session.repository";
+import VerificationCodeRepository from "../repository/verification.repository";
 import { ResetPasswordParams, VerificationCodeType } from "../types/auth.types";
 import { sendEmail } from "../utils/email.utils";
 import {
@@ -39,279 +42,327 @@ import {
   getVerifyEmailTemplate,
 } from "../utils/emailTemplate.utils";
 
-export const createCustomerAccount = async (userData: CreateAccountParams) => {
-  const is_existing_user = await UserModel.exists({
-    email: userData.email,
-  });
-  appAssert(
-    !is_existing_user,
-    CONFLICT,
-    "Email already in use",
-    AppErrorCode.EmailAlreadyInUse
+export default class AuthService {
+  private readonly userBaseService = new BaseService<IUserDocument>(
+    new UserRepository()
   );
 
-  const user = await UserModel.create({
-    email: userData.email,
-    password: userData.password,
-    role: UserRole.Customer,
-  });
-  const user_id = user._id;
+  constructor(
+    private readonly userRepository = new UserRepository(),
+    private readonly verificationCodeRepository = new VerificationCodeRepository(),
+    private readonly sessionRepository = new SessionRepository()
+  ) {}
 
-  const verification_code = await VerificationCodeModel.create({
-    userId: user_id,
-    type: VerificationCodeType.EmailVerification,
-    expiresAt: fifteenMinutesFromNow(),
-  });
+  async createCustomerAccount(userData: CreateAccountParams) {
+    return this.userBaseService.withTransaction(
+      async (session, registerPostCommit) => {
+        const is_existing_user = await this.userRepository.checkIfUserExist(
+          userData.email
+        );
+        appAssert(
+          !is_existing_user,
+          CONFLICT,
+          "Email already in use!",
+          AppErrorCode.EmailAlreadyInUse
+        );
 
-  const verification_url = `${APP_ORIGIN}/email/verify/${verification_code._id}`;
+        const user = await this.userRepository.createUser(
+          {
+            email: userData.email,
+            password: userData.password,
+            role: UserRole.Customer,
+          },
+          session
+        );
+        const user_id = user._id;
 
-  const { data, error } = await sendEmail({
-    to: user.email,
-    ...getVerifyEmailTemplate(verification_url),
-  });
-  if (error) console.error(error);
+        const verification_code =
+          await this.verificationCodeRepository.createVerificationCode(
+            {
+              userId: user_id,
+              type: VerificationCodeType.EmailVerification,
+              expiresAt: fifteenMinutesFromNow(),
+            },
+            session
+          );
 
-  const session = await SessionModel.create({
-    userId: user_id,
-    userAgent: userData.userAgent,
-  });
-  const session_id = session._id;
+        const user_session = await this.sessionRepository.createSession({
+          userId: user_id,
+          userAgent: userData.userAgent,
+        });
+        const session_id = user_session._id;
 
-  const refresh_token = signRefreshToken({
-    sessionId: session_id,
-  });
+        registerPostCommit(async () => {
+          const verification_url = `${APP_ORIGIN}/email/verify/${verification_code._id}`;
 
-  const access_token = signAccessToken({
-    userId: user._id,
-    sessionId: session_id,
-    role: user.role,
-  });
+          const { data, error } = await sendEmail({
+            to: user.email,
+            ...getVerifyEmailTemplate(verification_url),
+          });
 
-  return {
-    user: user.omitPassword(),
-    access_token,
-    refresh_token,
-  };
-};
+          if (error) console.error(error);
+        });
 
-export const signInAccount = async (
-  userData: SignInAccountParams,
-  options: SignInAccountOpts = {}
-) => {
-  const user = await UserModel.findOne({ email: userData.email });
-  appAssert(
-    user,
-    UNAUTHORIZED,
-    "Invalid Email",
-    AppErrorCode.InvalidEmailPassword
-  );
-  const user_id = user._id;
+        const refresh_token = signRefreshToken({
+          sessionId: session_id,
+        });
 
-  if (options.allowedRoles && options.allowedRoles.length > 0) {
-    const is_role_allowed = options.allowedRoles.includes(
-      user.role as UserRole
+        const access_token = signAccessToken({
+          userId: user._id,
+          sessionId: session_id,
+          role: user.role,
+        });
+
+        const created = user
+          ? user.createdAt.getTime() === user.updatedAt.getTime()
+          : false;
+
+        return {
+          user: user.omitPassword(),
+          access_token,
+          refresh_token,
+          created,
+        };
+      }
     );
+  }
 
+  signInAccount = async (
+    userData: SignInAccountParams,
+    options: SignInAccountOpts = {}
+  ) => {
+    const user = await this.userRepository.findOne({ email: userData.email });
     appAssert(
-      is_role_allowed,
+      user,
+      UNAUTHORIZED,
+      "Invalid Email",
+      AppErrorCode.InvalidEmailPassword
+    );
+    const user_id = user._id;
+
+    if (options.allowedRoles && options.allowedRoles.length > 0) {
+      const is_role_allowed = options.allowedRoles.includes(
+        user.role as UserRole
+      );
+
+      appAssert(
+        is_role_allowed,
+        UNAUTHORIZED,
+        "Invalid email or password",
+        AppErrorCode.InvalidEmailPassword
+      );
+    }
+
+    const isPasswordMatch = await user.comparePassword(userData.password);
+    appAssert(
+      isPasswordMatch,
       UNAUTHORIZED,
       "Invalid email or password",
       AppErrorCode.InvalidEmailPassword
     );
-  }
 
-  const isPasswordMatch = await user.comparePassword(userData.password);
-  appAssert(
-    isPasswordMatch,
-    UNAUTHORIZED,
-    "Invalid email or password",
-    AppErrorCode.InvalidEmailPassword
-  );
+    const user_session = await this.sessionRepository.createSession({
+      userId: user_id,
+      userAgent: userData.userAgent,
+    });
+    const session_id = user_session._id;
 
-  const session = await SessionModel.create({
-    userId: user_id,
-    userAgent: userData.userAgent,
-  });
-  const session_id = session._id;
+    const refresh_token = signRefreshToken({
+      sessionId: session_id,
+    });
 
-  const refresh_token = signRefreshToken({
-    sessionId: session_id,
-  });
-
-  const access_token = signAccessToken({
-    userId: user._id,
-    sessionId: session_id,
-    role: user.role,
-  });
-
-  return {
-    user: user.omitPassword(),
-    access_token,
-    refresh_token,
-  };
-};
-
-export const refreshAccessToken = async (refreshToken: string) => {
-  const { payload } = verifyToken(refreshToken, refreshTokenSignOptions.secret);
-  const now_date = Date.now();
-
-  appAssert(
-    payload,
-    UNAUTHORIZED,
-    "Invalid Refresh Token",
-    AppErrorCode.InvalidRefreshToken
-  );
-
-  const session = await SessionModel.findById(payload.sessionId);
-  appAssert(
-    session && session.expiresAt.getTime() > now_date,
-    UNAUTHORIZED,
-    "Session Expired",
-    AppErrorCode.ExpiredToken
-  );
-
-  const userId = session.userId;
-  const user = await UserModel.findById(userId);
-  appAssert(
-    user,
-    UNAUTHORIZED,
-    "User Not Found for Session",
-    AppErrorCode.UserNotFound
-  );
-
-  const session_need_refresh =
-    session.expiresAt.getTime() - now_date <= ONE_DAY_MS;
-  if (session_need_refresh) {
-    session.expiresAt = thirtyDaysFromNow();
-    await session.save();
-  }
-
-  const new_refresh_token = session_need_refresh
-    ? signRefreshToken({
-        sessionId: session._id,
-      })
-    : undefined;
-
-  const access_token = signAccessToken({
-    userId: user._id,
-    sessionId: session._id,
-    role: user.role,
-  });
-
-  return {
-    new_refresh_token,
-    access_token,
-  };
-};
-
-export const verifyEmail = async (code: string) => {
-  const valid_code = await VerificationCodeModel.findOne({
-    _id: code,
-    type: VerificationCodeType.EmailVerification,
-    expiresAt: { $gt: new Date() },
-  });
-  appAssert(
-    valid_code,
-    NOT_FOUND,
-    "Invalid or Expired Verification Code",
-    AppErrorCode.INVALIDVERIFICATIONCODE
-  );
-
-  const update_verified = await UserModel.findByIdAndUpdate(
-    valid_code.userId,
-    {
-      verified: true,
-    },
-    { new: true }
-  );
-  appAssert(
-    update_verified,
-    INTERNAL_SERVER_ERROR,
-    "Failed to Verify Email",
-    AppErrorCode.FAILEDEMAILVERIFICATION
-  );
-
-  valid_code.deleteOne();
-
-  return {
-    user: update_verified.omitPassword(),
-  };
-};
-
-export const sendEmailPasswordReset = async (email: String) => {
-  try {
-    const user = await UserModel.findOne({ email });
-    appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
-
-    const count = await VerificationCodeModel.countDocuments({
+    const access_token = signAccessToken({
       userId: user._id,
-      type: VerificationCodeType.PasswordReset,
-      createdAt: { $gt: fiveMinutesAgo() },
+      sessionId: session_id,
+      role: user.role,
     });
-    appAssert(
-      count <= 1,
-      TOO_MANY_REQUESTS,
-      "Too many requests, please try again later"
-    );
-
-    const expiresAt = oneHourFromNow();
-    const verfication_code = await VerificationCodeModel.create({
-      userId: user._id,
-      type: VerificationCodeType.PasswordReset,
-      expiresAt,
-    });
-
-    const verification_url = `${APP_ORIGIN}/password/reset?code=${
-      verfication_code._id
-    }&exp=${expiresAt.getTime()}`;
-
-    const { data, error } = await sendEmail({
-      to: user.email,
-      ...getPasswordResetTemplate(verification_url),
-    });
-    appAssert(
-      data?.id,
-      INTERNAL_SERVER_ERROR,
-      `${error?.name} - ${error?.message}`
-    );
 
     return {
-      verification_url,
-      emailId: data?.id,
+      user: user.omitPassword(),
+      access_token,
+      refresh_token,
     };
-  } catch (error: any) {
-    console.error("SendPasswordResetError: ", error.message);
-    return {};
-  }
-};
-
-export const resetPassword = async (params: ResetPasswordParams) => {
-  const valid_code = await VerificationCodeModel.findOne({
-    _id: params.verificationCode,
-    type: VerificationCodeType.PasswordReset,
-    expiresAt: { $gt: new Date() },
-  });
-  appAssert(valid_code, NOT_FOUND, "Invalid or Expired Token");
-
-  const update_password = await UserModel.findByIdAndUpdate(
-    valid_code.userId,
-    {
-      password: await hashValue(params.password),
-    },
-    { new: true }
-  );
-  appAssert(
-    update_password,
-    INTERNAL_SERVER_ERROR,
-    "Failed to reset password",
-    AppErrorCode.FAILEDRESETPASSWORD
-  );
-
-  await valid_code.deleteOne();
-
-  await SessionModel.deleteMany({ userId: valid_code.userId });
-
-  return {
-    user: update_password.omitPassword(),
   };
-};
+
+  refreshAccessToken = async (refreshToken: string) => {
+    const { payload } = verifyToken(
+      refreshToken,
+      refreshTokenSignOptions.secret
+    );
+    const now_date = Date.now();
+
+    appAssert(
+      payload,
+      UNAUTHORIZED,
+      "Invalid Refresh Token",
+      AppErrorCode.InvalidRefreshToken
+    );
+
+    const session = await this.sessionRepository.findById(payload.sessionId);
+    appAssert(
+      session && session.expiresAt.getTime() > now_date,
+      UNAUTHORIZED,
+      "Session Expired",
+      AppErrorCode.ExpiredToken
+    );
+
+    const user_id = session.userId;
+    const user = await this.userRepository.findById(user_id);
+    appAssert(
+      user,
+      UNAUTHORIZED,
+      "User Not Found for Session",
+      AppErrorCode.UserNotFound
+    );
+
+    const session_need_refresh =
+      session.expiresAt.getTime() - now_date <= ONE_DAY_MS;
+    if (session_need_refresh) {
+      session.expiresAt = thirtyDaysFromNow();
+      await session.save();
+    }
+
+    const new_refresh_token = session_need_refresh
+      ? signRefreshToken({
+          sessionId: session._id,
+        })
+      : undefined;
+
+    const access_token = signAccessToken({
+      userId: user._id,
+      sessionId: session._id,
+      role: user.role,
+    });
+
+    return {
+      new_refresh_token,
+      access_token,
+    };
+  };
+
+  verifyEmail = async (code: string) => {
+    const valid_code = await this.verificationCodeRepository.findOne({
+      _id: code,
+      type: VerificationCodeType.EmailVerification,
+      expiresAt: { $gt: new Date() },
+    });
+    appAssert(
+      valid_code,
+      NOT_FOUND,
+      "Invalid or Expired Verification Code",
+      AppErrorCode.INVALIDVERIFICATIONCODE
+    );
+
+    const update_verified = await UserModel.findByIdAndUpdate(
+      valid_code.userId,
+      {
+        verified: true,
+      },
+      { new: true }
+    );
+    appAssert(
+      update_verified,
+      INTERNAL_SERVER_ERROR,
+      "Failed to Verify Email",
+      AppErrorCode.FAILEDEMAILVERIFICATION
+    );
+
+    await this.verificationCodeRepository.deleteById(valid_code._id);
+
+    return {
+      user: update_verified.omitPassword(),
+    };
+  };
+
+  sendEmailPasswordReset = async (email: String) => {
+    try {
+      const user = await this.userRepository.findOne({ email });
+      appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
+
+      const count = await this.verificationCodeRepository.countDoc({
+        userId: user._id,
+        type: VerificationCodeType.PasswordReset,
+        createdAt: { $gt: fiveMinutesAgo() },
+      });
+      appAssert(
+        count <= 1,
+        TOO_MANY_REQUESTS,
+        "Too many requests, please try again later"
+      );
+
+      const expiresAt = oneHourFromNow();
+      const verfication_code =
+        await this.verificationCodeRepository.createVerificationCode({
+          userId: user._id,
+          type: VerificationCodeType.PasswordReset,
+          expiresAt,
+        });
+
+      const verification_url = `${APP_ORIGIN}/password/reset?code=${
+        verfication_code._id
+      }&exp=${expiresAt.getTime()}`;
+
+      const { data, error } = await sendEmail({
+        to: user.email,
+        ...getPasswordResetTemplate(verification_url),
+      });
+      appAssert(
+        data?.id,
+        INTERNAL_SERVER_ERROR,
+        `${error?.name} - ${error?.message}`
+      );
+
+      return {
+        verification_url,
+        emailId: data?.id,
+      };
+    } catch (error: any) {
+      console.error("SendPasswordResetError: ", error.message);
+      return {};
+    }
+  };
+
+  resetPassword = async (params: ResetPasswordParams) => {
+    const valid_code = await this.verificationCodeRepository.findOne({
+      _id: params.verificationCode,
+      type: VerificationCodeType.PasswordReset,
+      expiresAt: { $gt: new Date() },
+    });
+    appAssert(valid_code, NOT_FOUND, "Invalid or Expired Token");
+
+    const update_password = await this.userRepository.findByIdAndUpdate(
+      valid_code.userId,
+      {
+        password: await hashValue(params.password),
+      },
+      { new: true }
+    );
+    appAssert(
+      update_password,
+      INTERNAL_SERVER_ERROR,
+      "Failed to reset password",
+      AppErrorCode.FAILEDRESETPASSWORD
+    );
+
+    await this.verificationCodeRepository.deleteById(valid_code._id);
+
+    await this.sessionRepository.deleteMany({ userId: valid_code.userId });
+
+    return {
+      user: update_password.omitPassword(),
+    };
+  };
+
+  async logOut(accessToken: string | undefined) {
+    const payload = verifyToken(
+      accessToken as string,
+      accessTokenSignOptions.secret
+    );
+
+    if (payload?.sessionId) {
+      await this.sessionRepository.deleteById(payload?.sessionId);
+    }
+
+    return true;
+  }
+}

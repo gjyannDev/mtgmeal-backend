@@ -1,18 +1,30 @@
 import { Response } from "express";
 import { SignOptions } from "jsonwebtoken";
-import mongoose from "mongoose";
+import mongoose, { Document, Model } from "mongoose";
 
 export const enum VerificationCodeType {
   EmailVerification = "email_verification",
   PasswordReset = "password_reset",
 }
 
-export interface IVerification extends Document {
+export interface IVerificationCode extends Document {
   userId: mongoose.Types.ObjectId;
   type: VerificationCodeType;
-  expiresAt: Date;
   createdAt: Date;
+  expiresAt: Date
 }
+
+export interface IVerificationMethods {}
+
+export interface IVerificationCodeDocument
+  extends IVerificationCode,
+    Document,
+    IVerificationMethods {
+  _id: mongoose.Types.ObjectId;
+}
+
+export interface IVerificationCodeModel
+  extends Model<IVerificationCodeDocument, {}, IVerificationMethods> {}
 
 export interface ISession extends Document {
   userId: mongoose.Types.ObjectId;
@@ -20,6 +32,15 @@ export interface ISession extends Document {
   createdAt: Date;
   expiresAt: Date;
 }
+
+export interface ISessionMethods {}
+
+export interface ISessionDocument extends ISession, Document, ISessionMethods {
+  _id: mongoose.Types.ObjectId;
+}
+
+export interface ISessionModel
+  extends Model<ISessionDocument, {}, ISessionMethods> {}
 
 export type SetAuthCookiesParams = {
   res: Response;
@@ -36,9 +57,9 @@ export type sendEmailParams = {
   subject: string;
   text: string;
   html: string;
-}
+};
 
 export type ResetPasswordParams = {
-  password: string,
-  verificationCode: string
-}
+  password: string;
+  verificationCode: string;
+};

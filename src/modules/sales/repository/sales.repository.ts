@@ -1,41 +1,18 @@
-import { ClientSession } from "mongoose";
+import { ClientSession, FilterQuery, Model, UpdateQuery } from "mongoose";
+import BaseRepository from "../../../shared/BaseRepository";
 import SaleTransactions from "../models/sale-transactions.model";
+import { ISaleTransactionDocument } from "../types/sales.types";
 
-export class SaleTransactionsRepository {
-  static async upsertTransaction(
-    filter: any,
-    update: any,
+export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
+  constructor(model: Model<ISaleTransactionDocument> = SaleTransactions) {
+    super(model);
+  }
+
+  updateOrCreateTransaction = async (
+    filter: FilterQuery<ISaleTransactionDocument>,
+    update: UpdateQuery<ISaleTransactionDocument>,
     session: ClientSession
-  ) {
-    return await SaleTransactions.findOneAndUpdate(filter, update, {
-      new: true,
-      upsert: true,
-      setDefaultsOnInsert: true,
-      session,
-    }).exec();
-  }
-
-  static async findByPaymentIntent(paymentIntentId: string) {
-    return await SaleTransactions.findOne({ paymentIntentId }).exec();
-  }
-
-  static async getAllSalesTransactions(
-    query: any,
-    pageIndex: number,
-    pageSize: number
-  ) {
-    const [transactions, totalCount] = await Promise.all([
-      SaleTransactions.find(query)
-        .select(
-          "amount currency transactionDate customerEmail paymentMethodUsed status updatedAt mealPlanName customerName"
-        )
-        .skip(pageIndex * pageSize)
-        .limit(pageSize)
-        .sort({ createdAt: 1 })
-        .lean(),
-      SaleTransactions.countDocuments(query),
-    ]);
-
-    return { rows: transactions, totalCount };
-  }
+  ) => {
+    return await this.findOrCreate(filter, update, session);
+  };
 }

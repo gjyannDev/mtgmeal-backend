@@ -1,15 +1,15 @@
-import mongoose from "mongoose";
+import mongoose, { Schema } from "mongoose";
 import { compareValue, hashValue } from "../../../utils/bcrypt.utils";
-import { IUser, UserRole } from "../types/user.types";
+import { IUserDocument, IUserModel, UserRole } from "../types/user.types";
 
-const userSchema = new mongoose.Schema<IUser>(
+const userSchema = new Schema<IUserDocument, IUserModel>(
   {
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     verified: { type: Boolean, required: true, default: false },
     role: {
       type: String,
-      require: true,
+      required: true, // fix: 'required', not 'require'
       enum: Object.values(UserRole),
       default: UserRole.Customer,
     },
@@ -19,7 +19,7 @@ const userSchema = new mongoose.Schema<IUser>(
   }
 );
 
-userSchema.pre("save", async function (next) {
+userSchema.pre<IUserDocument>("save", async function (next) {
   if (!this.isModified("password")) {
     return next();
   }
@@ -33,12 +33,10 @@ userSchema.methods.comparePassword = async function (val: string) {
 };
 
 userSchema.methods.omitPassword = function () {
-  const user_data = this.toObject();
-  delete user_data.password;
+  const { password, ...rest } = this.toObject();
+  return rest;
+};
 
-  return user_data
-}
-
-const UserModel = mongoose.model<IUser>("User", userSchema);
+const UserModel = mongoose.model<IUserDocument, IUserModel>("User", userSchema);
 
 export default UserModel;

@@ -1,8 +1,15 @@
 import { Router } from "express";
-import { getDKVOrdersTableDataController } from "../controllers/orders.controller";
+import OrderController from "../controllers/orders.controller";
+import OrderService from "../services/orders.services";
 
 const ordersRouter = Router();
 
-ordersRouter.get("/get-orders", getDKVOrdersTableDataController)
+const orderService = new OrderService();
+const orderController = new OrderController(orderService);
+
+ordersRouter.get(
+  "/get-orders",
+  orderController.getDKVOrdersTableDataController
+);
 
 export default ordersRouter;

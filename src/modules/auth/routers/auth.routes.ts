@@ -1,25 +1,24 @@
 import { Router } from "express";
-import {
-  logOutController,
-  refreshController,
-  resetPasswordController,
-  sendEmailPasswordResetController,
-  customerSignInController,
-  signUpController,
-  verifyEmailController,
-} from "../controllers/auth.controller";
+import AuthController from "../controllers/auth.controller";
+import AuthService from "../services/auth.services";
 
 const authRouter = Router();
 
+const authService = new AuthService();
+const authController = new AuthController(authService);
+
 //Post
-authRouter.post("/signup", signUpController);
-authRouter.post("/signin", customerSignInController);
-authRouter.post("/password/forgot", sendEmailPasswordResetController);
-authRouter.post("/password/reset", resetPasswordController);
+authRouter.post("/signup", authController.signUpController);
+authRouter.post("/signin", authController.customerSignInController);
+authRouter.post(
+  "/password/forgot",
+  authController.sendEmailPasswordResetController
+);
+authRouter.post("/password/reset", authController.resetPasswordController);
 
 //Get
-authRouter.get("/logout", logOutController);
-authRouter.get("/refresh", refreshController);
-authRouter.get("/email/verify/:code", verifyEmailController);
+authRouter.get("/logout", authController.logOutController);
+authRouter.get("/refresh", authController.refreshController);
+authRouter.get("/email/verify/:code", authController.verifyEmailController);
 
 export default authRouter;

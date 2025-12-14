@@ -1,8 +1,15 @@
 import { Router } from "express";
-import { getSalesTransactionsController } from "../controllers/sales.controllers";
+import SalesController from "../controllers/sales.controllers";
+import SalesService from "../services/sales.services";
 
 const salesRouter = Router();
 
-salesRouter.get("/transactions", getSalesTransactionsController)
+const salesService = new SalesService();
+const salesController = new SalesController(salesService);
+
+salesRouter.get(
+  "/transactions",
+  salesController.getSalesTransactionsController
+);
 
 export default salesRouter;

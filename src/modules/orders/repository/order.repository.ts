@@ -1,34 +1,18 @@
-import { ClientSession } from "mongoose";
+import { ClientSession, FilterQuery, Model, UpdateQuery } from "mongoose";
+import BaseRepository from "../../../shared/BaseRepository";
 import Order from "../models/order.model";
+import { IOrderDocument } from "../types/orders.types";
 
-export class OrderRepository {
-  static async createOrders(filter: any, update: any, session: ClientSession) {
-    return await Order.findOneAndUpdate(filter, update, {
-      new: true,
-      upsert: true,
-      setDefaultsOnInsert: true,
-      session,
-    }).exec();
+export default class OrderRepository extends BaseRepository<IOrderDocument> {
+  constructor(model: Model<IOrderDocument> = Order) {
+    super(model);
   }
 
-  static async getDKVOrdersTableData(
-    query: any,
-    pageIndex: number,
-    pageSize: number
-  ) {
-    const [orders, totalCount] = await Promise.all([
-      Order.find(query)
-        .select(
-          "mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea"
-        )
-        .populate("saleTransactionId", "customerName")
-        .skip(pageIndex * pageSize)
-        .limit(pageSize)
-        .sort({ kitchenDate: 1 })
-        .lean(),
-      Order.countDocuments(query), // <-- total count for pagination
-    ]);
-
-    return { rows: orders, totalCount };
-  }
+  updateOrCreateOrders = async (
+    filter: FilterQuery<IOrderDocument>,
+    update: UpdateQuery<IOrderDocument>,
+    session: ClientSession
+  ) => {
+    return await this.findOrCreate(filter, update, session);
+  };
 }
