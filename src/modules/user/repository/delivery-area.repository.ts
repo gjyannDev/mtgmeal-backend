@@ -14,6 +14,7 @@ export default class DeliveryAreaRepository extends BaseRepository<IDeliveryArea
       sort?: Record<string, SortOrder>;
       session?: ClientSession;
       lean?: boolean;
+      select?: string | string[] | Record<string, 0 | 1>;
     }
   ) => {
     return this.findAllDataInCollection(filter, options);

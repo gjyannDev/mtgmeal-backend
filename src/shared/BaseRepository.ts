@@ -22,8 +22,13 @@ class BaseRepository<T extends Document> {
     return doc;
   };
 
-  findById = async (id: string | mongoose.Types.ObjectId) => {
-    return this.model.findById(id);
+  findById = async (
+    id: string | mongoose.Types.ObjectId,
+    options?: { lean?: boolean }
+  ) => {
+    return options?.lean
+      ? this.model.findById(id).lean()
+      : this.model.findById(id);
   };
 
   findOne = async (
@@ -93,18 +98,18 @@ class BaseRepository<T extends Document> {
       sort?: Record<string, SortOrder>;
       session?: ClientSession;
       lean?: boolean;
+      select?: string | string[] | Record<string, 0 | 1>;
     }
   ) => {
-    const { sort, session, lean } = options ?? {};
+    const { sort, session, lean, select } = options ?? {};
 
     let query = this.model.find(filter);
 
-    if (sort) query = query.sort(options?.sort);
+    if (select) query = query.select(select);
+    if (sort) query = query.sort(sort);
     if (session) query = query.session(session);
 
-    const finalQuery = lean ? query.lean() : query;
-
-    return finalQuery;
+    return lean ? query.lean() : query;
   };
 
   findPaginatedData = async (

@@ -1,18 +1,7 @@
-import mongoose, {
-  ClientSession,
-  FilterQuery,
-  Model,
-  QueryOptions,
-  SortOrder,
-  UpdateQuery,
-} from "mongoose";
+import { ClientSession, Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import UserModel from "../models/user.model";
-import {
-  IAddressDocument,
-  IDeliveryAreaDocument,
-  IUserDocument,
-} from "../types/user.types";
+import { IUserDocument } from "../types/user.types";
 
 export default class UserRepository extends BaseRepository<IUserDocument> {
   constructor(model: Model<IUserDocument> = UserModel) {

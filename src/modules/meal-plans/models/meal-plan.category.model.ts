@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import {
-  MealPlanCategory,
+  IMealPlanCategoryDocument,
+  IMealPlanCategoryModel,
   MealPlanOption,
   MealPlanStatusEnum,
   PricePerBundle,
@@ -38,7 +39,10 @@ const MealPlanOptionSchema = new mongoose.Schema<MealPlanOption>(
   { _id: false }
 );
 
-const MealPlanCategorySchema = new mongoose.Schema<MealPlanCategory>(
+const MealPlanCategorySchema = new mongoose.Schema<
+  IMealPlanCategoryDocument,
+  IMealPlanCategoryModel
+>(
   {
     mealPlanName: { type: String, required: true, trim: true },
     status: {
@@ -67,9 +71,9 @@ const MealPlanCategorySchema = new mongoose.Schema<MealPlanCategory>(
   { timestamps: true }
 );
 
-const MealPlanCategoryModel = mongoose.model<MealPlanCategory>(
-  "Meal Plan Category",
-  MealPlanCategorySchema
-);
+const MealPlanCategoryModel = mongoose.model<
+  IMealPlanCategoryDocument,
+  IMealPlanCategoryModel
+>("Meal Plan Category", MealPlanCategorySchema);
 
 export default MealPlanCategoryModel;
