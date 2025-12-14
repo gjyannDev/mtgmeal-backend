@@ -86,7 +86,7 @@ export default class SalesService {
       lean?: boolean;
     }
   ) => {
-    return this.salesRepository.findPaginatedData(
+    return this.userBaseService.findPaginatedData(
       filter,
       pageIndex,
       pageSize,

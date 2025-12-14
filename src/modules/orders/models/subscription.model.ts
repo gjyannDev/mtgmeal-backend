@@ -1,7 +1,14 @@
 import mongoose from "mongoose";
-import { ISubscription, SubscriptionStatus } from "../types/orders.types";
+import {
+  ISubscriptionDocument,
+  ISubscriptionModel,
+  SubscriptionStatus,
+} from "../types/orders.types";
 
-const subscriptionSchema = new mongoose.Schema<ISubscription>(
+const subscriptionSchema = new mongoose.Schema<
+  ISubscriptionDocument,
+  ISubscriptionModel
+>(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -40,7 +47,7 @@ const subscriptionSchema = new mongoose.Schema<ISubscription>(
 
 subscriptionSchema.index({ saleTransactionId: 1 }, { unique: true });
 
-const Subscription = mongoose.model<ISubscription>(
+const Subscription = mongoose.model<ISubscriptionDocument, ISubscriptionModel>(
   "Subscriptions",
   subscriptionSchema
 );

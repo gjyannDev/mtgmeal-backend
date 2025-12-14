@@ -4,10 +4,10 @@ import appAssert from "../../../utils/appAssert.utils";
 import { logger } from "../../../utils/logs.utils";
 import { HandleCheckoutProccessParams } from "../../payments/types/payment.types";
 import SalesService from "../../sales/services/sales.services";
-import { CreateOrdersService } from "../services/orders.services";
-import { CreateSubscriptionService } from "../services/subscription.services";
+import OrderService from "../services/orders.services";
 
 const salesService = new SalesService();
+const orderService = new OrderService();
 
 /**
  * Orchestrator: fully transactional using session.withTransaction
@@ -38,7 +38,7 @@ export const handleCheckoutProcessPaid = async ({
         );
 
         // 2) Create subscription
-        const subscription = await CreateSubscriptionService({
+        const subscription = await orderService.CreateSubscriptionService({
           metaData: sessionData.metadata,
           saleTransactionData: saleTransaction,
           session,
@@ -47,12 +47,14 @@ export const handleCheckoutProcessPaid = async ({
         appAssert(subscription, NOT_FOUND, "Failed to create subscription");
 
         // 3) Create orders
-        const orders = await CreateOrdersService({
+        const orders = await orderService.CreateOrdersService({
           subscriptionData: subscription,
           saleTransactionData: saleTransaction,
           sessionData,
           session,
         });
+
+        appAssert(orders, NOT_FOUND, "Failed to create orders");
 
         return {
           saleTransaction,

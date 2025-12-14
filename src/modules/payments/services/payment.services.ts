@@ -72,18 +72,3 @@ export const createPaymongoCheckoutSessionService = async (
 
   return create_checkout_session.data;
 };
-
-export const getPaymentIntents = async (paymentIntentId: string) => {
-  try {
-    const get_payment_intents = await paymongoClient.get(
-      `/payment_intents/${paymentIntentId}`
-    );
-
-    return get_payment_intents.data;
-  } catch (error: any) {
-    console.error(
-      "Error fetching Payment Intent:",
-      error.response?.data || error
-    );
-  }
-};

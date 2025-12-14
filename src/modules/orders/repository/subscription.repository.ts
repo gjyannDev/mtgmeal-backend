@@ -1,17 +1,18 @@
-import { ClientSession } from "mongoose";
+import { ClientSession, FilterQuery, Model, UpdateQuery } from "mongoose";
+import BaseRepository from "../../../shared/BaseRepository";
 import Subscription from "../models/subscription.model";
+import { ISubscriptionDocument } from "../types/orders.types";
 
-export class SubscriptionRepository {
-  static async upsertSubscription(
-    filter: any,
-    update: any,
-    session: ClientSession
-  ) {
-    return await Subscription.findOneAndUpdate(filter, update, {
-      new: true,
-      upsert: true,
-      setDefaultsOnInsert: true,
-      session,
-    }).exec();
+export default class SubscriptionRepository extends BaseRepository<ISubscriptionDocument> {
+  constructor(model: Model<ISubscriptionDocument> = Subscription) {
+    super(model);
   }
+
+  updateOrCreateSubscription = async (
+    filter: FilterQuery<ISubscriptionDocument>,
+    update: UpdateQuery<ISubscriptionDocument>,
+    session: ClientSession
+  ) => {
+    return await this.findOrCreate(filter, update, session);
+  };
 }
