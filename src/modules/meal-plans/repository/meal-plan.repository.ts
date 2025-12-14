@@ -5,7 +5,6 @@ import mongoose, {
   SortOrder,
 } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
-import { MealPlanCategoryType } from "../meal-plan.schema";
 import MealPlanCategoryModel from "../models/meal-plan.category.model";
 import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
 export default class MealPlanRepository extends BaseRepository<IMealPlanCategoryDocument> {

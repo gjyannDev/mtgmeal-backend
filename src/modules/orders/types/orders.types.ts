@@ -1,7 +1,7 @@
 import mongoose, { ClientSession } from "mongoose";
 import { MetaDataValueTypes } from "../../payments/payment.schema";
-import { ISaleTransaction, SaleTransactionDTO } from "../../sales/types/sales.types";
 import { SessionData } from "../../payments/types/payment.types";
+import { ISaleTransactionDocument } from "../../sales/types/sales.types";
 
 export enum SubscriptionStatus {
   Active = "active",
@@ -32,8 +32,8 @@ export interface ISubscription extends Document {
   deliveryWindow: string;
   deliveryType: string;
   subscriptionStatus: string;
-  deliveryDates: string[]
-  kitchenDates: string[]
+  deliveryDates: string[];
+  kitchenDates: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -58,18 +58,18 @@ export interface IOrder extends Document {
 
 export type CreateSubscriptionParams = {
   metaData: MetaDataValueTypes;
-  saleTransactionData: ISaleTransaction;
+  saleTransactionData: ISaleTransactionDocument;
   session: ClientSession;
 };
 
 export type CreateOrderParams = {
   subscriptionData: ISubscription;
-  saleTransactionData: ISaleTransaction;
+  saleTransactionData: ISaleTransactionDocument;
   sessionData: SessionData;
   session: ClientSession;
-}
+};
 
 export type DeliveryWithKitchen = {
   deliveryDate: string; // scheduled day (YYYY-MM-DD)
-  kitchenDate: string;  // cooking day (YYYY-MM-DD)
+  kitchenDate: string; // cooking day (YYYY-MM-DD)
 };

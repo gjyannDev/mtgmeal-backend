@@ -4,7 +4,6 @@ import { CONFLICT } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
 import { MealPlanCategoryType } from "../meal-plan.schema";
-import MealPlanCategoryModel from "../models/meal-plan.category.model";
 import MealPlanRepository from "../repository/meal-plan.repository";
 import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
 

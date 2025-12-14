@@ -1,30 +1,44 @@
 import { OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
 import { parseEncodedQueryDateToISO } from "../../orders/utils/date.orders.utils";
-import { SaleTransactionsRepository } from "../repository/sales.repository";
+import SalesService from "../services/sales.services";
 
-export const getSalesTransactionsController = catchErrors(async (req, res) => {
-  const pageIndex = Number(req.query.pageIndex ?? 0);
-  const pageSize = Number(req.query.pageSize ?? 10);
+export default class SalesController {
+  constructor(private readonly salesService: SalesService) {}
 
-  const { transactionDate, paymentMethodUsed } = req.query;
+  getSalesTransactionsController = catchErrors(async (req, res) => {
+    const pageIndex = Number(req.query.pageIndex ?? 0);
+    const pageSize = Number(req.query.pageSize ?? 10);
 
-  const query: Record<string, any> = {};
+    const { transactionDate, paymentMethodUsed } = req.query;
 
-  if (transactionDate) {
-    query.transactionDate = parseEncodedQueryDateToISO(transactionDate as string);
-  }
+    const query: Record<string, any> = {};
 
-  if (paymentMethodUsed && typeof paymentMethodUsed === "string") {
-    query.paymentMethodUsed = paymentMethodUsed;
-  }
+    if (transactionDate) {
+      query.transactionDate = parseEncodedQueryDateToISO(
+        transactionDate as string
+      );
+    }
 
-  const sales_transactions =
-    await SaleTransactionsRepository.getAllSalesTransactions(
-      query,
-      pageIndex,
-      pageSize
-    );
+    if (paymentMethodUsed && typeof paymentMethodUsed === "string") {
+      query.paymentMethodUsed = paymentMethodUsed;
+    }
 
-  return res.status(OK).json(sales_transactions);
-});
+    const options = {
+      select:
+        "amount currency transactionDate customerEmail paymentMethodUsed status updatedAt mealPlanName customerName",
+      lean: true,
+    };
+
+    const sales_transactions =
+      await this.salesService.getTableSalesTransactionData(
+        query,
+        pageIndex,
+        pageSize,
+        { createdAt: 1 },
+        options
+      );
+
+    return res.status(OK).json(sales_transactions);
+  });
+}

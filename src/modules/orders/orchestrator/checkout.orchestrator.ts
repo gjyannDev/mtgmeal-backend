@@ -3,9 +3,11 @@ import { NOT_FOUND } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import { logger } from "../../../utils/logs.utils";
 import { HandleCheckoutProccessParams } from "../../payments/types/payment.types";
-import { SaveSaleTransactionService } from "../../sales/services/sales.services";
+import SalesService from "../../sales/services/sales.services";
 import { CreateOrdersService } from "../services/orders.services";
 import { CreateSubscriptionService } from "../services/subscription.services";
+
+const salesService = new SalesService();
 
 /**
  * Orchestrator: fully transactional using session.withTransaction
@@ -23,7 +25,7 @@ export const handleCheckoutProcessPaid = async ({
       async () => {
         // 1) Save sale transaction (upsert)
         const { transaction: saleTransaction, created } =
-          await SaveSaleTransactionService({
+          await salesService.SaveSaleTransactionService({
             checkoutData: sessionData,
             paymentEventId,
             session,

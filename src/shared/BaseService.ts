@@ -47,7 +47,7 @@ class BaseService<T extends Document> {
     return this.repository.updateMany(filter, update, session);
   };
 
-  async findPaginated(
+  async findPaginatedData(
     filter: FilterQuery<T> = {} as FilterQuery<T>,
     pageIndex = 0,
     pageSize = 10,

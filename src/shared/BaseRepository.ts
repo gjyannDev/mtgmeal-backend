@@ -55,13 +55,13 @@ class BaseRepository<T extends Document> {
 
   findOrCreate = async (
     filter: FilterQuery<Document>,
-    doc: Partial<Document>,
+    update: UpdateQuery<Document>,
     session?: ClientSession
   ) => {
     return this.model
       .findOneAndUpdate(
         filter,
-        { $setOnInsert: doc },
+        update,
         { upsert: true, new: true, setDefaultsOnInsert: true, session }
       )
       .exec();

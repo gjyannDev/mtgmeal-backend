@@ -1,6 +1,5 @@
 import AppErrorCode from "../../../constants/appErrorCode";
 import {
-  BAD_REQUEST,
   CREATED,
   NOT_FOUND,
   OK,
@@ -9,7 +8,6 @@ import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
 import { MealPlanCategorySchema } from "../meal-plan.schema";
-import MealPlanCategoryModel from "../models/meal-plan.category.model";
 import MealPlanService from "../services/meal-plan.category.services";
 
 export default class MealPlanController {
