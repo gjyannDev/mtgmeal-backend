@@ -63,5 +63,12 @@ inventoryRouter.patch(
   }),
   inventoryController.deleteItemController
 );
+inventoryRouter.patch(
+  "/inventory-meals/:id/delete",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  inventoryController.deleteMealController
+);
 
 export default inventoryRouter;

@@ -23,6 +23,8 @@ const MealSchema = new mongoose.Schema<IMealsDocument, IMealsModel>(
       fats: { type: Number, default: 0 },
     },
     ingredientEntry: [IngredientEntrySchema],
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

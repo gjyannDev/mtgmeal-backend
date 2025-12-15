@@ -140,4 +140,37 @@ export default class InventoryService {
       updated,
     };
   };
+
+  deleteMeal = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IMealsDocument>) => {
+    const deletedMeal = await this.mealCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+    appAssert(
+      deletedMeal,
+      NOT_FOUND,
+      "Deleted meal not found or Already Deleted"
+    );
+
+    if (deletedMeal.isDeleted) {
+      return {
+        alreadyDeleted: true,
+        deletedMeal,
+      };
+    }
+
+    const deleted = deletedMeal
+      ? deletedMeal.createdAt.getTime() === deletedMeal.updatedAt.getTime()
+      : false;
+
+    return {
+      deletedMeal,
+      deleted,
+    };
+  };
 }

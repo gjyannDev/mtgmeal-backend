@@ -55,6 +55,8 @@ export interface IMeals {
     fats: number;
   };
   ingredientEntry: IMealIngredient[];
+  isDeleted: boolean;
+  deletedAt: Date;
 }
 
 export interface IMealsMethods {}

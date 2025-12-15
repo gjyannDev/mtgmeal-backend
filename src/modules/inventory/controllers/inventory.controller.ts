@@ -104,4 +104,29 @@ export default class InventoryController {
 
     return res.status(OK).json(updatedMeal);
   });
+
+  deleteMealController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const { deletedMeal, deleted } = await this.inventoryService.deleteMeal({
+      id,
+      update: {
+        isDeleted: true,
+        deletedAt: DateTime.now().setZone("Asia/Manila"),
+      },
+      options,
+    });
+    logger.info(
+      "Delete item successfull mealPlan=%s deleted=%d",
+      deletedMeal?.id,
+      deleted
+    );
+
+    return res.status(OK).json(deletedMeal);
+  });
 }
