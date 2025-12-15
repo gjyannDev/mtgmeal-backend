@@ -1,32 +1,25 @@
 import AppErrorCode from "../../../constants/appErrorCode";
-import {
-  CREATED,
-  NOT_FOUND,
-  OK,
-} from "../../../constants/httpStatusCode";
+import { CREATED, NOT_FOUND, OK } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
-import { MealPlanCategorySchema } from "../meal-plan.schema";
 import MealPlanService from "../services/meal-plan.category.services";
 
 export default class MealPlanController {
   constructor(private readonly mealPlanService: MealPlanService) {}
 
   createMealPlanController = catchErrors(async (req, res) => {
-    const request_body = MealPlanCategorySchema.parse(req.body);
-
-    const { meal_plan, created } =
-      await this.mealPlanService.createMealPlanCategory(request_body);
+    const { mealPlan, created } =
+      await this.mealPlanService.createMealPlanCategory(req.body);
     logger.info(
       "Processed meal plan category creation mealPlan=%s created=%d",
-      meal_plan?.id,
+      mealPlan?.id,
       created
     );
 
     return res.status(CREATED).json({
       success: true,
-      data: meal_plan,
+      data: mealPlan,
     });
   });
 

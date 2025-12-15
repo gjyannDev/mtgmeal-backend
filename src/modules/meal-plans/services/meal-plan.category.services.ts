@@ -25,14 +25,14 @@ export default class MealPlanService {
       AppErrorCode.MealPlanNameExist
     );
 
-    const meal_plan = await this.mealPlanRepository.createMealPlan(data);
+    const mealPlan = await this.mealPlanRepository.createMealPlan(data);
 
-    const created = meal_plan
-      ? meal_plan.createdAt.getTime() === meal_plan.updatedAt.getTime()
+    const created = mealPlan
+      ? mealPlan.createdAt.getTime() === mealPlan.updatedAt.getTime()
       : false;
 
     return {
-      meal_plan,
+      mealPlan,
       created,
     };
   };

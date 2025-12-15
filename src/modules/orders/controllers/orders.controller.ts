@@ -9,6 +9,7 @@ export default class OrderController {
   getDKVOrdersTableDataController = catchErrors(async (req, res) => {
     const pageIndex = Number(req.query.pageIndex ?? 0);
     const pageSize = Number(req.query.pageSize ?? 10);
+    
     const { kitchenDate, deliveryArea, deliveryWindow } = req.query;
 
     const query: Record<string, any> = {};
