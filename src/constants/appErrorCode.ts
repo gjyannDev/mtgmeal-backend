@@ -29,7 +29,8 @@ const enum AppErrorCode {
   MISSINGSIGNATUREANDBODY = "MISSING_SIGNATURE_OR_HEADER",
 
   //Inventory
-  ItemNameExist = "ITEM_NAME_ALREADY_EXIST"
+  ItemNameExist = "ITEM_NAME_ALREADY_EXIST",
+  MealNameExist = "MEAL_NAME_ALREADY_EXIST"
 }
 
 export default AppErrorCode;

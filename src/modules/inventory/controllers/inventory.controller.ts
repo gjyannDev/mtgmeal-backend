@@ -8,7 +8,9 @@ export default class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
   createItemController = catchErrors(async (req, res) => {
-    const { item, created } = await this.inventoryService.createItem(req.body);
+    const data = req.body;
+
+    const { item, created } = await this.inventoryService.createItem(data);
     logger.info(
       "Processed item creation mealPlan=%s created=%d",
       item?.id,
@@ -73,6 +75,22 @@ export default class InventoryController {
     return res.status(OK).json({
       success: true,
       data: deletedItem,
+    });
+  });
+
+  createMealController = catchErrors(async (req, res) => {
+    const data = req.body;
+
+    const { meal, created } = await this.inventoryService.createMeal(data);
+    logger.info(
+      "Processed meal creation mealPlan=%s created=%d",
+      meal?.id,
+      created
+    );
+
+    return res.status(CREATED).json({
+      success: true,
+      data: meal,
     });
   });
 }

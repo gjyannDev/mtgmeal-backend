@@ -3,15 +3,20 @@ import { validateRequest } from "../../../middleware/validate-request.middleware
 import InventoryController from "../controllers/inventory.controller";
 import {
   CreateItemSchema,
+  CreateMealSchema,
   UpdateItemParamsSchema,
   UpdateItemSchema,
 } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
 import InventoryService from "../services/inventory.services";
+import MealRepository from "../repository/meal.repository";
 
 const inventoryRouter = Router();
+
 const itemRepository = new ItemRepository();
-const inventoryService = new InventoryService(itemRepository);
+const mealRepository = new MealRepository();
+
+const inventoryService = new InventoryService(itemRepository, mealRepository);
 const inventoryController = new InventoryController(inventoryService);
 
 //TODO: need to make sure that you cannot delete items that is used by meal library
@@ -23,6 +28,13 @@ inventoryRouter.post(
   }),
   inventoryController.createItemController
 );
+inventoryRouter.post(
+  "/inventory-meals/create",
+  validateRequest({
+    body: CreateMealSchema
+  }),
+  inventoryController.createMealController
+)
 
 //Update
 inventoryRouter.patch(

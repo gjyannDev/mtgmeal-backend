@@ -3,14 +3,18 @@ import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import { FindByIdAndUpdateParams } from "../../../shared/types/db-types";
 import appAssert from "../../../utils/appAssert.utils";
-import { ItemValueType } from "../inventory.schema";
+import { ItemValueType, MealValueType } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
+import MealRepository from "../repository/meal.repository";
 import { IItemsDocument } from "../types/inventory.types";
 
 export default class InventoryService {
   private readonly itemCrud: BaseService<IItemsDocument>;
 
-  constructor(private readonly itemRepository: ItemRepository) {
+  constructor(
+    private readonly itemRepository: ItemRepository,
+    private readonly mealRepository: MealRepository,
+  ) {
     this.itemCrud = new BaseService<IItemsDocument>(itemRepository);
   }
 
@@ -88,6 +92,29 @@ export default class InventoryService {
     return {
       deletedItem,
       deleted,
+    };
+  };
+
+  createMeal = async (data: MealValueType) => {
+    const isMealExisting = await this.mealRepository.isMealExisting({
+      mealName: data.mealName,
+    });
+    appAssert(
+      !isMealExisting,
+      CONFLICT,
+      "Meal Name Already Exist.",
+      AppErrorCode.MealNameExist
+    );
+
+    const meal = await this.mealRepository.createMeal(data);
+
+    const created = meal
+      ? meal.createdAt.getTime() === meal.updatedAt.getTime()
+      : false;
+
+    return {
+      meal,
+      created,
     };
   };
 }
