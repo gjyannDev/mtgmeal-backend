@@ -9,7 +9,7 @@ export default class InventoryController {
   createItemController = catchErrors(async (req, res) => {
     const { item, created } = await this.inventoryService.createItem(req.body);
     logger.info(
-      "Processed meal plan category creation mealPlan=%s created=%d",
+      "Processed item creation mealPlan=%s created=%d",
       item?.id,
       created
     );
