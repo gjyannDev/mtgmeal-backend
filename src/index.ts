@@ -12,16 +12,17 @@ import authenticate from "./middleware/authenticate.middleware";
 import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
+import inventoryRouter from "./modules/inventory/routers/inventory.routes";
 import mealPlanCategoryRouter from "./modules/meal-plans/routers/meal-plan.category.routes";
+import ordersRouter from "./modules/orders/routers/order.routes";
 import { paymentWebhookController } from "./modules/payments/controllers/payment-webhook.controller";
 import paymentRouter from "./modules/payments/routers/payment.routes";
+import salesRouter from "./modules/sales/routers/sales.routes";
 import uploadRouter from "./modules/uploads/routers/uploads.routes";
 import userRouter from "./modules/user/routers/user.routes";
 import "./queues/payment.job";
 import agenda from "./queues/payment.queue";
 import { customColoredFormat } from "./utils/logs.utils";
-import salesRouter from "./modules/sales/routers/sales.routes";
-import ordersRouter from "./modules/orders/routers/order.routes";
 
 const app = express();
 
@@ -66,6 +67,7 @@ app.use("/api/uploads", uploadRouter);
 app.use("/payment", paymentRouter);
 app.use("/sales", salesRouter);
 app.use("/order", ordersRouter);
+app.use("/inventory", inventoryRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
