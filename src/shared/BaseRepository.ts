@@ -7,6 +7,8 @@ import mongoose, {
   SortOrder,
   UpdateQuery,
 } from "mongoose";
+import { NOT_FOUND } from "../constants/httpStatusCode";
+import appAssert from "../utils/appAssert.utils";
 import { FindByIdAndUpdateParams } from "./types/db-types";
 
 class BaseRepository<T extends Document> {
@@ -70,9 +72,32 @@ class BaseRepository<T extends Document> {
     update,
     options,
   }: FindByIdAndUpdateParams<T>) => {
+    const setUpdate: any = {};
+
+    for (const key in update) {
+      const value = (update as any)[key];
+
+      if (value !== undefined) {
+        setUpdate[key] = value;
+      }
+    }
+
+    if (Object.keys(setUpdate).length === 0) {
+      return options?.lean
+        ? await this.model.findById(id).lean()
+        : await this.model.findById(id);
+    }
+
+    const mongoUpdate = { $set: setUpdate };
+
     return options?.lean
-      ? this.model.findByIdAndUpdate(id, update, options).lean()
-      : this.model.findByIdAndUpdate(id, update, options);
+      ? await this.model
+          .findByIdAndUpdate(id, mongoUpdate, { ...options, new: true })
+          .lean()
+      : await this.model.findByIdAndUpdate(id, mongoUpdate, {
+          ...options,
+          new: true,
+        });
   };
 
   deleteMany = async (filter: FilterQuery<T>, session?: ClientSession) => {

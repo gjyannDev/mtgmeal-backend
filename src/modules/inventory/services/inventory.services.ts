@@ -6,16 +6,18 @@ import appAssert from "../../../utils/appAssert.utils";
 import { ItemValueType, MealValueType } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
 import MealRepository from "../repository/meal.repository";
-import { IItemsDocument } from "../types/inventory.types";
+import { IItemsDocument, IMealsDocument } from "../types/inventory.types";
 
 export default class InventoryService {
   private readonly itemCrud: BaseService<IItemsDocument>;
+  private readonly mealCrud: BaseService<IMealsDocument>;
 
   constructor(
     private readonly itemRepository: ItemRepository,
-    private readonly mealRepository: MealRepository,
+    private readonly mealRepository: MealRepository
   ) {
     this.itemCrud = new BaseService<IItemsDocument>(itemRepository);
+    this.mealCrud = new BaseService<IMealsDocument>(mealRepository);
   }
 
   createItem = async (data: ItemValueType) => {
@@ -115,6 +117,27 @@ export default class InventoryService {
     return {
       meal,
       created,
+    };
+  };
+
+  updateMeal = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IMealsDocument>) => {
+    const updatedMeal = await this.mealCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+
+    const updated = updatedMeal
+      ? updatedMeal.createdAt.getTime() === updatedMeal.updatedAt.getTime()
+      : false;
+
+    return {
+      updatedMeal,
+      updated,
     };
   };
 }

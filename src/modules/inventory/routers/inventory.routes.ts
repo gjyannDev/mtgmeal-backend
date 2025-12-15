@@ -4,12 +4,13 @@ import InventoryController from "../controllers/inventory.controller";
 import {
   CreateItemSchema,
   CreateMealSchema,
-  UpdateItemParamsSchema,
+  ParamsIdSchema,
   UpdateItemSchema,
+  UpdateMealSchema,
 } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
-import InventoryService from "../services/inventory.services";
 import MealRepository from "../repository/meal.repository";
+import InventoryService from "../services/inventory.services";
 
 const inventoryRouter = Router();
 
@@ -31,26 +32,34 @@ inventoryRouter.post(
 inventoryRouter.post(
   "/inventory-meals/create",
   validateRequest({
-    body: CreateMealSchema
+    body: CreateMealSchema,
   }),
   inventoryController.createMealController
-)
+);
 
 //Update
 inventoryRouter.patch(
   "/inventory-items/:id/update",
   validateRequest({
     body: UpdateItemSchema,
-    params: UpdateItemParamsSchema,
+    params: ParamsIdSchema,
   }),
   inventoryController.updateItemController
+);
+inventoryRouter.patch(
+  "/inventory-meals/:id/update",
+  validateRequest({
+    body: UpdateMealSchema,
+    params: ParamsIdSchema,
+  }),
+  inventoryController.updateMealController
 );
 
 //Soft delete
 inventoryRouter.patch(
   "/inventory-items/:id/delete",
   validateRequest({
-    params: UpdateItemParamsSchema,
+    params: ParamsIdSchema,
   }),
   inventoryController.deleteItemController
 );

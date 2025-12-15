@@ -17,10 +17,7 @@ export default class InventoryController {
       created
     );
 
-    return res.status(CREATED).json({
-      success: true,
-      data: item,
-    });
+    return res.status(CREATED).json(item);
   });
 
   updateItemController = catchErrors(async (req, res) => {
@@ -38,15 +35,12 @@ export default class InventoryController {
       options,
     });
     logger.info(
-      "Update item successfull mealPlan=%s updated=%d",
+      "Update item successfull item=%s updated=%d",
       updatedItem?.id,
       updated
     );
 
-    return res.status(OK).json({
-      success: true,
-      data: updatedItem,
-    });
+    return res.status(OK).json(updatedItem);
   });
 
   //TODO: Make sure that you should not delete an item that is included in a meal.
@@ -72,10 +66,7 @@ export default class InventoryController {
       deleted
     );
 
-    return res.status(OK).json({
-      success: true,
-      data: deletedItem,
-    });
+    return res.status(OK).json(deletedItem);
   });
 
   createMealController = catchErrors(async (req, res) => {
@@ -88,9 +79,29 @@ export default class InventoryController {
       created
     );
 
-    return res.status(CREATED).json({
-      success: true,
-      data: meal,
+    return res.status(CREATED).json(meal);
+  });
+
+  updateMealController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    const data = req.body;
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const { updatedMeal, updated } = await this.inventoryService.updateMeal({
+      id,
+      update: data,
+      options,
     });
+    logger.info(
+      "Update item successfull meal=%s updated=%d",
+      updatedMeal?.id,
+      updated
+    );
+
+    return res.status(OK).json(updatedMeal);
   });
 }

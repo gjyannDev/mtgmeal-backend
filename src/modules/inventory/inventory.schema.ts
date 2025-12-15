@@ -5,6 +5,7 @@ import { UnitEnum } from "./types/inventory.types";
 export const ObjectIdSchema = z
   .string()
   .regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId");
+
 export const ItemUnitScehma = z
   .enum([
     UnitEnum.Kilogram,
@@ -21,6 +22,10 @@ export const ItemUnitScehma = z
   .refine((val) => Object.values(UnitEnum).includes(val), {
     message: "Unit must be a valid option",
   });
+
+export const ParamsIdSchema = z.object({
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
+});
 
 // Item Library Zod Schema
 export const ItemSchema = z.object({
@@ -82,6 +87,11 @@ export const MealSchema = z.object({
 });
 
 export const CreateMealSchema = MealSchema;
+
+export const UpdateMealSchema = CreateMealSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  { message: "At least one field must be provided for update" }
+);
 
 export type IngredientEntry = z.infer<typeof IngredientEntrySchema>;
 export type Nutritional = z.infer<typeof NutritionalSchema>;
