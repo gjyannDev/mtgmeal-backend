@@ -39,6 +39,7 @@ export const ItemSchema = z.object({
     .transform((val) => val.trim()),
   unit: ItemUnitScehma,
   itemCategory: z.string().optional(),
+  itemNotes: z.string().optional(),
   currentStock: z.number().refine((val) => !isNaN(val), {
     message: "Current stock must be a number",
   }),

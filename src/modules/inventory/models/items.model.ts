@@ -23,6 +23,7 @@ const itemSchema = new mongoose.Schema<IItemsDocument, IItemsModel>(
     unitCost: { type: Number },
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
+    itemNotes: { type: String, default: null }
   },
   {
     timestamps: true,
