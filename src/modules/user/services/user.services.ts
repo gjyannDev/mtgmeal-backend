@@ -89,13 +89,18 @@ export default class UserService {
       { isDefault: false }
     );
 
-    const set_default = await this.addressRepository.setDefaultAddress(
-      addressId,
-      {
-        isDefault: true,
-      },
-      { new: true, lean: true }
-    );
+    const update = { isDefault: true };
+
+    const options = {
+      new: true,
+      lean: true,
+    };
+
+    const set_default = await this.addressRepository.setDefaultAddress({
+      id: addressId,
+      update,
+      options,
+    });
 
     appAssert(set_default, BAD_REQUEST, "Failed to set the default address.");
 
