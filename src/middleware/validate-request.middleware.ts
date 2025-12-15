@@ -7,13 +7,15 @@ export enum ValidatePartEnum {
 }
 
 export const validateRequest = (
-  schema: any,
-  part: ValidatePartEnum = ValidatePartEnum.Body
+  schemas: Partial<Record<ValidatePartEnum, any>>
 ) =>
   catchErrors(async (req, res, next) => {
-    const parsed = schema.parse(req[part]);
+    for (const part of Object.keys(schemas) as ValidatePartEnum[]) {
+      if (!schemas[part]) continue;
 
-    req[part] = parsed;
+      const parsed = schemas[part]!.parse(req[part]);
+      req[part] = parsed;
+    }
 
     next();
   });

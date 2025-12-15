@@ -1,10 +1,11 @@
 import { Router } from "express";
-import {
-  ValidatePartEnum,
-  validateRequest,
-} from "../../../middleware/validate-request.middleware";
+import { validateRequest } from "../../../middleware/validate-request.middleware";
 import InventoryController from "../controllers/inventory.controller";
-import { CreateItemSchema } from "../inventory.schema";
+import {
+  CreateItemSchema,
+  UpdateItemParamsSchema,
+  UpdateItemSchema,
+} from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
 import InventoryService from "../services/inventory.services";
 
@@ -13,13 +14,24 @@ const itemRepository = new ItemRepository();
 const inventoryService = new InventoryService(itemRepository);
 const inventoryController = new InventoryController(inventoryService);
 
+//TODO: need to make sure that you cannot delete items that is used by meal library
+//Post
 inventoryRouter.post(
-  "/inventory-items",
-  validateRequest(
-    CreateItemSchema,
-    ValidatePartEnum.Body
-  ),
+  "/inventory-items/create",
+  validateRequest({
+    body: CreateItemSchema,
+  }),
   inventoryController.createItemController
+);
+
+//Update
+inventoryRouter.patch(
+  "/inventory-items/:id/update",
+  validateRequest({
+    body: UpdateItemSchema,
+    params: UpdateItemParamsSchema,
+  }),
+  inventoryController.updateItemController
 );
 
 export default inventoryRouter;

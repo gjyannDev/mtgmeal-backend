@@ -22,7 +22,11 @@ const itemSchema = new mongoose.Schema<IItemsDocument, IItemsModel>(
     reorderLevel: { type: Number },
     unitCost: { type: Number },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
 );
 
 const ItemModel = mongoose.model<IItemsDocument, IItemsModel>(

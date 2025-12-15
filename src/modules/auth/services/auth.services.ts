@@ -330,13 +330,14 @@ export default class AuthService {
     });
     appAssert(valid_code, NOT_FOUND, "Invalid or Expired Token");
 
-    const update_password = await this.userRepository.findByIdAndUpdate(
-      valid_code.userId,
-      {
-        password: await hashValue(params.password),
-      },
-      { new: true }
-    );
+    const update = { password: await hashValue(params.password) };
+    const options = { new: true };
+
+    const update_password = await this.userRepository.findByIdAndUpdate({
+      id: valid_code.userId,
+      update,
+      options,
+    });
     appAssert(
       update_password,
       INTERNAL_SERVER_ERROR,

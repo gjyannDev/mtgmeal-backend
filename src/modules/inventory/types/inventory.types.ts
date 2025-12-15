@@ -28,6 +28,7 @@ export interface IItemsMethods {}
 
 export interface IItemsDocument extends IItems, Document, IItemsMethods {
   _id: mongoose.Types.ObjectId;
+  id: string;
   createdAt: Date;
   updatedAt: Date;
 }

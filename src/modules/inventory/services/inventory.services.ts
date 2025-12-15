@@ -1,6 +1,7 @@
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
+import { FindByIdAndUpdateParams } from "../../../shared/types/db-types";
 import appAssert from "../../../utils/appAssert.utils";
 import { ItemValueType } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
@@ -32,7 +33,28 @@ export default class InventoryService {
 
     return {
       item,
-      created
-    }
+      created,
+    };
+  };
+
+  updateItem = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IItemsDocument>) => {
+    const updatedItem = await this.itemCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+
+    const updated = updatedItem
+      ? updatedItem.createdAt.getTime() === updatedItem.updatedAt.getTime()
+      : false;
+
+    return {
+      updatedItem,
+      updated
+    };
   };
 }

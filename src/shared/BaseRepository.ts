@@ -4,10 +4,10 @@ import mongoose, {
   FilterQuery,
   Model,
   PopulateOptions,
-  QueryOptions,
   SortOrder,
   UpdateQuery,
 } from "mongoose";
+import { FindByIdAndUpdateParams } from "./types/db-types";
 
 class BaseRepository<T extends Document> {
   protected model: Model<T>;
@@ -16,7 +16,7 @@ class BaseRepository<T extends Document> {
     this.model = model;
   }
 
-  create = async (data: Partial<Document>, session?: ClientSession) => {
+  create = async (data: Partial<T>, session?: ClientSession) => {
     const [doc] = await this.model.create([{ ...data }], { session });
 
     return doc;
@@ -31,10 +31,7 @@ class BaseRepository<T extends Document> {
       : this.model.findById(id);
   };
 
-  findOne = async (
-    filter: FilterQuery<Document>,
-    options?: { lean?: boolean }
-  ) => {
+  findOne = async (filter: FilterQuery<T>, options?: { lean?: boolean }) => {
     return options?.lean
       ? this.model.findOne(filter).lean()
       : this.model.findOne(filter);
@@ -47,53 +44,51 @@ class BaseRepository<T extends Document> {
     return this.model.findByIdAndDelete(id, { session });
   };
 
-  countDoc = async (filter: FilterQuery<Document>, session?: ClientSession) => {
+  countDoc = async (filter: FilterQuery<T>, session?: ClientSession) => {
     return session
       ? this.model.countDocuments(filter).session(session)
       : this.model.countDocuments(filter);
   };
 
   findOrCreate = async (
-    filter: FilterQuery<Document>,
-    update: UpdateQuery<Document>,
+    filter: FilterQuery<T>,
+    update: UpdateQuery<T>,
     session?: ClientSession
   ) => {
     return this.model
-      .findOneAndUpdate(
-        filter,
-        update,
-        { upsert: true, new: true, setDefaultsOnInsert: true, session }
-      )
+      .findOneAndUpdate(filter, update, {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+        session,
+      })
       .exec();
   };
 
-  findByIdAndUpdate = async (
-    id: string | mongoose.Types.ObjectId,
-    update: UpdateQuery<Document>,
-    options?: QueryOptions
-  ) => {
+  findByIdAndUpdate = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<T>) => {
     return options?.lean
       ? this.model.findByIdAndUpdate(id, update, options).lean()
       : this.model.findByIdAndUpdate(id, update, options);
   };
 
-  deleteMany = async (
-    filter: FilterQuery<Document>,
-    session?: ClientSession
-  ) => {
+  deleteMany = async (filter: FilterQuery<T>, session?: ClientSession) => {
     return this.model.deleteMany(filter, { session });
   };
 
   updateMany = async (
-    filter: FilterQuery<Document>,
-    update: UpdateQuery<Document>,
+    filter: FilterQuery<T>,
+    update: UpdateQuery<T>,
     session?: ClientSession
   ) => {
     return this.model.updateMany(filter, update, { session });
   };
 
   findAllDataInCollection = async (
-    filter: FilterQuery<Document> = {},
+    filter: FilterQuery<T> = {},
     options?: {
       sort?: Record<string, SortOrder>;
       session?: ClientSession;

@@ -36,3 +36,12 @@ export const ItemSchema = z.object({
 export type ItemValueType = z.infer<typeof ItemSchema>;
 
 export const CreateItemSchema = ItemSchema;
+
+export const UpdateItemSchema = CreateItemSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  { message: "At least one field must be provided for update" }
+);
+
+export const UpdateItemParamsSchema = z.object({
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
+});

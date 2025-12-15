@@ -44,6 +44,6 @@ export default class AddressRepository extends BaseRepository<IAddressDocument> 
     update: UpdateQuery<IAddressDocument>,
     options?: QueryOptions
   ) => {
-    return this.findByIdAndUpdate(id, update, options);
+    return this.findByIdAndUpdate({ id, update, options });
   };
 }

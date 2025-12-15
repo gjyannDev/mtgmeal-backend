@@ -1,8 +1,5 @@
 import { Router } from "express";
-import {
-  ValidatePartEnum,
-  validateRequest,
-} from "../../../middleware/validate-request.middleware";
+import { validateRequest } from "../../../middleware/validate-request.middleware";
 import MealPlanController from "../controllers/meal-plan.category.controller";
 import { CreateMealPlanCategorySchema } from "../meal-plan.schema";
 import MealPlanService from "../services/meal-plan.category.services";
@@ -15,7 +12,9 @@ const mealPlanController = new MealPlanController(mealPlanService);
 //Post
 mealPlanCategoryRouter.post(
   "/meal-plan-categories",
-  validateRequest(CreateMealPlanCategorySchema, ValidatePartEnum.Body),
+  validateRequest({
+    body: CreateMealPlanCategorySchema,
+  }),
   mealPlanController.createMealPlanController
 );
 

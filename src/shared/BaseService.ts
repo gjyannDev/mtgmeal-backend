@@ -1,6 +1,12 @@
-import mongoose, { ClientSession, Document, FilterQuery, UpdateQuery } from "mongoose";
+import mongoose, {
+  ClientSession,
+  Document,
+  FilterQuery,
+  UpdateQuery,
+} from "mongoose";
 import { logger } from "../utils/logs.utils";
 import BaseRepository from "./BaseRepository";
+import { FindByIdAndUpdateParams } from "./types/db-types";
 
 export type PostCommitTask = () => Promise<void>;
 
@@ -37,6 +43,14 @@ class BaseService<T extends Document> {
     session?: ClientSession
   ) => {
     return this.repository.findOrCreate(filter as any, doc as any, session);
+  };
+
+  findByIdAndUpdate = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<T>) => {
+    return this.repository.findByIdAndUpdate({ id, update, options });
   };
 
   updateMany = async (
