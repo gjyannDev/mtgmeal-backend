@@ -1,3 +1,4 @@
+import { DateTime } from "luxon";
 import { CREATED, OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
@@ -26,13 +27,13 @@ export default class InventoryController {
 
     const options = {
       new: true,
-      runValidators: true
-    }
+      runValidators: true,
+    };
 
     const { updatedItem, updated } = await this.inventoryService.updateItem({
       id,
       update: data,
-      options
+      options,
     });
     logger.info(
       "Update item successfull mealPlan=%s updated=%d",
@@ -43,6 +44,35 @@ export default class InventoryController {
     return res.status(OK).json({
       success: true,
       data: updatedItem,
+    });
+  });
+
+  //TODO: Make sure that you should not delete an item that is included in a meal.
+  deleteItemController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const { deletedItem, deleted } = await this.inventoryService.deleteItem({
+      id,
+      update: {
+        isDeleted: true,
+        deletedAt: DateTime.now().setZone("Asia/Manila"),
+      },
+      options,
+    });
+    logger.info(
+      "Delete item successfull mealPlan=%s deleted=%d",
+      deletedItem?.id,
+      deleted
+    );
+
+    return res.status(OK).json({
+      success: true,
+      data: deletedItem,
     });
   });
 }

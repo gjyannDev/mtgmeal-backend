@@ -1,5 +1,5 @@
 import AppErrorCode from "../../../constants/appErrorCode";
-import { CONFLICT } from "../../../constants/httpStatusCode";
+import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import { FindByIdAndUpdateParams } from "../../../shared/types/db-types";
 import appAssert from "../../../utils/appAssert.utils";
@@ -54,7 +54,40 @@ export default class InventoryService {
 
     return {
       updatedItem,
-      updated
+      updated,
+    };
+  };
+
+  deleteItem = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IItemsDocument>) => {
+    const deletedItem = await this.itemCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+    appAssert(
+      deletedItem,
+      NOT_FOUND,
+      "Deleted item not found or Already Deleted"
+    );
+
+    if (deletedItem.isDeleted) {
+      return {
+        alreadyDeleted: true,
+        deletedItem,
+      };
+    }
+
+    const deleted = deletedItem
+      ? deletedItem.createdAt.getTime() === deletedItem.updatedAt.getTime()
+      : false;
+
+    return {
+      deletedItem,
+      deleted,
     };
   };
 }

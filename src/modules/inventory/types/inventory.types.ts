@@ -22,6 +22,8 @@ export interface IItems {
   status: boolean;
   unitCost: number;
   itemNotes: string;
+  isDeleted: boolean;
+  deletedAt: Date;
 }
 
 export interface IItemsMethods {}

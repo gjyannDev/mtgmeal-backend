@@ -34,4 +34,13 @@ inventoryRouter.patch(
   inventoryController.updateItemController
 );
 
+//Soft delete
+inventoryRouter.patch(
+  "/inventory-items/:id/delete",
+  validateRequest({
+    params: UpdateItemParamsSchema,
+  }),
+  inventoryController.deleteItemController
+);
+
 export default inventoryRouter;
