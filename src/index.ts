@@ -10,6 +10,7 @@ import { APP_ORIGIN, NODE_ENV, PORT } from "./config/env";
 import { OK } from "./constants/httpStatusCode";
 import authenticate from "./middleware/authenticate.middleware";
 import errorHandler from "./middleware/error.middleware";
+import { responseHandler } from "./middleware/response.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
 import inventoryRouter from "./modules/inventory/routers/inventory.routes";
@@ -42,6 +43,8 @@ app.use(
     credentials: true,
   })
 );
+
+// app.use(responseHandler);
 
 app.get("/", (req, res) => {
   return res.status(OK).json({
