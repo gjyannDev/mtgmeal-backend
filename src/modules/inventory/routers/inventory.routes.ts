@@ -4,6 +4,7 @@ import InventoryController from "../controllers/inventory.controller";
 import {
   CreateItemSchema,
   CreateMealSchema,
+  PaginatedItemQuerySchema,
   ParamsIdSchema,
   UpdateItemSchema,
   UpdateMealSchema,
@@ -21,6 +22,16 @@ const inventoryService = new InventoryService(itemRepository, mealRepository);
 const inventoryController = new InventoryController(inventoryService);
 
 //TODO: need to make sure that you cannot delete items that is used by meal library
+
+//Get
+inventoryRouter.get(
+  "/inventory-items/get",
+  validateRequest({
+    query: PaginatedItemQuerySchema,
+  }),
+  inventoryController.getAllItemController
+);
+
 //Post
 inventoryRouter.post(
   "/inventory-items/create",

@@ -1,7 +1,10 @@
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
-import { FindByIdAndUpdateParams } from "../../../shared/types/db-types";
+import {
+  FindByIdAndUpdateParams,
+  FindPaginatedDataParams,
+} from "../../../shared/types/db-types";
 import appAssert from "../../../utils/appAssert.utils";
 import { ItemValueType, MealValueType } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
@@ -95,6 +98,22 @@ export default class InventoryService {
       deletedItem,
       deleted,
     };
+  };
+
+  getTableItemData = async ({
+    filter = {},
+    pageIndex = 0,
+    pageSize = 10,
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<IItemsDocument>) => {
+    return this.itemCrud.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      sort,
+      options,
+    });
   };
 
   createMeal = async (data: MealValueType) => {

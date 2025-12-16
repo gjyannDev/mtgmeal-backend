@@ -14,7 +14,11 @@ export const validateRequest = (
       if (!schemas[part]) continue;
 
       const parsed = schemas[part]!.parse(req[part]);
-      req[part] = parsed;
+
+      // Express doesn't allow setting query directly, skip assignment for query
+      if (part !== ValidatePartEnum.Query) {
+        (req as any)[part] = parsed;
+      }
     }
 
     next();

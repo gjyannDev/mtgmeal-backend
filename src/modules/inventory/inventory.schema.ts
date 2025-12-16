@@ -44,7 +44,10 @@ export const ItemSchema = z.object({
     message: "Current stock must be a number",
   }),
   reorderLevel: z.number().optional(),
-  unitCost: z.number().optional(),
+  unitCost: z
+    .number()
+    .nonnegative("Purchast cost cannot be negative.")
+    .optional(),
 });
 
 export type ItemValueType = z.infer<typeof ItemSchema>;
@@ -59,6 +62,53 @@ export const UpdateItemSchema = CreateItemSchema.partial().refine(
 export const UpdateItemParamsSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
 });
+
+const PaginationQuerySchema = z.object({
+  pageIndex: z.coerce.number().int().min(0).default(0),
+  pageSize: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+const ItemFilterQuerySchema = z.object({
+  sku: z.string().optional(),
+  itemName: z.string().optional(),
+  unit: ItemUnitScehma.optional(),
+  itemCategory: z.string().optional(),
+});
+
+const SortQuerySchema = z.object({
+  sortBy: z
+    .enum(["createdAt", "sku", "itemName"])
+    .default("createdAt"),
+
+  sortOrder: z
+    .enum(["asc", "desc"])
+    .default("desc"),
+});
+
+export const PaginatedItemQuerySchema = PaginationQuerySchema
+  .merge(ItemFilterQuerySchema)
+  .merge(SortQuerySchema)
+  .transform((query) => {
+    const {
+      pageIndex,
+      pageSize,
+      sortBy,
+      sortOrder,
+      ...filters
+    } = query;
+
+    return {
+      pageIndex,
+      pageSize,
+      filter: Object.keys(filters).length
+        ? filters
+        : {},
+
+      sort: {
+        [sortBy]: sortOrder === "asc" ? 1 : -1,
+      } as Record<string, 1 | -1>,
+    };
+  });
 
 // Meal Library Zod Schema
 export const IngredientEntrySchema = z.object({

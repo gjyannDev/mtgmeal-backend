@@ -12,7 +12,7 @@ export default class InventoryController {
 
     const { item, created } = await this.inventoryService.createItem(data);
     logger.info(
-      "Processed item creation mealPlan=%s created=%d",
+      "Processed item creation item=%s created=%d",
       item?.id,
       created
     );
@@ -61,7 +61,7 @@ export default class InventoryController {
       options,
     });
     logger.info(
-      "Delete item successfull mealPlan=%s deleted=%d",
+      "Delete item successfull item=%s deleted=%d",
       deletedItem?.id,
       deleted
     );
@@ -69,12 +69,33 @@ export default class InventoryController {
     return res.status(OK).json(deletedItem);
   });
 
+  getAllItemController = catchErrors(async (req, res) => {
+    const pageIndex = Number(req.query.pageIndex ?? 0);
+    const pageSize = Number(req.query.pageSize ?? 10);
+
+    const options = {
+      select:
+        "itemName unit createdAt sku itemCategory unitCost reorderLevel currentStock",
+      lean: true,
+    };
+
+    const itemsData = await this.inventoryService.getTableItemData({
+      filter: {},
+      pageIndex,
+      pageSize,
+      sort: { createdAt: 1 },
+      options,
+    });
+
+    return res.status(OK).json(itemsData);
+  });
+
   createMealController = catchErrors(async (req, res) => {
     const data = req.body;
 
     const { meal, created } = await this.inventoryService.createMeal(data);
     logger.info(
-      "Processed meal creation mealPlan=%s created=%d",
+      "Processed meal creation meal=%s created=%d",
       meal?.id,
       created
     );
@@ -122,7 +143,7 @@ export default class InventoryController {
       options,
     });
     logger.info(
-      "Delete item successfull mealPlan=%s deleted=%d",
+      "Delete item successfull meal=%s deleted=%d",
       deletedMeal?.id,
       deleted
     );
