@@ -6,7 +6,10 @@ import mongoose, {
 } from "mongoose";
 import { logger } from "../utils/logs.utils";
 import BaseRepository from "./BaseRepository";
-import { FindByIdAndUpdateParams } from "./types/db-types";
+import {
+  FindByIdAndUpdateParams,
+  FindPaginatedDataParams,
+} from "./types/db-types";
 
 export type PostCommitTask = () => Promise<void>;
 
@@ -61,25 +64,20 @@ class BaseService<T extends Document> {
     return this.repository.updateMany(filter, update, session);
   };
 
-  async findPaginatedData(
-    filter: FilterQuery<T> = {} as FilterQuery<T>,
+  async findPaginatedData({
+    filter = {},
     pageIndex = 0,
     pageSize = 10,
-    sort: Record<string, 1 | -1> = { createdAt: -1 },
-    options?: {
-      select?: string | string[] | Record<string, 0 | 1>;
-      populate?: any;
-      session?: ClientSession;
-      lean?: boolean;
-    }
-  ) {
-    return this.repository.findPaginatedData(
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<T>) {
+    return this.repository.findPaginatedData({
       filter,
       pageIndex,
       pageSize,
       sort,
-      options
-    );
+      options,
+    });
   }
 
   async withTransaction<R>(

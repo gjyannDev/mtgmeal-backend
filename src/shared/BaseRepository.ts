@@ -7,9 +7,10 @@ import mongoose, {
   SortOrder,
   UpdateQuery,
 } from "mongoose";
-import { NOT_FOUND } from "../constants/httpStatusCode";
-import appAssert from "../utils/appAssert.utils";
-import { FindByIdAndUpdateParams } from "./types/db-types";
+import {
+  FindByIdAndUpdateParams,
+  FindPaginatedDataParams,
+} from "./types/db-types";
 
 class BaseRepository<T extends Document> {
   protected model: Model<T>;
@@ -132,18 +133,16 @@ class BaseRepository<T extends Document> {
     return lean ? query.lean() : query;
   };
 
-  findPaginatedData = async (
-    filter: FilterQuery<T> = {},
-    pageIndex: number = 0,
-    pageSize: number = 10,
-    sort: Record<string, 1 | -1> = { createdAt: -1 },
-    options?: {
-      select?: string | string[] | Record<string, 0 | 1>;
-      populate?: PopulateOptions | PopulateOptions[] | string | string[];
-      session?: ClientSession;
-      lean?: boolean;
-    }
-  ): Promise<{ rows: Document<T>[]; totalCount: number }> => {
+  findPaginatedData = async ({
+    filter = {},
+    pageIndex = 0,
+    pageSize = 10,
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<T>): Promise<{
+    rows: Document<T>[];
+    totalCount: number;
+  }> => {
     const { select, populate, session, lean = true } = options ?? {};
 
     const safePageIndex = Math.max(0, Math.floor(pageIndex));

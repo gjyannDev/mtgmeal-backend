@@ -16,6 +16,7 @@ import {
   computeDeliveryDatesWithKitchen,
   computeEndDateISO,
 } from "../utils/date.orders.utils";
+import { FindPaginatedDataParams } from "../../../shared/types/db-types";
 
 export default class OrderService {
   private readonly orderBaseService = new BaseService<IOrderDocument>(
@@ -111,25 +112,20 @@ export default class OrderService {
     return orders;
   };
 
-  getTableOrdersData = async (
-    filter: Record<string, any>,
+  getTableOrdersData = async ({
+    filter = {},
     pageIndex = 0,
     pageSize = 10,
-    sort: Record<string, 1 | -1> = { createdAt: -1 },
-    options?: {
-      select?: string | string[] | Record<string, 0 | 1>;
-      populate?: any;
-      session?: ClientSession;
-      lean?: boolean;
-    }
-  ) => {
-    return this.orderBaseService.findPaginatedData(
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<IOrderDocument>) => {
+    return this.orderBaseService.findPaginatedData({
       filter,
       pageIndex,
       pageSize,
       sort,
-      options
-    );
+      options,
+    });
   };
 
   CreateSubscriptionService = async ({

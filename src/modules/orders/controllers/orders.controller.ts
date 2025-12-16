@@ -9,7 +9,7 @@ export default class OrderController {
   getDKVOrdersTableDataController = catchErrors(async (req, res) => {
     const pageIndex = Number(req.query.pageIndex ?? 0);
     const pageSize = Number(req.query.pageSize ?? 10);
-    
+
     const { kitchenDate, deliveryArea, deliveryWindow } = req.query;
 
     const query: Record<string, any> = {};
@@ -43,13 +43,13 @@ export default class OrderController {
       lean: true,
     };
 
-    const orders = await this.orderService.getTableOrdersData(
-      query,
+    const orders = await this.orderService.getTableOrdersData({
+      filter: query,
       pageIndex,
       pageSize,
-      { createdAt: 1 },
-      options
-    );
+      sort: { createdAt: 1 },
+      options,
+    });
 
     return res.status(OK).json(orders);
   });

@@ -31,13 +31,13 @@ export default class SalesController {
     };
 
     const sales_transactions =
-      await this.salesService.getTableSalesTransactionData(
-        query,
+      await this.salesService.getTableSalesTransactionData({
+        filter: query,
         pageIndex,
         pageSize,
-        { createdAt: 1 },
-        options
-      );
+        sort: { createdAt: 1 },
+        options,
+      });
 
     return res.status(OK).json(sales_transactions);
   });
