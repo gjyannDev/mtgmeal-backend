@@ -1,5 +1,4 @@
 import { DateTime } from "luxon";
-import { CREATED, OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
 import response from "../../../utils/response.utils";
@@ -18,7 +17,7 @@ export default class InventoryController {
       created
     );
 
-    return res.status(CREATED).json(item);
+    return response.created(res, item);
   });
 
   updateItemController = catchErrors(async (req, res) => {
@@ -41,7 +40,7 @@ export default class InventoryController {
       updated
     );
 
-    return res.status(OK).json(updatedItem);
+    return response.ok(res, updatedItem);
   });
 
   //TODO: Make sure that you should not delete an item that is included in a meal.
@@ -67,7 +66,7 @@ export default class InventoryController {
       deleted
     );
 
-    return res.status(OK).json(deletedItem);
+    return response.ok(res, deletedItem);
   });
 
   getAllItemController = catchErrors(async (req, res) => {
@@ -101,7 +100,7 @@ export default class InventoryController {
       created
     );
 
-    return res.status(CREATED).json(meal);
+    return response.created(res, meal);
   });
 
   updateMealController = catchErrors(async (req, res) => {
@@ -124,7 +123,7 @@ export default class InventoryController {
       updated
     );
 
-    return res.status(OK).json(updatedMeal);
+    return response.ok(res, updatedMeal);
   });
 
   deleteMealController = catchErrors(async (req, res) => {
@@ -149,6 +148,6 @@ export default class InventoryController {
       deleted
     );
 
-    return res.status(OK).json(deletedMeal);
+    return response.ok(res, deletedMeal);
   });
 }
