@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { CREATED, OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
+import response from "../../../utils/response.utils";
 import InventoryService from "../services/inventory.services";
 
 export default class InventoryController {
@@ -87,7 +88,7 @@ export default class InventoryController {
       options,
     });
 
-    return res.status(OK).json(itemsData);
+    return response.ok(res, itemsData);
   });
 
   createMealController = catchErrors(async (req, res) => {
