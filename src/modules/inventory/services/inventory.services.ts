@@ -1,3 +1,4 @@
+import ItemRepository from "@/modules/inventory/repository/item.repository";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -7,7 +8,6 @@ import {
 } from "../../../shared/types/db-types";
 import appAssert from "../../../utils/appAssert.utils";
 import { ItemValueType, MealValueType } from "../inventory.schema";
-import ItemRepository from "../repository/item.repository";
 import MealRepository from "../repository/meal.repository";
 import { IItemsDocument, IMealsDocument } from "../types/inventory.types";
 

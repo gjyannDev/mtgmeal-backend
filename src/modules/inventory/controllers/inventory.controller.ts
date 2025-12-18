@@ -75,7 +75,7 @@ export default class InventoryController {
 
     const options = {
       select:
-        "itemName unit createdAt sku itemCategory unitCost reorderLevel currentStock",
+        "_id itemName unit createdAt sku itemCategory unitCost reorderLevel currentStock",
       lean: true,
     };
 
