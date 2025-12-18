@@ -150,4 +150,109 @@ export default class InventoryController {
 
     return response.ok(res, deletedMeal);
   });
+
+  getAllMealController = catchErrors(async (req, res) => {
+    const pageIndex = Number(req.query.pageIndex ?? 0);
+    const pageSize = Number(req.query.pageSize ?? 10);
+
+    const options = {
+      select:
+        "_id mealName ingredientEntry createdAt updatedAt mealCategoryId unit",
+      lean: true,
+    };
+
+    const mealData = await this.inventoryService.getTableMealData({
+      filter: {},
+      pageIndex,
+      pageSize,
+      sort: { createdAt: 1 },
+      options,
+    });
+
+    return response.ok(res, mealData);
+  });
+
+  createMealCategoryController = catchErrors(async (req, res) => {
+    const data = req.body;
+
+    const { mealCategory, created } =
+      await this.inventoryService.createMealCategory(data);
+    logger.info(
+      "Processed meal category creation mealCategory=%s created=%d",
+      mealCategory?.id,
+      created
+    );
+
+    return response.created(res, mealCategory);
+  });
+
+  updateMealCategoryController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    const data = req.body;
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const { updateMealCategory, updated } =
+      await this.inventoryService.updateMealCategory({
+        id,
+        update: data,
+        options,
+      });
+    logger.info(
+      "Update Meal Category successfull mealCategory=%s updated=%d",
+      updateMealCategory?.id,
+      updated
+    );
+
+    return response.ok(res, updateMealCategory);
+  });
+
+  deleteMealCategoryController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const { deletedMealCategory, deleted } =
+      await this.inventoryService.deleteMealCategory({
+        id,
+        update: {
+          isDeleted: true,
+          deletedAt: DateTime.now().setZone("Asia/Manila"),
+        },
+        options,
+      });
+    logger.info(
+      "Delete Meal Category successfull mealCategory=%s deleted=%d",
+      deletedMealCategory?.id,
+      deleted
+    );
+
+    return response.ok(res, deletedMealCategory);
+  });
+
+  getAllMealCategoryController = catchErrors(async (req, res) => {
+    const pageIndex = Number(req.query.pageIndex ?? 0);
+    const pageSize = Number(req.query.pageSize ?? 10);
+
+    const options = {
+      select: "_id name description createdAt updatedAt",
+      lean: true,
+    };
+
+    const mealCategory = await this.inventoryService.getTableMealCategoryData({
+      filter: {},
+      pageIndex,
+      pageSize,
+      sort: { createdAt: 1 },
+      options,
+    });
+
+    return response.ok(res, mealCategory);
+  });
 }

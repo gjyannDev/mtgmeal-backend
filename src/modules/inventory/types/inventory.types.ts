@@ -10,8 +10,10 @@ export enum UnitEnum {
   Ounce = "oz",
   Liter = "L",
   Gallon = "gl",
-  Milimiter = "ml"
+  Milimiter = "ml",
 }
+
+const MEAL_CATEGORIES = ["Breakfast", "Lunch", "Dinner", "Snack"] as const;
 
 export interface IMealIngredient {
   ingredientId: Types.ObjectId;
@@ -20,6 +22,7 @@ export interface IMealIngredient {
   unit: UnitEnum;
 }
 
+//Items Types
 export interface IItems {
   sku: string;
   itemName: string;
@@ -45,15 +48,10 @@ export interface IItemsDocument extends IItems, Document, IItemsMethods {
 
 export interface IItemsModel extends Model<IItemsDocument, {}, IItemsMethods> {}
 
+// Meals types
 export interface IMeals {
   mealName: string;
-  mealCategory: string;
-  nutritional: {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fats: number;
-  };
+  mealCategoryId: mongoose.Types.ObjectId;
   ingredientEntry: IMealIngredient[];
   isDeleted: boolean;
   deletedAt: Date;
@@ -68,3 +66,51 @@ export interface IMealsDocument extends IMeals, Document, IMealsMethods {
 }
 
 export interface IMealsModel extends Model<IMealsDocument, {}, IMealsMethods> {}
+
+// Meal Plan Meal Types
+export interface IMealPlanMeal {
+  mealPlanId: mongoose.Types.ObjectId;
+  mealId: mongoose.Types.ObjectId;
+  nutritional: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fats: number;
+  };
+}
+
+export interface IMealPlanMealMethods {}
+
+export interface IMealPlanMealDocument
+  extends IMealPlanMeal,
+    Document,
+    IMealPlanMealMethods {
+  _id: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IMealPlanMealModel
+  extends Model<IMealPlanMealDocument, {}, IMealPlanMealMethods> {}
+
+// Meal Category
+export interface IMealCategory {
+  name: string;
+  description?: string;
+  isDeleted: boolean;
+  deletedAt: Date
+}
+
+export interface IMealCategoryMethods {}
+
+export interface IMealCategoryDocument
+  extends IMealCategory,
+    Document,
+    IMealCategoryMethods {
+  _id: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IMealCategoryModel
+  extends Model<IMealCategoryDocument, {}, IMealCategoryMethods> {}

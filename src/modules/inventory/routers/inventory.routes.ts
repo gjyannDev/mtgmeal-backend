@@ -1,12 +1,17 @@
+import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import { Router } from "express";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
 import InventoryController from "../controllers/inventory.controller";
 import {
   CreateItemSchema,
+  CreateMealCategorySchema,
   CreateMealSchema,
   PaginatedItemQuerySchema,
+  PaginatedMealCategoryQuerySchema,
+  PaginatedMealQuerySchema,
   ParamsIdSchema,
   UpdateItemSchema,
+  UpdateMealCategorySchema,
   UpdateMealSchema,
 } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
@@ -17,19 +22,37 @@ const inventoryRouter = Router();
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
+const mealCategoryRepository = new MealCategoryRepository();
 
-const inventoryService = new InventoryService(itemRepository, mealRepository);
+const inventoryService = new InventoryService(
+  itemRepository,
+  mealRepository,
+  mealCategoryRepository
+);
 const inventoryController = new InventoryController(inventoryService);
 
-//TODO: need to make sure that you cannot delete items that is used by meal library
-
 //Get
+//TODO: in paginated with query make sure it's strict on the query
 inventoryRouter.get(
   "/inventory-items/get",
   validateRequest({
     query: PaginatedItemQuerySchema,
   }),
   inventoryController.getAllItemController
+);
+inventoryRouter.get(
+  "/inventory-meals/get",
+  validateRequest({
+    query: PaginatedMealQuerySchema,
+  }),
+  inventoryController.getAllMealController
+);
+inventoryRouter.get(
+  "/inventory-meal-category/get",
+  validateRequest({
+    query: PaginatedMealCategoryQuerySchema,
+  }),
+  inventoryController.getAllMealCategoryController
 );
 
 //Post
@@ -46,6 +69,13 @@ inventoryRouter.post(
     body: CreateMealSchema,
   }),
   inventoryController.createMealController
+);
+inventoryRouter.post(
+  "/inventory-meal-category/create",
+  validateRequest({
+    body: CreateMealCategorySchema,
+  }),
+  inventoryController.createMealCategoryController
 );
 
 //Update
@@ -65,7 +95,16 @@ inventoryRouter.patch(
   }),
   inventoryController.updateMealController
 );
+inventoryRouter.patch(
+  "/inventory-meal-category/:id/update",
+  validateRequest({
+    body: UpdateMealCategorySchema,
+    params: ParamsIdSchema,
+  }),
+  inventoryController.updateMealCategoryController
+);
 
+//! need to make sure that you cannot delete items that is used by meal library
 //Soft delete
 inventoryRouter.patch(
   "/inventory-items/:id/delete",
@@ -80,6 +119,13 @@ inventoryRouter.patch(
     params: ParamsIdSchema,
   }),
   inventoryController.deleteMealController
+);
+inventoryRouter.patch(
+  "/inventory-meal-category/:id/delete",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  inventoryController.deleteMealCategoryController
 );
 
 export default inventoryRouter;

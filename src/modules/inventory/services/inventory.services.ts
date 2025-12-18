@@ -1,4 +1,5 @@
 import ItemRepository from "@/modules/inventory/repository/item.repository";
+import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -7,20 +8,33 @@ import {
   FindPaginatedDataParams,
 } from "../../../shared/types/db-types";
 import appAssert from "../../../utils/appAssert.utils";
-import { ItemValueType, MealValueType } from "../inventory.schema";
+import {
+  ItemValueType,
+  MealCategoryValueType,
+  MealValueType,
+} from "../inventory.schema";
 import MealRepository from "../repository/meal.repository";
-import { IItemsDocument, IMealsDocument } from "../types/inventory.types";
+import {
+  IItemsDocument,
+  IMealCategoryDocument,
+  IMealsDocument,
+} from "../types/inventory.types";
 
 export default class InventoryService {
   private readonly itemCrud: BaseService<IItemsDocument>;
   private readonly mealCrud: BaseService<IMealsDocument>;
+  private readonly mealCategoryCrud: BaseService<IMealCategoryDocument>;
 
   constructor(
     private readonly itemRepository: ItemRepository,
-    private readonly mealRepository: MealRepository
+    private readonly mealRepository: MealRepository,
+    private readonly mealCategoryRepository: MealCategoryRepository
   ) {
     this.itemCrud = new BaseService<IItemsDocument>(itemRepository);
     this.mealCrud = new BaseService<IMealsDocument>(mealRepository);
+    this.mealCategoryCrud = new BaseService<IMealCategoryDocument>(
+      mealCategoryRepository
+    );
   }
 
   createItem = async (data: ItemValueType) => {
@@ -191,5 +205,119 @@ export default class InventoryService {
       deletedMeal,
       deleted,
     };
+  };
+
+  getTableMealData = async ({
+    filter = {},
+    pageIndex = 0,
+    pageSize = 10,
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<IMealsDocument>) => {
+    return this.mealCrud.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      sort,
+      options,
+    });
+  };
+
+  createMealCategory = async (data: MealCategoryValueType) => {
+    const isCategoryExisting =
+      await this.mealCategoryRepository.isMealCategoryExisting({
+        name: data.name,
+      });
+    appAssert(
+      !isCategoryExisting,
+      CONFLICT,
+      "Category Already Exist.",
+      AppErrorCode.MealCategoryExist
+    );
+
+    const mealCategory = await this.mealCategoryRepository.createMealCategory(
+      data
+    );
+
+    const created = mealCategory
+      ? mealCategory.createdAt.getTime() === mealCategory.updatedAt.getTime()
+      : false;
+
+    return {
+      mealCategory,
+      created,
+    };
+  };
+
+  updateMealCategory = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IMealCategoryDocument>) => {
+    const updateMealCategory = await this.mealCategoryCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+
+    const updated = updateMealCategory
+      ? updateMealCategory.createdAt.getTime() ===
+        updateMealCategory.updatedAt.getTime()
+      : false;
+
+    return {
+      updateMealCategory,
+      updated,
+    };
+  };
+
+  deleteMealCategory = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IMealCategoryDocument>) => {
+    const deletedMealCategory = await this.mealCategoryCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+    appAssert(
+      deletedMealCategory,
+      NOT_FOUND,
+      "Deleted meal category not found or Already Deleted"
+    );
+
+    if (deletedMealCategory.isDeleted) {
+      return {
+        alreadyDeleted: true,
+        deletedMealCategory,
+      };
+    }
+
+    const deleted = deletedMealCategory
+      ? deletedMealCategory.createdAt.getTime() ===
+        deletedMealCategory.updatedAt.getTime()
+      : false;
+
+    return {
+      deletedMealCategory,
+      deleted,
+    };
+  };
+
+  getTableMealCategoryData = async ({
+    filter = {},
+    pageIndex = 0,
+    pageSize = 10,
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<IMealCategoryDocument>) => {
+    return this.mealCategoryCrud.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      sort,
+      options,
+    });
   };
 }

@@ -1,6 +1,5 @@
 import { ClientSession, Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
-import { FindByIdAndUpdateParams } from "../../../shared/types/db-types";
 import ItemModel from "../models/items.model";
 import { IItemsDocument } from "../types/inventory.types";
 
