@@ -4,6 +4,7 @@ import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import {
+  FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
   FindPaginatedDataParams,
 } from "../../../shared/types/db-types";
@@ -319,5 +320,12 @@ export default class InventoryService {
       sort,
       options,
     });
+  };
+
+  getAllMealCategoryOptions = async ({
+    filter,
+    options,
+  }: FindAllDataInCollectionParams<IMealCategoryDocument>) => {
+    return this.mealCategoryCrud.findAllDataInCollection({ filter, options });
   };
 }

@@ -1,3 +1,6 @@
+import { NOT_FOUND } from "@/constants/httpStatusCode";
+import appAssert from "@/utils/appAssert.utils";
+import { populate } from "dotenv";
 import { DateTime } from "luxon";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
@@ -158,6 +161,10 @@ export default class InventoryController {
     const options = {
       select:
         "_id mealName ingredientEntry createdAt updatedAt mealCategoryId unit",
+      populate: {
+        path: "mealCategoryId",
+        select: "name",
+      },
       lean: true,
     };
 
@@ -254,5 +261,24 @@ export default class InventoryController {
     });
 
     return response.ok(res, mealCategory);
+  });
+
+  getAllMealCategoryOptionsController = catchErrors(async (req, res) => {
+    const options = {
+      select: "description name createdAt _id",
+    };
+
+    const getAllCategory =
+      await this.inventoryService.getAllMealCategoryOptions({
+        filter: {},
+        options,
+      });
+    appAssert(
+      getAllCategory,
+      NOT_FOUND,
+      "Failed to get all of the delivery area."
+    );
+
+    return response.ok(res, getAllCategory);
   });
 }
