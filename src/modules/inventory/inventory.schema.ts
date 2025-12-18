@@ -4,7 +4,10 @@ import { UnitEnum } from "./types/inventory.types";
 
 export const ObjectIdSchema = z
   .string()
-  .regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId");
+  .refine((val) => Types.ObjectId.isValid(val), {
+    message: "Invalid ID",
+  })
+  .transform((val) => new Types.ObjectId(val));
 
 export const ItemUnitScehma = z
   .enum([
@@ -25,6 +28,11 @@ export const ItemUnitScehma = z
 
 export const ParamsIdSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
+});
+
+const PaginationQuerySchema = z.object({
+  pageIndex: z.coerce.number().int().min(0).default(0),
+  pageSize: z.coerce.number().int().min(1).max(100).default(10),
 });
 
 // Item Library Zod Schema
@@ -59,15 +67,6 @@ export const UpdateItemSchema = CreateItemSchema.partial().refine(
   { message: "At least one field must be provided for update" }
 );
 
-export const UpdateItemParamsSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
-});
-
-const PaginationQuerySchema = z.object({
-  pageIndex: z.coerce.number().int().min(0).default(0),
-  pageSize: z.coerce.number().int().min(1).max(100).default(10),
-});
-
 const ItemFilterQuerySchema = z.object({
   sku: z.string().optional(),
   itemName: z.string().optional(),
@@ -75,34 +74,23 @@ const ItemFilterQuerySchema = z.object({
   itemCategory: z.string().optional(),
 });
 
-const SortQuerySchema = z.object({
-  sortBy: z
-    .enum(["createdAt", "sku", "itemName"])
-    .default("createdAt"),
+const ItemSortQuerySchema = z.object({
+  sortBy: z.enum(["createdAt", "sku", "itemName"]).default("createdAt"),
 
-  sortOrder: z
-    .enum(["asc", "desc"])
-    .default("desc"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export const PaginatedItemQuerySchema = PaginationQuerySchema
-  .merge(ItemFilterQuerySchema)
-  .merge(SortQuerySchema)
+export const PaginatedItemQuerySchema = PaginationQuerySchema.merge(
+  ItemFilterQuerySchema
+)
+  .merge(ItemSortQuerySchema)
   .transform((query) => {
-    const {
-      pageIndex,
-      pageSize,
-      sortBy,
-      sortOrder,
-      ...filters
-    } = query;
+    const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
 
     return {
       pageIndex,
       pageSize,
-      filter: Object.keys(filters).length
-        ? filters
-        : {},
+      filter: Object.keys(filters).length ? filters : {},
 
       sort: {
         [sortBy]: sortOrder === "asc" ? 1 : -1,
@@ -131,11 +119,40 @@ export const NutritionalSchema = z.object({
 });
 
 export const MealSchema = z.object({
+  mealCategoryId: ObjectIdSchema,
   mealName: z.string().min(1, "Meal name is required."),
-  mealCategory: z.string().optional(),
   nutritional: NutritionalSchema,
   ingredientEntry: z.array(IngredientEntrySchema),
 });
+
+const MealFilterQuerySchema = z.object({
+  ingredientName: z.string().optional(),
+  unit: ItemUnitScehma.optional(),
+});
+
+const MealSortQuerySchema = z.object({
+  sortBy: z.enum(["createdAt", "mealName"]).default("createdAt"),
+
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const PaginatedMealQuerySchema = PaginationQuerySchema.merge(
+  MealFilterQuerySchema
+)
+  .merge(MealSortQuerySchema)
+  .transform((query) => {
+    const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
+
+    return {
+      pageIndex,
+      pageSize,
+      filter: Object.keys(filters).length ? filters : {},
+
+      sort: {
+        [sortBy]: sortOrder === "asc" ? 1 : -1,
+      } as Record<string, 1 | -1>,
+    };
+  });
 
 export const CreateMealSchema = MealSchema;
 
@@ -147,3 +164,46 @@ export const UpdateMealSchema = CreateMealSchema.partial().refine(
 export type IngredientEntry = z.infer<typeof IngredientEntrySchema>;
 export type Nutritional = z.infer<typeof NutritionalSchema>;
 export type MealValueType = z.infer<typeof MealSchema>;
+
+//Meal Category
+export const MealCategorySchema = z.object({
+  name: z.string().min(1, "Meal Category is required."),
+  description: z.string().optional(),
+});
+
+const MealCategoryFilterQuerySchema = z.object({
+  ingredientName: z.string().optional(),
+  unit: ItemUnitScehma.optional(),
+});
+
+const MealCategorySortQuerySchema = z.object({
+  sortBy: z.enum(["createdAt", "mealName"]).default("createdAt"),
+
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const PaginatedMealCategoryQuerySchema = PaginationQuerySchema.merge(
+  MealCategoryFilterQuerySchema
+)
+  .merge(MealCategorySortQuerySchema)
+  .transform((query) => {
+    const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
+
+    return {
+      pageIndex,
+      pageSize,
+      filter: Object.keys(filters).length ? filters : {},
+
+      sort: {
+        [sortBy]: sortOrder === "asc" ? 1 : -1,
+      } as Record<string, 1 | -1>,
+    };
+  });
+
+export const CreateMealCategorySchema = MealCategorySchema;
+export const UpdateMealCategorySchema =
+  CreateMealCategorySchema.partial().refine(
+    (data) => Object.keys(data).length > 0,
+    { message: "At least one field must be provided for update" }
+  );
+export type MealCategoryValueType = z.infer<typeof MealCategorySchema>;

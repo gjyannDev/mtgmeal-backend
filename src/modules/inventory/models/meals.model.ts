@@ -1,4 +1,4 @@
-import mongoose, { Schema } from "mongoose";
+import mongoose, { Query, Schema } from "mongoose";
 import {
   IMealIngredient,
   IMealsDocument,
@@ -14,20 +14,23 @@ const IngredientEntrySchema = new mongoose.Schema<IMealIngredient>({
 
 const MealSchema = new mongoose.Schema<IMealsDocument, IMealsModel>(
   {
-    mealName: { type: String, required: true },
-    mealCategory: { type: String, required: true },
-    nutritional: {
-      calories: { type: Number, default: 0 },
-      protein: { type: Number, default: 0 },
-      carbs: { type: Number, default: 0 },
-      fats: { type: Number, default: 0 },
+    mealCategoryId: {
+      type: Schema.Types.ObjectId,
+      ref: "MealCategory",
+      required: true,
     },
+    mealName: { type: String, required: true },
     ingredientEntry: [IngredientEntrySchema],
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
+
+IngredientEntrySchema.pre<Query<any, any>>(/^find/, function (next) {
+  this.where({ isDeleted: false });
+  next();
+});
 
 const MealModel = mongoose.model<IMealsDocument, IMealsModel>(
   "Meals",
