@@ -3,12 +3,11 @@ import mongoose, {
   Document,
   FilterQuery,
   Model,
-  PopulateOptions,
-  SortOrder,
   UpdateQuery,
 } from "mongoose";
 import {
   FindByIdAndUpdateParams,
+  FindAllDataInCollectionParams,
   FindPaginatedDataParams,
 } from "./types/db-types";
 
@@ -113,15 +112,10 @@ class BaseRepository<T extends Document> {
     return this.model.updateMany(filter, update, { session });
   };
 
-  findAllDataInCollection = async (
-    filter: FilterQuery<T> = {},
-    options?: {
-      sort?: Record<string, SortOrder>;
-      session?: ClientSession;
-      lean?: boolean;
-      select?: string | string[] | Record<string, 0 | 1>;
-    }
-  ) => {
+  findAllDataInCollection = async ({
+    filter = {},
+    options,
+  }: FindAllDataInCollectionParams<T>) => {
     const { sort, session, lean, select } = options ?? {};
 
     let query = this.model.find(filter);

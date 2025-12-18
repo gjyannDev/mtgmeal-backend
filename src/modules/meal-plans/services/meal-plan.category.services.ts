@@ -41,7 +41,10 @@ export default class MealPlanService {
     select: string | string[] | Record<string, 0 | 1>;
     sort: Record<string, SortOrder>;
   }) => {
-    return await this.mealPlanRepository.getAllMealPlanCategories({}, options);
+    return await this.mealPlanRepository.getAllMealPlanCategories({
+      filter: {},
+      options,
+    });
   };
 
   getMealPlanCategoryById = async (

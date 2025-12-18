@@ -3,6 +3,7 @@ import {
   Document,
   FilterQuery,
   PopulateOptions,
+  SortOrder,
   UpdateQuery,
 } from "mongoose";
 
@@ -25,5 +26,15 @@ export type FindPaginatedDataParams<T extends Document> = {
     populate?: PopulateOptions | PopulateOptions[] | string | string[];
     session?: ClientSession;
     lean?: boolean;
+  };
+};
+
+export type FindAllDataInCollectionParams<T extends Document> = {
+  filter?: FilterQuery<T>;
+  options?: {
+    sort?: Record<string, SortOrder>;
+    session?: ClientSession;
+    lean?: boolean;
+    select?: string | string[] | Record<string, 0 | 1>;
   };
 };

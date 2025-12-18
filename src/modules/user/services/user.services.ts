@@ -1,3 +1,4 @@
+import { FindAllDataInCollectionParams } from "@/shared/types/db-types";
 import mongoose from "mongoose";
 import { BAD_REQUEST } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -5,7 +6,11 @@ import appAssert from "../../../utils/appAssert.utils";
 import AddressRepository from "../repository/address.repository";
 import DeliveryAreaRepository from "../repository/delivery-area.repository";
 import UserRepository from "../repository/user.repository";
-import { IAddressDocument, IUserDocument } from "../types/user.types";
+import {
+  IAddressDocument,
+  IDeliveryAreaDocument,
+  IUserDocument,
+} from "../types/user.types";
 import { AddressValueType, DeliveryAreaValueType } from "../user.schema";
 
 export default class UserService {
@@ -109,8 +114,11 @@ export default class UserService {
     };
   };
 
-  getAllDeliveryArea = async () => {
-    return this.deliveryAreaRepository.getAllDeliveryArea();
+  getAllDeliveryArea = async ({
+    filter,
+    options,
+  }: FindAllDataInCollectionParams<IDeliveryAreaDocument>) => {
+    return this.deliveryAreaRepository.getAllDeliveryArea({ filter, options });
   };
 
   createDeliveryArea = async (data: DeliveryAreaValueType) => {

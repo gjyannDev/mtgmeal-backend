@@ -1,3 +1,4 @@
+import { FindAllDataInCollectionParams } from "@/shared/types/db-types";
 import mongoose, {
   ClientSession,
   FilterQuery,
@@ -23,22 +24,17 @@ export default class MealPlanRepository extends BaseRepository<IMealPlanCategory
     return this.create(data, session);
   };
 
-  getAllMealPlanCategories = async (
-    filter: FilterQuery<Document> = {},
-    options?: {
-      sort?: Record<string, SortOrder>;
-      session?: ClientSession;
-      lean?: boolean;
-      select?: string | string[] | Record<string, 0 | 1>;
-    }
-  ) => {
-    return this.findAllDataInCollection(filter, options);
+  getAllMealPlanCategories = async ({
+    filter,
+    options,
+  }: FindAllDataInCollectionParams<IMealPlanCategoryDocument>) => {
+    return this.findAllDataInCollection({filter, options});
   };
 
   getMealPlanCategoryById = async (
     id: string | mongoose.Types.ObjectId,
     options?: { lean?: boolean }
   ) => {
-    return this.findById(id, options)
+    return this.findById(id, options);
   };
 }

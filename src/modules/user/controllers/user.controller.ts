@@ -26,13 +26,10 @@ export default class UserController {
   getAddressesController = catchErrors(async (req, res) => {
     appAssert(req.userId, NOT_FOUND, "User ID is required.");
 
-    const get_addresss = await this.userService.getAllAddress(
-      req.userId,
-      {
-        isDefault: -1,
-        updatedAt: -1,
-      }
-    );
+    const get_addresss = await this.userService.getAllAddress(req.userId, {
+      isDefault: -1,
+      updatedAt: -1,
+    });
     appAssert(get_addresss, NOT_FOUND, "Failed to get all address.");
 
     return res.status(OK).json(get_addresss);
@@ -87,7 +84,10 @@ export default class UserController {
   });
 
   getAllDeliveryAreaController = catchErrors(async (req, res) => {
-    const get_area = await this.userService.getAllDeliveryArea();
+    const get_area = await this.userService.getAllDeliveryArea({
+      filter: {},
+      options: {},
+    });
     appAssert(get_area, BAD_REQUEST, "Failed to get all of the delivery area.");
 
     return res.status(OK).json(get_area);
