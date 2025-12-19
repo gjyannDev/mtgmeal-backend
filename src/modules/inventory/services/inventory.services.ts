@@ -1,5 +1,6 @@
 import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
+import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -18,6 +19,7 @@ import MealRepository from "../repository/meal.repository";
 import {
   IItemsDocument,
   IMealCategoryDocument,
+  IMealPlanMealDocument,
   IMealsDocument,
 } from "../types/inventory.types";
 
@@ -25,16 +27,21 @@ export default class InventoryService {
   private readonly itemCrud: BaseService<IItemsDocument>;
   private readonly mealCrud: BaseService<IMealsDocument>;
   private readonly mealCategoryCrud: BaseService<IMealCategoryDocument>;
+  private readonly mealPlanMealCrud: BaseService<IMealPlanMealDocument>;
 
   constructor(
     private readonly itemRepository: ItemRepository,
     private readonly mealRepository: MealRepository,
-    private readonly mealCategoryRepository: MealCategoryRepository
+    private readonly mealCategoryRepository: MealCategoryRepository,
+    private readonly mealPlanMealRepository: MealPlanMealRespository
   ) {
     this.itemCrud = new BaseService<IItemsDocument>(itemRepository);
     this.mealCrud = new BaseService<IMealsDocument>(mealRepository);
     this.mealCategoryCrud = new BaseService<IMealCategoryDocument>(
       mealCategoryRepository
+    );
+    this.mealPlanMealCrud = new BaseService<IMealPlanMealDocument>(
+      mealPlanMealRepository
     );
   }
 

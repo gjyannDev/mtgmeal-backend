@@ -1,14 +1,10 @@
 import { FindAllDataInCollectionParams } from "@/shared/types/db-types";
-import mongoose, {
-  ClientSession,
-  FilterQuery,
-  Model,
-  SortOrder,
-} from "mongoose";
+import mongoose, { ClientSession, Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import MealPlanCategoryModel from "../models/meal-plan.category.model";
 import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
-export default class MealPlanRepository extends BaseRepository<IMealPlanCategoryDocument> {
+
+export default class MealPlanCategoryRepository extends BaseRepository<IMealPlanCategoryDocument> {
   constructor(model: Model<IMealPlanCategoryDocument> = MealPlanCategoryModel) {
     super(model);
   }
@@ -28,7 +24,7 @@ export default class MealPlanRepository extends BaseRepository<IMealPlanCategory
     filter,
     options,
   }: FindAllDataInCollectionParams<IMealPlanCategoryDocument>) => {
-    return this.findAllDataInCollection({filter, options});
+    return this.findAllDataInCollection({ filter, options });
   };
 
   getMealPlanCategoryById = async (

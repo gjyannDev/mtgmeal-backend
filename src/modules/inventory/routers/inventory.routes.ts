@@ -17,17 +17,20 @@ import {
 import ItemRepository from "../repository/item.repository";
 import MealRepository from "../repository/meal.repository";
 import InventoryService from "../services/inventory.services";
+import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 
 const inventoryRouter = Router();
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
 const mealCategoryRepository = new MealCategoryRepository();
+const mealPlanMealRepository = new MealPlanMealRespository()
 
 const inventoryService = new InventoryService(
   itemRepository,
   mealRepository,
-  mealCategoryRepository
+  mealCategoryRepository,
+  mealPlanMealRepository
 );
 const inventoryController = new InventoryController(inventoryService);
 

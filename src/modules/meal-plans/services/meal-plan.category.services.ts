@@ -1,18 +1,21 @@
+import { FindAllDataInCollectionParams } from "@/shared/types/db-types";
 import mongoose, { SortOrder } from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
 import { MealPlanCategoryType } from "../meal-plan.schema";
-import MealPlanRepository from "../repository/meal-plan.repository";
+import mealPlanCategoryRepository from "../repository/meal-plan.repository";
 import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
 
-export default class MealPlanService {
-  private readonly userBaseService = new BaseService<IMealPlanCategoryDocument>(
-    new MealPlanRepository()
-  );
+export default class MealPlanCategoryService {
+  private readonly mealPlanCategoryCrud: BaseService<IMealPlanCategoryDocument>;
 
-  constructor(private readonly mealPlanRepository = new MealPlanRepository()) {}
+  constructor(private readonly mealPlanRepository: mealPlanCategoryRepository) {
+    this.mealPlanCategoryCrud = new BaseService<IMealPlanCategoryDocument>(
+      mealPlanRepository
+    );
+  }
 
   createMealPlanCategory = async (data: MealPlanCategoryType) => {
     const isNameExisting = await this.mealPlanRepository.isMealPlanExisting({
@@ -52,5 +55,12 @@ export default class MealPlanService {
     options?: { lean?: boolean }
   ) => {
     return await this.mealPlanRepository.getMealPlanCategoryById(id, options);
+  };
+
+  getAllMealPlanOptions = async ({
+    filter,
+    options,
+  }: FindAllDataInCollectionParams<IMealPlanCategoryDocument>) => {
+    return this.mealPlanCategoryCrud.findAllDataInCollection({ filter, options })
   };
 }
