@@ -1,6 +1,7 @@
 import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
+import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal-plan.category.types";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -19,7 +20,6 @@ import MealRepository from "../repository/meal.repository";
 import {
   IItemsDocument,
   IMealCategoryDocument,
-  IMealPlanMealDocument,
   IMealsDocument,
 } from "../types/inventory.types";
 
