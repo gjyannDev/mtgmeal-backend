@@ -4,7 +4,7 @@ import { CREATED, NOT_FOUND, OK } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
-import MealPlanCategoryService from "../services/meal-plan.category.services";
+import MealPlanCategoryService from "../services/meal.plan.services";
 
 export default class MealPlanController {
   constructor(

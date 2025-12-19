@@ -1,19 +1,19 @@
+import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import { Router } from "express";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
 import MealPlanController from "../controllers/meal-plan.category.controller";
 import { CreateMealPlanCategorySchema } from "../meal-plan.schema";
-import MealPlanService from "../services/meal-plan.category.services";
-import MealPlanCategoryRepository from "@/modules/meal-plans/repository/meal-plan.repository";
+import MealPlanService from "../services/meal.plan.services";
 
-const mealPlanCategoryRouter = Router();
+const mealPlanRouter = Router();
 
-const mealPlanCategoryRepository = new MealPlanCategoryRepository()
+const mealPlanRepository = new MealPlanRepository();
 
-const mealPlanService = new MealPlanService(mealPlanCategoryRepository);
+const mealPlanService = new MealPlanService(mealPlanRepository);
 const mealPlanController = new MealPlanController(mealPlanService);
 
 //Post
-mealPlanCategoryRouter.post(
+mealPlanRouter.post(
   "/meal-plan-categories",
   validateRequest({
     body: CreateMealPlanCategorySchema,
@@ -22,18 +22,17 @@ mealPlanCategoryRouter.post(
 );
 
 //Get
-mealPlanCategoryRouter.get(
+mealPlanRouter.get(
   "/meal-plan-categories",
   mealPlanController.getMealPlanCategoryController
 );
-mealPlanCategoryRouter.get(
+mealPlanRouter.get(
   "/meal-plan-categories/get-options",
   mealPlanController.getAllMealPlanCategoryOptionsController
 );
-mealPlanCategoryRouter.get(
+mealPlanRouter.get(
   "/meal-plan-categories/:id",
   mealPlanController.getMealPlanCategoryByIdController
 );
 
-
-export default mealPlanCategoryRouter;
+export default mealPlanRouter;

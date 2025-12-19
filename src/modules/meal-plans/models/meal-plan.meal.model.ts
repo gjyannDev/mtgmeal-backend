@@ -1,7 +1,7 @@
 import {
   IMealPlanMealDocument,
   IMealPlanMealModel,
-} from "@/modules/inventory/types/inventory.types";
+} from "@/modules/meal-plans/types/meal-plan.category.types";
 import mongoose from "mongoose";
 
 const MealPlanMealSchema = new mongoose.Schema<
@@ -16,7 +16,7 @@ const MealPlanMealSchema = new mongoose.Schema<
     },
     mealId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Meal",
+      ref: "Meals",
       required: true,
     },
     nutritional: {

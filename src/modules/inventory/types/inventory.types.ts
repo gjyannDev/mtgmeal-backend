@@ -67,32 +67,6 @@ export interface IMealsDocument extends IMeals, Document, IMealsMethods {
 
 export interface IMealsModel extends Model<IMealsDocument, {}, IMealsMethods> {}
 
-// Meal Plan Meal Types
-export interface IMealPlanMeal {
-  mealPlanId: mongoose.Types.ObjectId;
-  mealId: mongoose.Types.ObjectId;
-  nutritional: {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fats: number;
-  };
-}
-
-export interface IMealPlanMealMethods {}
-
-export interface IMealPlanMealDocument
-  extends IMealPlanMeal,
-    Document,
-    IMealPlanMealMethods {
-  _id: mongoose.Types.ObjectId;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface IMealPlanMealModel
-  extends Model<IMealPlanMealDocument, {}, IMealPlanMealMethods> {}
-
 // Meal Category
 export interface IMealCategory {
   name: string;

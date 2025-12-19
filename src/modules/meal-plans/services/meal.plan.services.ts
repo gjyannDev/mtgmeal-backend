@@ -5,10 +5,10 @@ import { CONFLICT } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
 import { MealPlanCategoryType } from "../meal-plan.schema";
-import mealPlanCategoryRepository from "../repository/meal-plan.repository";
+import mealPlanCategoryRepository from "../repository/meal.plan.repository";
 import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
 
-export default class MealPlanCategoryService {
+export default class MealPlanService {
   private readonly mealPlanCategoryCrud: BaseService<IMealPlanCategoryDocument>;
 
   constructor(private readonly mealPlanRepository: mealPlanCategoryRepository) {
@@ -61,6 +61,9 @@ export default class MealPlanCategoryService {
     filter,
     options,
   }: FindAllDataInCollectionParams<IMealPlanCategoryDocument>) => {
-    return this.mealPlanCategoryCrud.findAllDataInCollection({ filter, options })
+    return this.mealPlanCategoryCrud.findAllDataInCollection({
+      filter,
+      options,
+    });
   };
 }

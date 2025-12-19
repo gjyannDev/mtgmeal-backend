@@ -4,7 +4,7 @@ import BaseRepository from "../../../shared/BaseRepository";
 import MealPlanCategoryModel from "../models/meal-plan.category.model";
 import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
 
-export default class MealPlanCategoryRepository extends BaseRepository<IMealPlanCategoryDocument> {
+export default class MealPlanRepository extends BaseRepository<IMealPlanCategoryDocument> {
   constructor(model: Model<IMealPlanCategoryDocument> = MealPlanCategoryModel) {
     super(model);
   }
