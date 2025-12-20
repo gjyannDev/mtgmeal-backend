@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { ClientSession } from "mongoose";
 import BaseService from "../../../shared/BaseService";
+import { FindPaginatedDataParams } from "../../../shared/types/db-types";
 import { splitIntegerEven } from "../../../utils/utils";
 import OrderRepository from "../repository/order.repository";
 import SubscriptionRepository from "../repository/subscription.repository";
@@ -16,7 +17,6 @@ import {
   computeDeliveryDatesWithKitchen,
   computeEndDateISO,
 } from "../utils/date.orders.utils";
-import { FindPaginatedDataParams } from "../../../shared/types/db-types";
 
 export default class OrderService {
   private readonly orderBaseService = new BaseService<IOrderDocument>(
@@ -100,11 +100,11 @@ export default class OrderService {
         },
       };
 
-      const order = await this.orderRepository.updateOrCreateOrders(
+      const order = await this.orderRepository.updateOrCreateOrders({
         filter,
         update,
-        session
-      );
+        session,
+      });
 
       orders.push(order);
     }
@@ -173,11 +173,11 @@ export default class OrderService {
     };
 
     const subscription =
-      await this.subscriptionRepository.updateOrCreateSubscription(
+      await this.subscriptionRepository.updateOrCreateSubscription({
         filter,
         update,
-        session
-      );
+        session,
+      });
 
     return subscription;
   };

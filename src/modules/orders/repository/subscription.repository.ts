@@ -1,4 +1,5 @@
-import { ClientSession, FilterQuery, Model, UpdateQuery } from "mongoose";
+import { FindOneAndUpdateParams } from "@/shared/types/db-types";
+import { Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import Subscription from "../models/subscription.model";
 import { ISubscriptionDocument } from "../types/orders.types";
@@ -8,11 +9,11 @@ export default class SubscriptionRepository extends BaseRepository<ISubscription
     super(model);
   }
 
-  updateOrCreateSubscription = async (
-    filter: FilterQuery<ISubscriptionDocument>,
-    update: UpdateQuery<ISubscriptionDocument>,
-    session: ClientSession
-  ) => {
-    return await this.findOrCreate(filter, update, session);
+  updateOrCreateSubscription = async ({
+    filter,
+    update,
+    session,
+  }: FindOneAndUpdateParams<ISubscriptionDocument>) => {
+    return await this.findOrCreate({ filter, update, session });
   };
 }

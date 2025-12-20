@@ -6,8 +6,9 @@ import mongoose, {
   UpdateQuery,
 } from "mongoose";
 import {
-  FindByIdAndUpdateParams,
   FindAllDataInCollectionParams,
+  FindByIdAndUpdateParams,
+  FindOneAndUpdateParams,
   FindPaginatedDataParams,
 } from "./types/db-types";
 
@@ -52,11 +53,11 @@ class BaseRepository<T extends Document> {
       : this.model.countDocuments(filter);
   };
 
-  findOrCreate = async (
-    filter: FilterQuery<T>,
-    update: UpdateQuery<T>,
-    session?: ClientSession
-  ) => {
+  findOrCreate = async ({
+    filter,
+    update,
+    session,
+  }: FindOneAndUpdateParams<T>) => {
     return this.model
       .findOneAndUpdate(filter, update, {
         upsert: true,

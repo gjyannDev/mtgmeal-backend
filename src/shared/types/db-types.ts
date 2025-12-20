@@ -38,3 +38,9 @@ export type FindAllDataInCollectionParams<T extends Document> = {
     select?: string | string[] | Record<string, 0 | 1>;
   };
 };
+
+export type FindOneAndUpdateParams<T extends Document> = {
+  filter: FilterQuery<T>;
+  update: UpdateQuery<T>;
+  session?: ClientSession;
+};

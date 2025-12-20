@@ -9,6 +9,7 @@ import BaseRepository from "./BaseRepository";
 import {
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
+  FindOneAndUpdateParams,
   FindPaginatedDataParams,
 } from "./types/db-types";
 
@@ -41,12 +42,12 @@ class BaseService<T extends Document> {
     return this.repository.countDoc(filter as any, session);
   };
 
-  findOrCreate = async (
-    filter: FilterQuery<T>,
-    doc: Partial<T>,
-    session?: ClientSession
-  ) => {
-    return this.repository.findOrCreate(filter as any, doc as any, session);
+  findOrCreate = async ({
+    filter,
+    update,
+    session,
+  }: FindOneAndUpdateParams<T>) => {
+    return this.repository.findOrCreate({ filter, update, session });
   };
 
   findByIdAndUpdate = async ({
