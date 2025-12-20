@@ -281,4 +281,30 @@ export default class InventoryController {
 
     return response.ok(res, getAllCategory);
   });
+
+  assignMacrosMealPlanMeal = catchErrors(async (req, res) => {
+    const data = req.body;
+
+    const filter = {
+      mealPlanId: data.mealPlanId,
+      mealId: data.mealId,
+    };
+
+    const update = {
+      $set: data,
+    };
+
+    const { assigned_macros, created } =
+      await this.inventoryService.assignMacrosMealPlanMeal({
+        filter,
+        update,
+      });
+    logger.info(
+      "Assigned macros on meal per plan macros=%s created=%d",
+      assigned_macros?.id,
+      created
+    );
+
+    return response.ok(res, assigned_macros);
+  });
 }

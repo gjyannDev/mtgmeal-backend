@@ -14,7 +14,7 @@ const mealPlanController = new MealPlanController(mealPlanService);
 
 //Post
 mealPlanRouter.post(
-  "/meal-plan-categories",
+  "/meal-plan-categories/create",
   validateRequest({
     body: CreateMealPlanCategorySchema,
   }),
@@ -23,7 +23,7 @@ mealPlanRouter.post(
 
 //Get
 mealPlanRouter.get(
-  "/meal-plan-categories",
+  "/meal-plan-categories/get-all",
   mealPlanController.getMealPlanCategoryController
 );
 mealPlanRouter.get(

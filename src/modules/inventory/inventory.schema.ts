@@ -207,3 +207,12 @@ export const UpdateMealCategorySchema =
     { message: "At least one field must be provided for update" }
   );
 export type MealCategoryValueType = z.infer<typeof MealCategorySchema>;
+
+// Meal Plan Meal Zod Schema
+export const CreateMealPlanMealSchema = z.object({
+  mealPlanId: ObjectIdSchema,
+  mealId: ObjectIdSchema,
+  nutritional: NutritionalSchema,
+});
+
+export type MealPlanMealValueType = z.infer<typeof CreateMealPlanMealSchema>;

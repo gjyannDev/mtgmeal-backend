@@ -20,10 +20,7 @@ export default class MealPlanController {
       created
     );
 
-    return res.status(CREATED).json({
-      success: true,
-      data: mealPlan,
-    });
+    return response.ok(res, mealPlan);
   });
 
   getMealPlanCategoryController = catchErrors(async (req, res) => {
@@ -55,7 +52,7 @@ export default class MealPlanController {
       AppErrorCode.MealPlanDoesNotExist
     );
 
-    return res.status(OK).json(meal_plan);
+    return response.ok(res, meal_plan);
   });
 
   getAllMealPlanCategoryOptionsController = catchErrors(async (req, res) => {

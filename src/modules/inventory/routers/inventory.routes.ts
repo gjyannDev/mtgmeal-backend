@@ -1,10 +1,12 @@
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
+import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 import { Router } from "express";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
 import InventoryController from "../controllers/inventory.controller";
 import {
   CreateItemSchema,
   CreateMealCategorySchema,
+  CreateMealPlanMealSchema,
   CreateMealSchema,
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
@@ -17,14 +19,13 @@ import {
 import ItemRepository from "../repository/item.repository";
 import MealRepository from "../repository/meal.repository";
 import InventoryService from "../services/inventory.services";
-import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 
 const inventoryRouter = Router();
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
 const mealCategoryRepository = new MealCategoryRepository();
-const mealPlanMealRepository = new MealPlanMealRespository()
+const mealPlanMealRepository = new MealPlanMealRespository();
 
 const inventoryService = new InventoryService(
   itemRepository,
@@ -83,6 +84,13 @@ inventoryRouter.post(
     body: CreateMealCategorySchema,
   }),
   inventoryController.createMealCategoryController
+);
+inventoryRouter.post(
+  "/inventory-meal-plan-meals/assign-macros",
+  validateRequest({
+    body: CreateMealPlanMealSchema,
+  }),
+  inventoryController.assignMacrosMealPlanMeal
 );
 
 //Update

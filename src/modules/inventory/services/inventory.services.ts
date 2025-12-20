@@ -8,6 +8,7 @@ import BaseService from "../../../shared/BaseService";
 import {
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
+  FindOneAndUpdateParams,
   FindPaginatedDataParams,
 } from "../../../shared/types/db-types";
 import appAssert from "../../../utils/appAssert.utils";
@@ -334,5 +335,26 @@ export default class InventoryService {
     options,
   }: FindAllDataInCollectionParams<IMealCategoryDocument>) => {
     return this.mealCategoryCrud.findAllDataInCollection({ filter, options });
+  };
+
+  assignMacrosMealPlanMeal = async ({
+    filter,
+    update,
+    session,
+  }: FindOneAndUpdateParams<IMealPlanMealDocument>) => {
+    const assigned_macros = await this.mealPlanMealRepository.upsertByPlanAndMeal({
+      filter,
+      update,
+      session,
+    });
+
+    const created = assigned_macros
+      ? assigned_macros.createdAt.getTime() === assigned_macros.updatedAt.getTime()
+      : false;
+
+    return {
+      assigned_macros,
+      created
+    }
   };
 }
