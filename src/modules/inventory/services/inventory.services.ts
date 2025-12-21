@@ -342,19 +342,28 @@ export default class InventoryService {
     update,
     session,
   }: FindOneAndUpdateParams<IMealPlanMealDocument>) => {
-    const assigned_macros = await this.mealPlanMealRepository.upsertByPlanAndMeal({
-      filter,
-      update,
-      session,
-    });
+    const assigned_macros =
+      await this.mealPlanMealRepository.upsertByPlanAndMeal({
+        filter,
+        update,
+        session,
+      });
 
     const created = assigned_macros
-      ? assigned_macros.createdAt.getTime() === assigned_macros.updatedAt.getTime()
+      ? assigned_macros.createdAt.getTime() ===
+        assigned_macros.updatedAt.getTime()
       : false;
 
     return {
       assigned_macros,
-      created
-    }
+      created,
+    };
+  };
+
+  getItemOptions = async ({
+    filter,
+    options,
+  }: FindAllDataInCollectionParams<IItemsDocument>) => {
+    return this.itemCrud.findAllDataInCollection({ filter, options });
   };
 }

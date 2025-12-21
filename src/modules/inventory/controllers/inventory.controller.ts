@@ -273,11 +273,7 @@ export default class InventoryController {
         filter: {},
         options,
       });
-    appAssert(
-      getAllCategory,
-      NOT_FOUND,
-      "Failed to get all of the delivery area."
-    );
+    appAssert(getAllCategory, NOT_FOUND, "Failed to get all of meals.");
 
     return response.ok(res, getAllCategory);
   });
@@ -306,5 +302,23 @@ export default class InventoryController {
     );
 
     return response.ok(res, assigned_macros);
+  });
+
+  getItemOptionsController = catchErrors(async (req, res) => {
+    const options = {
+      select: "_id itemName createdAt",
+    };
+
+    const getItemOptions = await this.inventoryService.getItemOptions({
+      filter: {},
+      options,
+    });
+    appAssert(
+      getItemOptions,
+      NOT_FOUND,
+      "Failed to get all of item for options."
+    );
+
+    return response.ok(res, getItemOptions);
   });
 }

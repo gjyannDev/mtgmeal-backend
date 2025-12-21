@@ -121,7 +121,6 @@ export const NutritionalSchema = z.object({
 export const MealSchema = z.object({
   mealCategoryId: ObjectIdSchema,
   mealName: z.string().min(1, "Meal name is required."),
-  nutritional: NutritionalSchema,
   ingredientEntry: z.array(IngredientEntrySchema),
 });
 

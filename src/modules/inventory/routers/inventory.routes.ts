@@ -62,6 +62,10 @@ inventoryRouter.get(
   "/inventory-meal-category/get-all",
   inventoryController.getAllMealCategoryOptionsController
 );
+inventoryRouter.get(
+  "/inventory-items/get-options",
+  inventoryController.getItemOptionsController
+)
 
 //Post
 inventoryRouter.post(
