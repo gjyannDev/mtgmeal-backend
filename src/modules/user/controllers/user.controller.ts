@@ -38,13 +38,16 @@ export default class UserController {
   getDefaultAddressByIdController = catchErrors(async (req, res) => {
     appAssert(req.userId, NOT_FOUND, "User ID is required.");
 
-    const default_address = await this.userService.getDefaultAddress(
-      {
-        userId: req.userId,
+    const filter = {
+      userId: req.userId,
         isDefault: true,
-      },
-      { lean: true }
-    );
+    }
+
+    const options = {
+      lean: true
+    }
+
+    const default_address = await this.userService.getDefaultAddress({ filter, options });
     appAssert(default_address, BAD_REQUEST, "Default address not found.");
 
     return res.status(OK).json(default_address);

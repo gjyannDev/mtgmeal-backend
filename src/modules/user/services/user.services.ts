@@ -1,4 +1,7 @@
-import { FindAllDataInCollectionParams } from "@/shared/types/db-types";
+import {
+  FindAllDataInCollectionParams,
+  FindOneParams,
+} from "@/shared/types/db-types";
 import mongoose from "mongoose";
 import { BAD_REQUEST } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -25,7 +28,7 @@ export default class UserService {
   ) {}
 
   findUserBydId = async (id: string | mongoose.Types.ObjectId) => {
-    return this.userRepository.findById(id);
+    return this.userRepository.findById({ id });
   };
 
   getAllAddress = async (
@@ -38,14 +41,11 @@ export default class UserService {
     return this.addressRepository.getAllAddress(userId, sort);
   };
 
-  getDefaultAddress = async (
-    filter: {
-      userId: string | mongoose.Types.ObjectId;
-      isDefault: boolean;
-    },
-    options?: { lean?: boolean }
-  ) => {
-    return this.addressRepository.findOne(filter, options);
+  getDefaultAddress = async ({
+    filter,
+    options,
+  }: FindOneParams<IAddressDocument>) => {
+    return this.addressRepository.findOne({ filter, options });
   };
 
   createAddress = async (

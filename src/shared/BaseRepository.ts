@@ -8,7 +8,9 @@ import mongoose, {
 import {
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
+  FindByIdParams,
   FindOneAndUpdateParams,
+  FindOneParams,
   FindPaginatedDataParams,
 } from "./types/db-types";
 
@@ -25,19 +27,20 @@ class BaseRepository<T extends Document> {
     return doc;
   };
 
-  findById = async (
-    id: string | mongoose.Types.ObjectId,
-    options?: { lean?: boolean }
-  ) => {
-    return options?.lean
-      ? this.model.findById(id).lean()
-      : this.model.findById(id);
+  findById = async ({ id, options }: FindByIdParams<T>) => {
+    const { lean } = options ?? {};
+
+    let query = this.model.findById(id);
+
+    return lean ? query.lean() : query;
   };
 
-  findOne = async (filter: FilterQuery<T>, options?: { lean?: boolean }) => {
-    return options?.lean
-      ? this.model.findOne(filter).lean()
-      : this.model.findOne(filter);
+  findOne = async ({ filter, options }: FindOneParams<T>) => {
+    const { lean } = options ?? {};
+
+    let query = this.model.findOne(filter);
+
+    return lean ? query.lean() : query;
   };
 
   deleteById = async (

@@ -131,7 +131,11 @@ export default class AuthService {
     userData: SignInAccountParams,
     options: SignInAccountOpts = {}
   ) => {
-    const user = await this.userRepository.findOne({ email: userData.email });
+    const filter = {
+      email: userData.email,
+    };
+
+    const user = await this.userRepository.findOne({ filter });
     appAssert(
       user,
       UNAUTHORIZED,
@@ -207,7 +211,7 @@ export default class AuthService {
     );
 
     const user_id = session.userId;
-    const user = await this.userRepository.findById(user_id);
+    const user = await this.userRepository.findById({ id: user_id });
     appAssert(
       user,
       UNAUTHORIZED,
@@ -241,10 +245,14 @@ export default class AuthService {
   };
 
   verifyEmail = async (code: string) => {
-    const valid_code = await this.verificationCodeRepository.findOne({
+    const filter = {
       _id: code,
       type: VerificationCodeType.EmailVerification,
       expiresAt: { $gt: new Date() },
+    };
+
+    const valid_code = await this.verificationCodeRepository.findOne({
+      filter,
     });
     appAssert(
       valid_code,
@@ -276,7 +284,7 @@ export default class AuthService {
 
   sendEmailPasswordReset = async (email: String) => {
     try {
-      const user = await this.userRepository.findOne({ email });
+      const user = await this.userRepository.findOne({ filter: email });
       appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
 
       const count = await this.verificationCodeRepository.countDoc({
@@ -323,10 +331,14 @@ export default class AuthService {
   };
 
   resetPassword = async (params: ResetPasswordParams) => {
-    const valid_code = await this.verificationCodeRepository.findOne({
+    const filter = {
       _id: params.verificationCode,
       type: VerificationCodeType.PasswordReset,
       expiresAt: { $gt: new Date() },
+    };
+
+    const valid_code = await this.verificationCodeRepository.findOne({
+      filter,
     });
     appAssert(valid_code, NOT_FOUND, "Invalid or Expired Token");
 

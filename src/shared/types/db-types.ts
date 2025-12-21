@@ -44,3 +44,13 @@ export type FindOneAndUpdateParams<T extends Document> = {
   update: UpdateQuery<T>;
   session?: ClientSession;
 };
+
+export type FindByIdParams<T extends Document> = {
+  id: string | T["_id"];
+  options?: { lean?: boolean };
+};
+
+export type FindOneParams<T extends Document> = {
+  filter: FilterQuery<T>;
+  options?: { lean?: boolean };
+};

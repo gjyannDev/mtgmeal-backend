@@ -11,6 +11,8 @@ import {
   FindByIdAndUpdateParams,
   FindOneAndUpdateParams,
   FindPaginatedDataParams,
+  FindByIdParams,
+  FindOneParams
 } from "./types/db-types";
 
 export type PostCommitTask = () => Promise<void>;
@@ -26,15 +28,12 @@ class BaseService<T extends Document> {
     return this.repository.create(data as any, session);
   };
 
-  findById = async (
-    id: string | mongoose.Types.ObjectId,
-    options?: { lean?: boolean }
-  ) => {
-    return this.repository.findById(id, options);
+  findById = async ({ id, options }: FindByIdParams<T>) => {
+    return this.repository.findById({ id, options });
   };
 
-  findOne = async (filter: FilterQuery<Document>) => {
-    return this.repository.findOne(filter);
+  findOne = async ({ filter, options }: FindOneParams<T>) => {
+    return this.repository.findOne({ filter, options });
   };
 
   deleteById = async (id: string, session?: ClientSession) => {

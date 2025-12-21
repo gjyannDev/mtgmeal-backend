@@ -1,4 +1,7 @@
-import { FindAllDataInCollectionParams } from "@/shared/types/db-types";
+import {
+  FindAllDataInCollectionParams,
+  FindByIdParams,
+} from "@/shared/types/db-types";
 import mongoose, { SortOrder } from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT } from "../../../constants/httpStatusCode";
@@ -50,11 +53,14 @@ export default class MealPlanService {
     });
   };
 
-  getMealPlanCategoryById = async (
-    id: string | mongoose.Types.ObjectId,
-    options?: { lean?: boolean }
-  ) => {
-    return await this.mealPlanRepository.getMealPlanCategoryById(id, options);
+  getMealPlanCategoryById = async ({
+    id,
+    options,
+  }: FindByIdParams<IMealPlanCategoryDocument>) => {
+    return await this.mealPlanRepository.getMealPlanCategoryById({
+      id,
+      options,
+    });
   };
 
   getAllMealPlanOptions = async ({
