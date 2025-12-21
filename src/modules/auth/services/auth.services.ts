@@ -202,7 +202,9 @@ export default class AuthService {
       AppErrorCode.InvalidRefreshToken
     );
 
-    const session = await this.sessionRepository.findById(payload.sessionId);
+    const session = await this.sessionRepository.findById({
+      id: payload.sessionId,
+    });
     appAssert(
       session && session.expiresAt.getTime() > now_date,
       UNAUTHORIZED,

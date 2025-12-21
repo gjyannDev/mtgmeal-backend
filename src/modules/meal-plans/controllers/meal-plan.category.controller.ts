@@ -41,9 +41,14 @@ export default class MealPlanController {
     const { id } = req.params;
     appAssert(id, NOT_FOUND, "Meal Plan ID is Required.");
 
+    const options = {
+      lean: true,
+    };
+
     const meal_plan =
-      await this.mealPlanCategoryService.getMealPlanCategoryById(id, {
-        lean: true,
+      await this.mealPlanCategoryService.getMealPlanCategoryById({
+        id,
+        options,
       });
     appAssert(
       meal_plan,
