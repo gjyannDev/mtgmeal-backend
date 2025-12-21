@@ -73,6 +73,13 @@ inventoryRouter.get(
   }),
   inventoryController.getItemByIdController
 );
+inventoryRouter.get(
+  "/inventory-meal-plan-meals/macro/:id",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  inventoryController.getMealPlanMacrosByIdController
+);
 
 //Post
 inventoryRouter.post(

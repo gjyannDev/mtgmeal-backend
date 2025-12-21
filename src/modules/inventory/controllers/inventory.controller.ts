@@ -5,6 +5,7 @@ import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
 import response from "../../../utils/response.utils";
 import InventoryService from "../services/inventory.services";
+import mongoose from "mongoose";
 
 export default class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
@@ -330,9 +331,30 @@ export default class InventoryController {
       lean: true,
     };
 
-    const item = await this.inventoryService.getItemById(id, options);
+    const item = await this.inventoryService.getItemById({ id, options });
     appAssert(item, NOT_FOUND, "Failed to get item by id.");
 
-    return response.ok(res, item)
+    return response.ok(res, item);
+  });
+
+getMealPlanMacrosByIdController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    appAssert(id, NOT_FOUND, "ID is required.");
+
+    const options = {
+      lean: true,
+    };
+
+    const filter = {
+      mealId: id
+    }
+
+    const macros = await this.inventoryService.getMealPlanMacrosById({
+      filter,
+      options,
+    });
+    appAssert(macros, NOT_FOUND, "Failed to get macros by id.");
+
+    return response.ok(res, macros);
   });
 }

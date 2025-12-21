@@ -9,7 +9,9 @@ import BaseService from "../../../shared/BaseService";
 import {
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
+  FindByIdParams,
   FindOneAndUpdateParams,
+  FindOneParams,
   FindPaginatedDataParams,
 } from "../../../shared/types/db-types";
 import appAssert from "../../../utils/appAssert.utils";
@@ -368,10 +370,14 @@ export default class InventoryService {
     return this.itemCrud.findAllDataInCollection({ filter, options });
   };
 
-  getItemById = async (
-    id: string | mongoose.Types.ObjectId,
-    options?: { lean?: boolean }
-  ) => {
-    return this.itemCrud.findById(id, options);
+  getItemById = async ({ id, options }: FindByIdParams<IItemsDocument>) => {
+    return this.itemCrud.findById({ id, options });
+  };
+
+  getMealPlanMacrosById = async ({
+    filter,
+    options,
+  }: FindOneParams<IMealPlanMealDocument>) => {
+    return this.mealPlanMealCrud.findOne({ filter, options });
   };
 }
