@@ -26,8 +26,11 @@ class BaseService<T extends Document> {
     return this.repository.create(data as any, session);
   };
 
-  findById = async (id: string) => {
-    return this.repository.findById(id);
+  findById = async (
+    id: string | mongoose.Types.ObjectId,
+    options?: { lean?: boolean }
+  ) => {
+    return this.repository.findById(id, options);
   };
 
   findOne = async (filter: FilterQuery<Document>) => {

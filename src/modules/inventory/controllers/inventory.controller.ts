@@ -1,6 +1,5 @@
 import { NOT_FOUND } from "@/constants/httpStatusCode";
 import appAssert from "@/utils/appAssert.utils";
-import { populate } from "dotenv";
 import { DateTime } from "luxon";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
@@ -320,5 +319,20 @@ export default class InventoryController {
     );
 
     return response.ok(res, getItemOptions);
+  });
+
+  getItemByIdController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    appAssert(id, NOT_FOUND, "ID is required.");
+
+    //TODO: add select and add db types for it
+    const options = {
+      lean: true,
+    };
+
+    const item = await this.inventoryService.getItemById(id, options);
+    appAssert(item, NOT_FOUND, "Failed to get item by id.");
+
+    return response.ok(res, item)
   });
 }

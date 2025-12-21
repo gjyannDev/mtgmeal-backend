@@ -65,7 +65,14 @@ inventoryRouter.get(
 inventoryRouter.get(
   "/inventory-items/get-options",
   inventoryController.getItemOptionsController
-)
+);
+inventoryRouter.get(
+  "/inventory-items/item/:id",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  inventoryController.getItemByIdController
+);
 
 //Post
 inventoryRouter.post(

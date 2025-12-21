@@ -2,6 +2,7 @@ import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal-plan.category.types";
+import mongoose from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -365,5 +366,12 @@ export default class InventoryService {
     options,
   }: FindAllDataInCollectionParams<IItemsDocument>) => {
     return this.itemCrud.findAllDataInCollection({ filter, options });
+  };
+
+  getItemById = async (
+    id: string | mongoose.Types.ObjectId,
+    options?: { lean?: boolean }
+  ) => {
+    return this.itemCrud.findById(id, options);
   };
 }
