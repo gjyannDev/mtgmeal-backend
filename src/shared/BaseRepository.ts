@@ -55,15 +55,17 @@ class BaseRepository<T extends Document> {
     session,
     includeDeleted = false,
   }: CountDocParams<T>) => {
-    const finalFilter: FilterQuery<T> = includeDeleted
-      ? filter
-      : { ...filter, isDeleted: false };
+    const hasIsDeleted = Boolean(
+      (this.model as any).schema?.path?.("isDeleted")
+    );
+    const finalFilter: FilterQuery<T> =
+      includeDeleted || !hasIsDeleted
+        ? filter
+        : { ...filter, isDeleted: { $ne: true } };
 
-    return session
-      ? this.model.countDocuments(finalFilter).session(session)
-      : this.model.countDocuments(finalFilter);
+    const query = this.model.countDocuments(finalFilter);
+    return session ? query.session(session) : query;
   };
-
   findOrCreate = async ({
     filter,
     update,
