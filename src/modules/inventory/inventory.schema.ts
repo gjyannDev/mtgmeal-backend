@@ -215,3 +215,14 @@ export const CreateMealPlanMealSchema = z.object({
 });
 
 export type MealPlanMealValueType = z.infer<typeof CreateMealPlanMealSchema>;
+
+export const UpdateMealPlanMealSchema = CreateMealPlanMealSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  { message: "At least one field must be provided for update" }
+);
+
+export const MacrosByMealIdQuerySchema = z.object({
+  mealId: ObjectIdSchema,
+});
+
+export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>

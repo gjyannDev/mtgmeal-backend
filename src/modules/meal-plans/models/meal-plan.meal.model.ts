@@ -30,7 +30,7 @@ const MealPlanMealSchema = new mongoose.Schema<
 );
 
 MealPlanMealSchema.index(
-  { mealPlanCategoryId: 1, mealId: 1 },
+  { mealPlanCategoryId: 1 },
   { unique: true }
 );
 

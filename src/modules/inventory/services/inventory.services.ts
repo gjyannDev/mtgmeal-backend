@@ -2,7 +2,6 @@ import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal-plan.category.types";
-import mongoose from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -379,5 +378,36 @@ export default class InventoryService {
     options,
   }: FindOneParams<IMealPlanMealDocument>) => {
     return this.mealPlanMealCrud.findOne({ filter, options });
+  };
+
+  updateMacros = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IMealPlanMealDocument>) => {
+    const updateMacros = await this.mealPlanMealCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+
+    const updated = updateMacros
+      ? updateMacros.createdAt.getTime() === updateMacros.updatedAt.getTime()
+      : false;
+
+    return {
+      updateMacros,
+      updated,
+    };
+  };
+
+  getAllMacrosPerMealId = async ({
+    filter,
+    options,
+  }: FindAllDataInCollectionParams<IMealPlanMealDocument>) => {
+    return await this.mealPlanMealCrud.findAllDataInCollection({
+      filter,
+      options,
+    });
   };
 }

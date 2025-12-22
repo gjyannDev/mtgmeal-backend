@@ -8,12 +8,14 @@ import {
   CreateMealCategorySchema,
   CreateMealPlanMealSchema,
   CreateMealSchema,
+  MacrosByMealIdQuerySchema,
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
   PaginatedMealQuerySchema,
   ParamsIdSchema,
   UpdateItemSchema,
   UpdateMealCategorySchema,
+  UpdateMealPlanMealSchema,
   UpdateMealSchema,
 } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
@@ -80,6 +82,13 @@ inventoryRouter.get(
   }),
   inventoryController.getMealPlanMacrosByIdController
 );
+inventoryRouter.get(
+  "/inventory-meal-plan-meals/macros",
+  validateRequest({
+    query: MacrosByMealIdQuerySchema
+  }),
+  inventoryController.getMacrosPerMealIdController
+);
 
 //Post
 inventoryRouter.post(
@@ -136,6 +145,14 @@ inventoryRouter.patch(
   }),
   inventoryController.updateMealCategoryController
 );
+inventoryRouter.patch(
+  "/inventory-meal-plan-meals/macro/:id",
+  validateRequest({
+    body: UpdateMealPlanMealSchema,
+    params: ParamsIdSchema
+  }),
+  inventoryController.updateMacrosController
+)
 
 //! need to make sure that you cannot delete items that is used by meal library
 //Soft delete

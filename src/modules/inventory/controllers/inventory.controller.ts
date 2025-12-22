@@ -1,11 +1,15 @@
 import { NOT_FOUND } from "@/constants/httpStatusCode";
+import {
+  MacrosByIdMealType,
+  MacrosByMealIdQuerySchema,
+} from "@/modules/inventory/inventory.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { DateTime } from "luxon";
+import mongoose from "mongoose";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
 import response from "../../../utils/response.utils";
 import InventoryService from "../services/inventory.services";
-import mongoose from "mongoose";
 
 export default class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
@@ -337,7 +341,7 @@ export default class InventoryController {
     return response.ok(res, item);
   });
 
-getMealPlanMacrosByIdController = catchErrors(async (req, res) => {
+  getMealPlanMacrosByIdController = catchErrors(async (req, res) => {
     const { id } = req.params;
     appAssert(id, NOT_FOUND, "ID is required.");
 
@@ -346,14 +350,53 @@ getMealPlanMacrosByIdController = catchErrors(async (req, res) => {
     };
 
     const filter = {
-      mealId: id
-    }
+      mealId: id,
+    };
 
     const macros = await this.inventoryService.getMealPlanMacrosById({
       filter,
       options,
     });
     appAssert(macros, NOT_FOUND, "Failed to get macros by id.");
+
+    return response.ok(res, macros);
+  });
+
+  updateMacrosController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    const data = req.body;
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const { updateMacros, updated } = await this.inventoryService.updateMacros({
+      id,
+      update: data,
+      options,
+    });
+    logger.info(
+      "Update Macros successfull macros=%s updated=%d",
+      updateMacros?.id,
+      updated
+    );
+
+    return response.ok(res, updateMacros);
+  });
+
+  getMacrosPerMealIdController = catchErrors(async (req, res) => {
+    const { mealId } = MacrosByMealIdQuerySchema.parse(req.query);
+
+    const options = {
+      select: "_id mealPlanId mealId nutritional createdAt updatedAt",
+      lean: true,
+    };
+
+    const macros = await this.inventoryService.getAllMacrosPerMealId({
+      filter: { mealId },
+      options,
+    });
 
     return response.ok(res, macros);
   });
