@@ -138,7 +138,7 @@ inventoryRouter.patch(
   inventoryController.updateMealController
 );
 inventoryRouter.patch(
-  "/inventory-meal-category/:id/update",
+  "/inventory-meal-category/:id",
   validateRequest({
     body: UpdateMealCategorySchema,
     params: ParamsIdSchema,
