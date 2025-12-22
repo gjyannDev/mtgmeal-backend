@@ -170,7 +170,10 @@ inventoryRouter.patch(
   }),
   inventoryController.deleteMealAndCascadeMacrosController
 );
-inventoryRouter.patch(
+
+
+// Hard Delete
+inventoryRouter.delete(
   "/inventory-meal-category/:id/delete",
   validateRequest({
     params: ParamsIdSchema,

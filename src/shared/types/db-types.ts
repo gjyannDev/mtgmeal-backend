@@ -66,3 +66,8 @@ export type CountDocParams<T extends Document> = {
   session?: ClientSession;
   includeDeleted?: boolean;
 };
+
+export type DeleteByIdParams<T extends Document> = {
+  id: string | T["_id"];
+  session?: ClientSession;
+};

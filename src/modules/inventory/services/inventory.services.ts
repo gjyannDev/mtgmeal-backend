@@ -7,6 +7,7 @@ import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import {
+  DeleteByIdParams,
   DeleteManyParams,
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
@@ -194,7 +195,6 @@ export default class InventoryService {
   }: FindByIdAndUpdateParams<IMealsDocument>) => {
     return this.mealCrud.withTransaction(
       async (session, registerPostCommit) => {
-
         const current = await this.mealCrud.findById({
           id,
           options: { lean: true },
@@ -307,26 +307,17 @@ export default class InventoryService {
 
   deleteMealCategory = async ({
     id,
-    update,
-    options,
-  }: FindByIdAndUpdateParams<IMealCategoryDocument>) => {
-    const deletedMealCategory = await this.mealCategoryCrud.findByIdAndUpdate({
+    session,
+  }: DeleteByIdParams<IMealCategoryDocument>) => {
+    const deletedMealCategory = await this.mealCategoryCrud.deleteById({
       id,
-      update,
-      options,
+      session
     });
     appAssert(
       deletedMealCategory,
       NOT_FOUND,
       "Deleted meal category not found or Already Deleted"
     );
-
-    if (deletedMealCategory.isDeleted) {
-      return {
-        alreadyDeleted: true,
-        deletedMealCategory,
-      };
-    }
 
     const deleted = deletedMealCategory
       ? deletedMealCategory.createdAt.getTime() ===

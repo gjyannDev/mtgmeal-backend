@@ -7,6 +7,7 @@ import mongoose, {
 } from "mongoose";
 import {
   CountDocParams,
+  DeleteByIdParams,
   DeleteManyParams,
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
@@ -45,10 +46,7 @@ class BaseRepository<T extends Document> {
     return lean ? query.lean() : query;
   };
 
-  deleteById = async (
-    id: string | mongoose.Types.ObjectId,
-    session?: ClientSession
-  ) => {
+  deleteById = async ({ id, session }: DeleteByIdParams<T>) => {
     return this.model.findByIdAndDelete(id, { session });
   };
 

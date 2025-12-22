@@ -71,8 +71,6 @@ export interface IMealsModel extends Model<IMealsDocument, {}, IMealsMethods> {}
 export interface IMealCategory {
   name: string;
   description?: string;
-  isDeleted: boolean;
-  deletedAt: Date
 }
 
 export interface IMealCategoryMethods {}

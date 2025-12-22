@@ -277,7 +277,7 @@ export default class AuthService {
       AppErrorCode.FAILEDEMAILVERIFICATION
     );
 
-    await this.verificationCodeRepository.deleteById(valid_code._id);
+    await this.verificationCodeRepository.deleteById({ id: valid_code._id });
 
     return {
       user: update_verified.omitPassword(),
@@ -361,7 +361,7 @@ export default class AuthService {
       AppErrorCode.FAILEDRESETPASSWORD
     );
 
-    await this.verificationCodeRepository.deleteById(valid_code._id);
+    await this.verificationCodeRepository.deleteById({ id: valid_code._id });
 
     const code_filter = {
       userId: valid_code.userId,
@@ -381,7 +381,7 @@ export default class AuthService {
     );
 
     if (payload?.sessionId) {
-      await this.sessionRepository.deleteById(payload?.sessionId);
+      await this.sessionRepository.deleteById({ id: payload?.sessionId });
     }
 
     return true;

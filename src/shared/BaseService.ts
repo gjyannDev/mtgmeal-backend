@@ -8,6 +8,7 @@ import { logger } from "../utils/logs.utils";
 import BaseRepository from "./BaseRepository";
 import {
   CountDocParams,
+  DeleteByIdParams,
   DeleteManyParams,
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
@@ -38,11 +39,8 @@ class BaseService<T extends Document> {
     return this.repository.findOne({ filter, options });
   };
 
-  deleteById = async (
-    id: string | mongoose.Types.ObjectId,
-    session?: ClientSession
-  ) => {
-    return this.repository.deleteById(id, session);
+  deleteById = async ({ id, session }: DeleteByIdParams<T>) => {
+    return this.repository.deleteById({ id, session });
   };
 
   deleteMany = async ({ filter, session }: DeleteManyParams<T>) => {
