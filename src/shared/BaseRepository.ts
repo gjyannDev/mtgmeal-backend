@@ -6,6 +6,7 @@ import mongoose, {
   UpdateQuery,
 } from "mongoose";
 import {
+  CountDocParams,
   DeleteManyParams,
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
@@ -51,10 +52,18 @@ class BaseRepository<T extends Document> {
     return this.model.findByIdAndDelete(id, { session });
   };
 
-  countDoc = async (filter: FilterQuery<T>, session?: ClientSession) => {
+  countDoc = async ({
+    filter = {},
+    session,
+    includeDeleted = false,
+  }: CountDocParams<T>) => {
+    const finalFilter: FilterQuery<T> = includeDeleted
+      ? filter
+      : { ...filter, isDeleted: false };
+
     return session
-      ? this.model.countDocuments(filter).session(session)
-      : this.model.countDocuments(filter);
+      ? this.model.countDocuments(finalFilter).session(session)
+      : this.model.countDocuments(finalFilter);
   };
 
   findOrCreate = async ({
@@ -162,7 +171,7 @@ class BaseRepository<T extends Document> {
 
     const [rows, totalCount] = await Promise.all([
       rowsQuery.exec(),
-      this.countDoc(filter),
+      this.countDoc({ filter, session: undefined, includeDeleted: false }),
     ]);
 
     return { rows: rows as Document<T>[], totalCount };

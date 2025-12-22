@@ -289,11 +289,13 @@ export default class AuthService {
       const user = await this.userRepository.findOne({ filter: email });
       appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
 
-      const count = await this.verificationCodeRepository.countDoc({
+      const filter = {
         userId: user._id,
         type: VerificationCodeType.PasswordReset,
         createdAt: { $gt: fiveMinutesAgo() },
-      });
+      };
+
+      const count = await this.verificationCodeRepository.countDoc({ filter });
       appAssert(
         count <= 1,
         TOO_MANY_REQUESTS,
@@ -362,8 +364,8 @@ export default class AuthService {
     await this.verificationCodeRepository.deleteById(valid_code._id);
 
     const code_filter = {
-      userId: valid_code.userId
-    }
+      userId: valid_code.userId,
+    };
 
     await this.sessionRepository.deleteMany({ filter: code_filter });
 

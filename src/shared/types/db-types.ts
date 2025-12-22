@@ -58,5 +58,11 @@ export type FindOneParams<T extends Document> = {
 
 export type DeleteManyParams<T extends Document> = {
   filter: FilterQuery<T>;
-  session?: ClientSession
-}
+  session?: ClientSession;
+};
+
+export type CountDocParams<T extends Document> = {
+  filter: FilterQuery<T>;
+  session?: ClientSession;
+  includeDeleted?: boolean;
+};
