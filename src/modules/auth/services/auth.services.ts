@@ -361,7 +361,11 @@ export default class AuthService {
 
     await this.verificationCodeRepository.deleteById(valid_code._id);
 
-    await this.sessionRepository.deleteMany({ userId: valid_code.userId });
+    const code_filter = {
+      userId: valid_code.userId
+    }
+
+    await this.sessionRepository.deleteMany({ filter: code_filter });
 
     return {
       user: update_password.omitPassword(),

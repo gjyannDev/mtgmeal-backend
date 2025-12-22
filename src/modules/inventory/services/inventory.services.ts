@@ -2,10 +2,12 @@ import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal-plan.category.types";
+import mongoose, { ClientSession } from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import {
+  DeleteManyParams,
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
   FindByIdParams,
@@ -185,37 +187,58 @@ export default class InventoryService {
     };
   };
 
-  deleteMeal = async ({
+  deleteMealAndCascadeMacros = async ({
     id,
     update,
     options,
   }: FindByIdAndUpdateParams<IMealsDocument>) => {
-    const deletedMeal = await this.mealCrud.findByIdAndUpdate({
-      id,
-      update,
-      options,
-    });
-    appAssert(
-      deletedMeal,
-      NOT_FOUND,
-      "Deleted meal not found or Already Deleted"
+    return this.mealCrud.withTransaction(
+      async (session, registerPostCommit) => {
+
+        const current = await this.mealCrud.findById({
+          id,
+          options: { lean: true },
+        });
+        appAssert(current, NOT_FOUND, "Meal not found.");
+
+        if ((current as any).isDeleted) {
+          return {
+            alreadyDeleted: true,
+            deletedMeal: current,
+            deleted: false,
+          };
+        }
+
+        const filter = {
+          mealId: new mongoose.Types.ObjectId(id),
+        };
+
+        await this.deleteMacros({ filter, session });
+
+        const deletedMeal = await this.mealCrud.findByIdAndUpdate({
+          id,
+          update,
+          options: {
+            ...options,
+            session,
+          },
+        });
+        appAssert(
+          deletedMeal,
+          NOT_FOUND,
+          "Deleted meal not found or Already Deleted"
+        );
+
+        const deleted = deletedMeal
+          ? deletedMeal.createdAt.getTime() === deletedMeal.updatedAt.getTime()
+          : false;
+
+        return {
+          deletedMeal,
+          deleted,
+        };
+      }
     );
-
-    if (deletedMeal.isDeleted) {
-      return {
-        alreadyDeleted: true,
-        deletedMeal,
-      };
-    }
-
-    const deleted = deletedMeal
-      ? deletedMeal.createdAt.getTime() === deletedMeal.updatedAt.getTime()
-      : false;
-
-    return {
-      deletedMeal,
-      deleted,
-    };
   };
 
   getTableMealData = async ({
@@ -409,5 +432,22 @@ export default class InventoryService {
       filter,
       options,
     });
+  };
+
+  deleteMacros = async ({
+    filter,
+    session,
+  }: DeleteManyParams<IMealPlanMealDocument>) => {
+    const deletedMacros = await this.mealPlanMealCrud.deleteMany({
+      filter,
+      session,
+    });
+    appAssert(
+      deletedMacros,
+      NOT_FOUND,
+      "Deleted macros not found or Already Deleted"
+    );
+
+    return deletedMacros;
   };
 }

@@ -168,7 +168,7 @@ inventoryRouter.patch(
   validateRequest({
     params: ParamsIdSchema,
   }),
-  inventoryController.deleteMealController
+  inventoryController.deleteMealAndCascadeMacrosController
 );
 inventoryRouter.patch(
   "/inventory-meal-category/:id/delete",
@@ -177,5 +177,6 @@ inventoryRouter.patch(
   }),
   inventoryController.deleteMealCategoryController
 );
+
 
 export default inventoryRouter;

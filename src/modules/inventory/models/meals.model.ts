@@ -27,7 +27,7 @@ const MealSchema = new mongoose.Schema<IMealsDocument, IMealsModel>(
   { timestamps: true }
 );
 
-IngredientEntrySchema.pre<Query<any, any>>(/^find/, function (next) {
+MealSchema.pre<Query<any, any>>(/^find/, function (next) {
   this.where({ isDeleted: false });
   next();
 });

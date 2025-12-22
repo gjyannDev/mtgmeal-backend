@@ -7,12 +7,13 @@ import mongoose, {
 import { logger } from "../utils/logs.utils";
 import BaseRepository from "./BaseRepository";
 import {
+  DeleteManyParams,
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
-  FindOneAndUpdateParams,
-  FindPaginatedDataParams,
   FindByIdParams,
-  FindOneParams
+  FindOneAndUpdateParams,
+  FindOneParams,
+  FindPaginatedDataParams,
 } from "./types/db-types";
 
 export type PostCommitTask = () => Promise<void>;
@@ -36,8 +37,15 @@ class BaseService<T extends Document> {
     return this.repository.findOne({ filter, options });
   };
 
-  deleteById = async (id: string, session?: ClientSession) => {
+  deleteById = async (
+    id: string | mongoose.Types.ObjectId,
+    session?: ClientSession
+  ) => {
     return this.repository.deleteById(id, session);
+  };
+
+  deleteMany = async ({ filter, session }: DeleteManyParams<T>) => {
+    return this.repository.deleteMany({ filter, session })
   };
 
   countDoc = async (filter: FilterQuery<T>, session?: ClientSession) => {

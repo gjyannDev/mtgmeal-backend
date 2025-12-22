@@ -133,7 +133,7 @@ export default class InventoryController {
     return response.ok(res, updatedMeal);
   });
 
-  deleteMealController = catchErrors(async (req, res) => {
+  deleteMealAndCascadeMacrosController = catchErrors(async (req, res) => {
     const { id } = req.params;
 
     const options = {
@@ -141,14 +141,15 @@ export default class InventoryController {
       runValidators: true,
     };
 
-    const { deletedMeal, deleted } = await this.inventoryService.deleteMeal({
-      id,
-      update: {
-        isDeleted: true,
-        deletedAt: DateTime.now().setZone("Asia/Manila"),
-      },
-      options,
-    });
+    const { deletedMeal, deleted } =
+      await this.inventoryService.deleteMealAndCascadeMacros({
+        id,
+        update: {
+          isDeleted: true,
+          deletedAt: DateTime.now().setZone("Asia/Manila"),
+        },
+        options,
+      });
     logger.info(
       "Delete item successfull meal=%s deleted=%d",
       deletedMeal?.id,

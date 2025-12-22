@@ -6,6 +6,7 @@ import mongoose, {
   UpdateQuery,
 } from "mongoose";
 import {
+  DeleteManyParams,
   FindAllDataInCollectionParams,
   FindByIdAndUpdateParams,
   FindByIdParams,
@@ -80,31 +81,31 @@ class BaseRepository<T extends Document> {
 
     for (const key in update) {
       const value = (update as any)[key];
-
       if (value !== undefined) {
         setUpdate[key] = value;
       }
     }
 
+    const session = options?.session;
+
     if (Object.keys(setUpdate).length === 0) {
-      return options?.lean
-        ? await this.model.findById(id).lean()
-        : await this.model.findById(id);
+      const query = this.model.findById(id).session(session ?? null);
+
+      return options?.lean ? query.lean() : query;
     }
 
     const mongoUpdate = { $set: setUpdate };
 
-    return options?.lean
-      ? await this.model
-          .findByIdAndUpdate(id, mongoUpdate, { ...options, new: true })
-          .lean()
-      : await this.model.findByIdAndUpdate(id, mongoUpdate, {
-          ...options,
-          new: true,
-        });
+    const query = this.model.findByIdAndUpdate(id, mongoUpdate, {
+      ...options,
+      new: true,
+      session,
+    });
+
+    return options?.lean ? query.lean() : query;
   };
 
-  deleteMany = async (filter: FilterQuery<T>, session?: ClientSession) => {
+  deleteMany = async ({ filter, session }: DeleteManyParams<T>) => {
     return this.model.deleteMany(filter, { session });
   };
 
