@@ -248,7 +248,7 @@ export default class InventoryController {
     return response.ok(res, deletedMealCategory);
   });
 
-  getAllMealCategoryController = catchErrors(async (req, res) => {
+  getTabeDataMealCategoryController = catchErrors(async (req, res) => {
     const pageIndex = Number(req.query.pageIndex ?? 0);
     const pageSize = Number(req.query.pageSize ?? 10);
 

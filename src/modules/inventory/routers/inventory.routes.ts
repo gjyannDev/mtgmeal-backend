@@ -54,11 +54,11 @@ inventoryRouter.get(
   inventoryController.getAllMealController
 );
 inventoryRouter.get(
-  "/inventory-meal-category/get",
+  "/inventory-meal-category/table",
   validateRequest({
     query: PaginatedMealCategoryQuerySchema,
   }),
-  inventoryController.getAllMealCategoryController
+  inventoryController.getTabeDataMealCategoryController
 );
 inventoryRouter.get(
   "/inventory-meal-category/get-all",
@@ -106,7 +106,7 @@ inventoryRouter.post(
   inventoryController.createMealController
 );
 inventoryRouter.post(
-  "/inventory-meal-category/create",
+  "/inventory-meal-category",
   validateRequest({
     body: CreateMealCategorySchema,
   }),
