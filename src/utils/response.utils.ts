@@ -1,13 +1,43 @@
 import { Response } from "express";
-import { CREATED, NO_CONTENT, OK } from "../constants/httpStatusCode";
+import {
+  OK,
+  CREATED,
+  NO_CONTENT,
+} from "../constants/httpStatusCode";
+
+export type ApiResponse<T = undefined> = {
+  success: boolean;
+  message: string;
+  data?: T;
+};
 
 export const responseFactory = () => ({
-  ok<T>(res: Response, data: T, message = "Success") {
-    return res.status(OK).json({ data, message });
+  ok<T>(
+    res: Response,
+    data?: T,
+    message = "Success"
+  ) {
+    const body: ApiResponse<T> = {
+      success: true,
+      message,
+      ...(data !== undefined ? { data } : {}),
+    };
+
+    return res.status(OK).json(body);
   },
 
-  created<T>(res: Response, data: T, message = "Created") {
-    return res.status(CREATED).json({ data, message });
+  created<T>(
+    res: Response,
+    data: T,
+    message = "Created"
+  ) {
+    const body: ApiResponse<T> = {
+      success: true,
+      message,
+      data,
+    };
+
+    return res.status(CREATED).json(body);
   },
 
   noContent(res: Response) {
@@ -16,5 +46,4 @@ export const responseFactory = () => ({
 });
 
 const response = responseFactory();
-
 export default response;

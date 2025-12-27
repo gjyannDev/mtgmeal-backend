@@ -286,7 +286,7 @@ export default class AuthService {
 
   sendEmailPasswordReset = async (email: String) => {
     try {
-      const user = await this.userRepository.findOne({ filter: email });
+      const user = await this.userRepository.findOne({ filter: { email } });
       appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
 
       const filter = {
@@ -375,7 +375,7 @@ export default class AuthService {
   };
 
   async logOut(accessToken: string | undefined) {
-    const payload = verifyToken(
+    const { payload } = verifyToken(
       accessToken as string,
       accessTokenSignOptions.secret
     );
