@@ -7,8 +7,14 @@ import {
 } from "../modules/auth/utils/jwt.utils";
 import appAssert from "../utils/appAssert.utils";
 
+function getBearerToken(req: any) {
+  const h = req.headers?.authorization;
+  return h && h.startsWith("Bearer ") ? h.slice(7) : undefined;
+}
+
 const authenticate: RequestHandler = (req, res, next) => {
-  const access_token = req.cookies.accessToken as string | undefined;
+  const access_token =
+    (req.cookies?.accessToken as string | undefined) || getBearerToken(req);
   appAssert(
     access_token,
     UNAUTHORIZED,

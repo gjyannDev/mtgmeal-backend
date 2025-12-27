@@ -59,7 +59,12 @@ export default class AuthController {
   });
 
   refreshController = catchErrors(async (req, res) => {
-    const refresh_token = (req.cookies?.refreshToken as string) || undefined;
+    const authHeader = req.headers?.authorization;
+    const bearer = authHeader?.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : undefined;
+
+    const refresh_token = (req.cookies?.refreshToken as string | undefined) || bearer;
     appAssert(
       refresh_token,
       UNAUTHORIZED,
@@ -85,7 +90,11 @@ export default class AuthController {
     return res
       .status(OK)
       .cookie("accessToken", access_token, getAccessTokenCookieOptions())
-      .json({ message: "Access Token Refreshed" });
+      .json({
+        message: "Access Token Refreshed",
+        accessToken: access_token,
+        refreshToken: new_refresh_token || undefined,
+      });
   });
 
   verifyEmailController = catchErrors(async (req, res) => {
