@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { ClientSession } from "mongoose";
 import BaseService from "../../../shared/BaseService";
+import { FindPaginatedDataParams } from "../../../shared/types/db-types";
 import { splitIntegerEven } from "../../../utils/utils";
 import OrderRepository from "../repository/order.repository";
 import SubscriptionRepository from "../repository/subscription.repository";
@@ -99,11 +100,11 @@ export default class OrderService {
         },
       };
 
-      const order = await this.orderRepository.updateOrCreateOrders(
+      const order = await this.orderRepository.updateOrCreateOrders({
         filter,
         update,
-        session
-      );
+        session,
+      });
 
       orders.push(order);
     }
@@ -111,25 +112,20 @@ export default class OrderService {
     return orders;
   };
 
-  getTableOrdersData = async (
-    filter: Record<string, any>,
+  getTableOrdersData = async ({
+    filter = {},
     pageIndex = 0,
     pageSize = 10,
-    sort: Record<string, 1 | -1> = { createdAt: -1 },
-    options?: {
-      select?: string | string[] | Record<string, 0 | 1>;
-      populate?: any;
-      session?: ClientSession;
-      lean?: boolean;
-    }
-  ) => {
-    return this.orderBaseService.findPaginatedData(
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<IOrderDocument>) => {
+    return this.orderBaseService.findPaginatedData({
       filter,
       pageIndex,
       pageSize,
       sort,
-      options
-    );
+      options,
+    });
   };
 
   CreateSubscriptionService = async ({
@@ -177,11 +173,11 @@ export default class OrderService {
     };
 
     const subscription =
-      await this.subscriptionRepository.updateOrCreateSubscription(
+      await this.subscriptionRepository.updateOrCreateSubscription({
         filter,
         update,
-        session
-      );
+        session,
+      });
 
     return subscription;
   };

@@ -1,3 +1,7 @@
+import {
+  FindAllDataInCollectionParams,
+  FindOneParams,
+} from "@/shared/types/db-types";
 import mongoose from "mongoose";
 import { BAD_REQUEST } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -5,7 +9,11 @@ import appAssert from "../../../utils/appAssert.utils";
 import AddressRepository from "../repository/address.repository";
 import DeliveryAreaRepository from "../repository/delivery-area.repository";
 import UserRepository from "../repository/user.repository";
-import { IAddressDocument, IUserDocument } from "../types/user.types";
+import {
+  IAddressDocument,
+  IDeliveryAreaDocument,
+  IUserDocument,
+} from "../types/user.types";
 import { AddressValueType, DeliveryAreaValueType } from "../user.schema";
 
 export default class UserService {
@@ -20,7 +28,7 @@ export default class UserService {
   ) {}
 
   findUserBydId = async (id: string | mongoose.Types.ObjectId) => {
-    return this.userRepository.findById(id);
+    return this.userRepository.findById({ id });
   };
 
   getAllAddress = async (
@@ -33,14 +41,11 @@ export default class UserService {
     return this.addressRepository.getAllAddress(userId, sort);
   };
 
-  getDefaultAddress = async (
-    filter: {
-      userId: string | mongoose.Types.ObjectId;
-      isDefault: boolean;
-    },
-    options?: { lean?: boolean }
-  ) => {
-    return this.addressRepository.findOne(filter, options);
+  getDefaultAddress = async ({
+    filter,
+    options,
+  }: FindOneParams<IAddressDocument>) => {
+    return this.addressRepository.findOne({ filter, options });
   };
 
   createAddress = async (
@@ -89,13 +94,18 @@ export default class UserService {
       { isDefault: false }
     );
 
-    const set_default = await this.addressRepository.setDefaultAddress(
-      addressId,
-      {
-        isDefault: true,
-      },
-      { new: true, lean: true }
-    );
+    const update = { isDefault: true };
+
+    const options = {
+      new: true,
+      lean: true,
+    };
+
+    const set_default = await this.addressRepository.setDefaultAddress({
+      id: addressId,
+      update,
+      options,
+    });
 
     appAssert(set_default, BAD_REQUEST, "Failed to set the default address.");
 
@@ -104,8 +114,11 @@ export default class UserService {
     };
   };
 
-  getAllDeliveryArea = async () => {
-    return this.deliveryAreaRepository.getAllDeliveryArea();
+  getAllDeliveryArea = async ({
+    filter,
+    options,
+  }: FindAllDataInCollectionParams<IDeliveryAreaDocument>) => {
+    return this.deliveryAreaRepository.getAllDeliveryArea({ filter, options });
   };
 
   createDeliveryArea = async (data: DeliveryAreaValueType) => {

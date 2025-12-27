@@ -3,11 +3,19 @@ import mongoose, {
   Document,
   FilterQuery,
   Model,
-  PopulateOptions,
-  QueryOptions,
-  SortOrder,
   UpdateQuery,
 } from "mongoose";
+import {
+  CountDocParams,
+  DeleteByIdParams,
+  DeleteManyParams,
+  FindAllDataInCollectionParams,
+  FindByIdAndUpdateParams,
+  FindByIdParams,
+  FindOneAndUpdateParams,
+  FindOneParams,
+  FindPaginatedDataParams,
+} from "./types/db-types";
 
 class BaseRepository<T extends Document> {
   protected model: Model<T>;
@@ -16,91 +24,112 @@ class BaseRepository<T extends Document> {
     this.model = model;
   }
 
-  create = async (data: Partial<Document>, session?: ClientSession) => {
+  create = async (data: Partial<T>, session?: ClientSession) => {
     const [doc] = await this.model.create([{ ...data }], { session });
 
     return doc;
   };
 
-  findById = async (
-    id: string | mongoose.Types.ObjectId,
-    options?: { lean?: boolean }
-  ) => {
-    return options?.lean
-      ? this.model.findById(id).lean()
-      : this.model.findById(id);
+  findById = async ({ id, options }: FindByIdParams<T>) => {
+    const { lean } = options ?? {};
+
+    let query = this.model.findById(id);
+
+    return lean ? query.lean() : query;
   };
 
-  findOne = async (
-    filter: FilterQuery<Document>,
-    options?: { lean?: boolean }
-  ) => {
-    return options?.lean
-      ? this.model.findOne(filter).lean()
-      : this.model.findOne(filter);
+  findOne = async ({ filter, options }: FindOneParams<T>) => {
+    const { lean } = options ?? {};
+
+    let query = this.model.findOne(filter);
+
+    return lean ? query.lean() : query;
   };
 
-  deleteById = async (
-    id: string | mongoose.Types.ObjectId,
-    session?: ClientSession
-  ) => {
+  deleteById = async ({ id, session }: DeleteByIdParams<T>) => {
     return this.model.findByIdAndDelete(id, { session });
   };
 
-  countDoc = async (filter: FilterQuery<Document>, session?: ClientSession) => {
-    return session
-      ? this.model.countDocuments(filter).session(session)
-      : this.model.countDocuments(filter);
-  };
+  countDoc = async ({
+    filter = {},
+    session,
+    includeDeleted = false,
+  }: CountDocParams<T>) => {
+    const hasIsDeleted = Boolean(
+      (this.model as any).schema?.path?.("isDeleted")
+    );
+    const finalFilter: FilterQuery<T> =
+      includeDeleted || !hasIsDeleted
+        ? filter
+        : { ...filter, isDeleted: { $ne: true } };
 
-  findOrCreate = async (
-    filter: FilterQuery<Document>,
-    update: UpdateQuery<Document>,
-    session?: ClientSession
-  ) => {
+    const query = this.model.countDocuments(finalFilter);
+    return session ? query.session(session) : query;
+  };
+  findOrCreate = async ({
+    filter,
+    update,
+    session,
+  }: FindOneAndUpdateParams<T>) => {
     return this.model
-      .findOneAndUpdate(
-        filter,
-        update,
-        { upsert: true, new: true, setDefaultsOnInsert: true, session }
-      )
+      .findOneAndUpdate(filter, update, {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+        session,
+      })
       .exec();
   };
 
-  findByIdAndUpdate = async (
-    id: string | mongoose.Types.ObjectId,
-    update: UpdateQuery<Document>,
-    options?: QueryOptions
-  ) => {
-    return options?.lean
-      ? this.model.findByIdAndUpdate(id, update, options).lean()
-      : this.model.findByIdAndUpdate(id, update, options);
+  findByIdAndUpdate = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<T>) => {
+    const setUpdate: any = {};
+
+    for (const key in update) {
+      const value = (update as any)[key];
+      if (value !== undefined) {
+        setUpdate[key] = value;
+      }
+    }
+
+    const session = options?.session;
+
+    if (Object.keys(setUpdate).length === 0) {
+      const query = this.model.findById(id).session(session ?? null);
+
+      return options?.lean ? query.lean() : query;
+    }
+
+    const mongoUpdate = { $set: setUpdate };
+
+    const query = this.model.findByIdAndUpdate(id, mongoUpdate, {
+      ...options,
+      new: true,
+      session,
+    });
+
+    return options?.lean ? query.lean() : query;
   };
 
-  deleteMany = async (
-    filter: FilterQuery<Document>,
-    session?: ClientSession
-  ) => {
+  deleteMany = async ({ filter, session }: DeleteManyParams<T>) => {
     return this.model.deleteMany(filter, { session });
   };
 
   updateMany = async (
-    filter: FilterQuery<Document>,
-    update: UpdateQuery<Document>,
+    filter: FilterQuery<T>,
+    update: UpdateQuery<T>,
     session?: ClientSession
   ) => {
     return this.model.updateMany(filter, update, { session });
   };
 
-  findAllDataInCollection = async (
-    filter: FilterQuery<Document> = {},
-    options?: {
-      sort?: Record<string, SortOrder>;
-      session?: ClientSession;
-      lean?: boolean;
-      select?: string | string[] | Record<string, 0 | 1>;
-    }
-  ) => {
+  findAllDataInCollection = async ({
+    filter = {},
+    options,
+  }: FindAllDataInCollectionParams<T>) => {
     const { sort, session, lean, select } = options ?? {};
 
     let query = this.model.find(filter);
@@ -112,18 +141,16 @@ class BaseRepository<T extends Document> {
     return lean ? query.lean() : query;
   };
 
-  findPaginatedData = async (
-    filter: FilterQuery<T> = {},
-    pageIndex: number = 0,
-    pageSize: number = 10,
-    sort: Record<string, 1 | -1> = { createdAt: -1 },
-    options?: {
-      select?: string | string[] | Record<string, 0 | 1>;
-      populate?: PopulateOptions | PopulateOptions[] | string | string[];
-      session?: ClientSession;
-      lean?: boolean;
-    }
-  ): Promise<{ rows: Document<T>[]; totalCount: number }> => {
+  findPaginatedData = async ({
+    filter = {},
+    pageIndex = 0,
+    pageSize = 10,
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<T>): Promise<{
+    rows: Document<T>[];
+    totalCount: number;
+  }> => {
     const { select, populate, session, lean = true } = options ?? {};
 
     const safePageIndex = Math.max(0, Math.floor(pageIndex));
@@ -144,7 +171,7 @@ class BaseRepository<T extends Document> {
 
     const [rows, totalCount] = await Promise.all([
       rowsQuery.exec(),
-      this.countDoc(filter),
+      this.countDoc({ filter, session: undefined, includeDeleted: false }),
     ]);
 
     return { rows: rows as Document<T>[], totalCount };

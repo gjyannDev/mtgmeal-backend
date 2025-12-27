@@ -1,5 +1,5 @@
-import { ClientSession } from "mongoose";
 import BaseService from "../../../shared/BaseService";
+import { FindPaginatedDataParams } from "../../../shared/types/db-types";
 import { SalesRepository } from "../repository/sales.repository";
 import {
   ISaleTransactionDocument,
@@ -61,11 +61,11 @@ export default class SalesService {
       },
     };
 
-    const doc = await this.salesRepository.updateOrCreateTransaction(
+    const doc = await this.salesRepository.updateOrCreateTransaction({
       filter,
       update,
-      session
-    );
+      session,
+    });
 
     const created = doc
       ? doc.createdAt.getTime() === doc.updatedAt.getTime()
@@ -74,24 +74,19 @@ export default class SalesService {
     return { transaction: doc, created };
   };
 
-  getTableSalesTransactionData = async (
-    filter: Record<string, any>,
+  getTableSalesTransactionData = async ({
+    filter = {},
     pageIndex = 0,
     pageSize = 10,
-    sort: Record<string, 1 | -1> = { createdAt: -1 },
-    options?: {
-      select?: string | string[] | Record<string, 0 | 1>;
-      populate?: any;
-      session?: ClientSession;
-      lean?: boolean;
-    }
-  ) => {
-    return this.userBaseService.findPaginatedData(
+    sort = { createdAt: -1 },
+    options = {},
+  }: FindPaginatedDataParams<ISaleTransactionDocument>) => {
+    return this.userBaseService.findPaginatedData({
       filter,
       pageIndex,
       pageSize,
       sort,
-      options
-    );
+      options,
+    });
   };
 }

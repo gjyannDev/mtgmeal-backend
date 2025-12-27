@@ -23,10 +23,15 @@ const enum AppErrorCode {
   //Meal Plans
   MealPlanNameExist = "MEAL_PLAN_NAME_EXIST",
   MealPlanDoesNotExist = "MEAL_PLAN_NOT_FOUND",
+  MealCategoryExist = "MEAL_CATEGORY_ALREADY_EXIST",
 
   //Web Hooks
   SIGNATUREINVALID = "SIGNATURE_INVALID",
-  MISSINGSIGNATUREANDBODY = "MISSING_SIGNATURE_OR_HEADER"
+  MISSINGSIGNATUREANDBODY = "MISSING_SIGNATURE_OR_HEADER",
+
+  //Inventory
+  ItemNameExist = "ITEM_NAME_ALREADY_EXIST",
+  MealNameExist = "MEAL_NAME_ALREADY_EXIST"
 }
 
 export default AppErrorCode;

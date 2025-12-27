@@ -29,6 +29,21 @@ const handlAppError = (res: Response, error: AppError) => {
   });
 };
 
+const handleMongoDBError = (res: Response, error: any) => {
+  if (error.code === 11000) {
+    const field = Object.keys(error.keyValue)[0];
+    const value = error.keyValue[field];
+
+    return res.status(BAD_REQUEST).json({
+      message: `Duplicate value for '${field}': '${value}'. Please use a different value.`,
+    });
+  }
+
+  return res.status(INTERNAL_SERVER_ERROR).json({
+    message: "Database error occurred",
+  });
+};
+
 const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   console.log(`PATH ${req.path}`, error);
 
@@ -42,6 +57,10 @@ const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
 
   if (error instanceof AppError) {
     return handlAppError(res, error);
+  }
+
+  if (error?.name === "MongoServerError" || error?.code === 11000) {
+    return handleMongoDBError(res, error);
   }
 
   return res.status(INTERNAL_SERVER_ERROR).send("Internal Server Error");

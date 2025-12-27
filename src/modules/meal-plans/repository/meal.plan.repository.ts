@@ -1,12 +1,12 @@
-import mongoose, {
-  ClientSession,
-  FilterQuery,
-  Model,
-  SortOrder,
-} from "mongoose";
+import {
+  FindAllDataInCollectionParams,
+  FindByIdParams,
+} from "@/shared/types/db-types";
+import { ClientSession, Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import MealPlanCategoryModel from "../models/meal-plan.category.model";
 import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
+
 export default class MealPlanRepository extends BaseRepository<IMealPlanCategoryDocument> {
   constructor(model: Model<IMealPlanCategoryDocument> = MealPlanCategoryModel) {
     super(model);
@@ -23,22 +23,17 @@ export default class MealPlanRepository extends BaseRepository<IMealPlanCategory
     return this.create(data, session);
   };
 
-  getAllMealPlanCategories = async (
-    filter: FilterQuery<Document> = {},
-    options?: {
-      sort?: Record<string, SortOrder>;
-      session?: ClientSession;
-      lean?: boolean;
-      select?: string | string[] | Record<string, 0 | 1>;
-    }
-  ) => {
-    return this.findAllDataInCollection(filter, options);
+  getAllMealPlanCategories = async ({
+    filter,
+    options,
+  }: FindAllDataInCollectionParams<IMealPlanCategoryDocument>) => {
+    return this.findAllDataInCollection({ filter, options });
   };
 
-  getMealPlanCategoryById = async (
-    id: string | mongoose.Types.ObjectId,
-    options?: { lean?: boolean }
-  ) => {
-    return this.findById(id, options)
+  getMealPlanCategoryById = async ({
+    id,
+    options,
+  }: FindByIdParams<IMealPlanCategoryDocument>) => {
+    return this.findById({ id, options });
   };
 }

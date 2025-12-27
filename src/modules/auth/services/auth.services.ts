@@ -131,7 +131,11 @@ export default class AuthService {
     userData: SignInAccountParams,
     options: SignInAccountOpts = {}
   ) => {
-    const user = await this.userRepository.findOne({ email: userData.email });
+    const filter = {
+      email: userData.email,
+    };
+
+    const user = await this.userRepository.findOne({ filter });
     appAssert(
       user,
       UNAUTHORIZED,
@@ -198,7 +202,9 @@ export default class AuthService {
       AppErrorCode.InvalidRefreshToken
     );
 
-    const session = await this.sessionRepository.findById(payload.sessionId);
+    const session = await this.sessionRepository.findById({
+      id: payload.sessionId,
+    });
     appAssert(
       session && session.expiresAt.getTime() > now_date,
       UNAUTHORIZED,
@@ -207,7 +213,7 @@ export default class AuthService {
     );
 
     const user_id = session.userId;
-    const user = await this.userRepository.findById(user_id);
+    const user = await this.userRepository.findById({ id: user_id });
     appAssert(
       user,
       UNAUTHORIZED,
@@ -241,10 +247,14 @@ export default class AuthService {
   };
 
   verifyEmail = async (code: string) => {
-    const valid_code = await this.verificationCodeRepository.findOne({
+    const filter = {
       _id: code,
       type: VerificationCodeType.EmailVerification,
       expiresAt: { $gt: new Date() },
+    };
+
+    const valid_code = await this.verificationCodeRepository.findOne({
+      filter,
     });
     appAssert(
       valid_code,
@@ -267,7 +277,7 @@ export default class AuthService {
       AppErrorCode.FAILEDEMAILVERIFICATION
     );
 
-    await this.verificationCodeRepository.deleteById(valid_code._id);
+    await this.verificationCodeRepository.deleteById({ id: valid_code._id });
 
     return {
       user: update_verified.omitPassword(),
@@ -276,14 +286,16 @@ export default class AuthService {
 
   sendEmailPasswordReset = async (email: String) => {
     try {
-      const user = await this.userRepository.findOne({ email });
+      const user = await this.userRepository.findOne({ filter: email });
       appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
 
-      const count = await this.verificationCodeRepository.countDoc({
+      const filter = {
         userId: user._id,
         type: VerificationCodeType.PasswordReset,
         createdAt: { $gt: fiveMinutesAgo() },
-      });
+      };
+
+      const count = await this.verificationCodeRepository.countDoc({ filter });
       appAssert(
         count <= 1,
         TOO_MANY_REQUESTS,
@@ -323,20 +335,25 @@ export default class AuthService {
   };
 
   resetPassword = async (params: ResetPasswordParams) => {
-    const valid_code = await this.verificationCodeRepository.findOne({
+    const filter = {
       _id: params.verificationCode,
       type: VerificationCodeType.PasswordReset,
       expiresAt: { $gt: new Date() },
+    };
+
+    const valid_code = await this.verificationCodeRepository.findOne({
+      filter,
     });
     appAssert(valid_code, NOT_FOUND, "Invalid or Expired Token");
 
-    const update_password = await this.userRepository.findByIdAndUpdate(
-      valid_code.userId,
-      {
-        password: await hashValue(params.password),
-      },
-      { new: true }
-    );
+    const update = { password: await hashValue(params.password) };
+    const options = { new: true };
+
+    const update_password = await this.userRepository.findByIdAndUpdate({
+      id: valid_code.userId,
+      update,
+      options,
+    });
     appAssert(
       update_password,
       INTERNAL_SERVER_ERROR,
@@ -344,9 +361,13 @@ export default class AuthService {
       AppErrorCode.FAILEDRESETPASSWORD
     );
 
-    await this.verificationCodeRepository.deleteById(valid_code._id);
+    await this.verificationCodeRepository.deleteById({ id: valid_code._id });
 
-    await this.sessionRepository.deleteMany({ userId: valid_code.userId });
+    const code_filter = {
+      userId: valid_code.userId,
+    };
+
+    await this.sessionRepository.deleteMany({ filter: code_filter });
 
     return {
       user: update_password.omitPassword(),
@@ -360,7 +381,7 @@ export default class AuthService {
     );
 
     if (payload?.sessionId) {
-      await this.sessionRepository.deleteById(payload?.sessionId);
+      await this.sessionRepository.deleteById({ id: payload?.sessionId });
     }
 
     return true;

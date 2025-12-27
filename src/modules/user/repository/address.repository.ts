@@ -6,6 +6,7 @@ import mongoose, {
   UpdateQuery,
 } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
+import { FindByIdAndUpdateParams } from "../../../shared/types/db-types";
 import AddressModel from "../models/address.model";
 import { IAddressDocument } from "../types/user.types";
 
@@ -39,11 +40,11 @@ export default class AddressRepository extends BaseRepository<IAddressDocument> 
     return this.updateMany(filter, update, session);
   };
 
-  setDefaultAddress = async (
-    id: string | mongoose.Types.ObjectId,
-    update: UpdateQuery<IAddressDocument>,
-    options?: QueryOptions
-  ) => {
-    return this.findByIdAndUpdate(id, update, options);
+  setDefaultAddress = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IAddressDocument>) => {
+    return this.findByIdAndUpdate({ id, update, options });
   };
 }

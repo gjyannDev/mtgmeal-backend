@@ -38,3 +38,5 @@ export const MealPlanCategorySchema = z.object({
 });
 
 export type MealPlanCategoryType = z.infer<typeof MealPlanCategorySchema>;
+
+export const CreateMealPlanCategorySchema = MealPlanCategorySchema;

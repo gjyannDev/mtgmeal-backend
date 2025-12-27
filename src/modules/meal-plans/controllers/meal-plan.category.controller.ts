@@ -1,40 +1,34 @@
+import response from "@/utils/response.utils";
 import AppErrorCode from "../../../constants/appErrorCode";
-import {
-  CREATED,
-  NOT_FOUND,
-  OK,
-} from "../../../constants/httpStatusCode";
+import { NOT_FOUND, OK } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
-import { MealPlanCategorySchema } from "../meal-plan.schema";
-import MealPlanService from "../services/meal-plan.category.services";
+import MealPlanCategoryService from "../services/meal.plan.services";
 
 export default class MealPlanController {
-  constructor(private readonly mealPlanService: MealPlanService) {}
+  constructor(
+    private readonly mealPlanCategoryService: MealPlanCategoryService
+  ) {}
 
   createMealPlanController = catchErrors(async (req, res) => {
-    const request_body = MealPlanCategorySchema.parse(req.body);
-
-    const { meal_plan, created } =
-      await this.mealPlanService.createMealPlanCategory(request_body);
+    const { mealPlan, created } =
+      await this.mealPlanCategoryService.createMealPlanCategory(req.body);
     logger.info(
       "Processed meal plan category creation mealPlan=%s created=%d",
-      meal_plan?.id,
+      mealPlan?.id,
       created
     );
 
-    return res.status(CREATED).json({
-      success: true,
-      data: meal_plan,
-    });
+    return response.ok(res, mealPlan);
   });
 
   getMealPlanCategoryController = catchErrors(async (req, res) => {
-    const categories = await this.mealPlanService.getAllMealPlanCategories({
-      select: "-__v -updatedAt -createdAt",
-      sort: { createdAt: -1 },
-    });
+    const categories =
+      await this.mealPlanCategoryService.getAllMealPlanCategories({
+        select: "-__v -updatedAt -createdAt",
+        sort: { createdAt: -1 },
+      });
 
     return res.status(OK).json({
       success: true,
@@ -47,9 +41,15 @@ export default class MealPlanController {
     const { id } = req.params;
     appAssert(id, NOT_FOUND, "Meal Plan ID is Required.");
 
-    const meal_plan = await this.mealPlanService.getMealPlanCategoryById(id, {
+    const options = {
       lean: true,
-    });
+    };
+
+    const meal_plan =
+      await this.mealPlanCategoryService.getMealPlanCategoryById({
+        id,
+        options,
+      });
     appAssert(
       meal_plan,
       NOT_FOUND,
@@ -57,6 +57,25 @@ export default class MealPlanController {
       AppErrorCode.MealPlanDoesNotExist
     );
 
-    return res.status(OK).json(meal_plan);
+    return response.ok(res, meal_plan);
+  });
+
+  getAllMealPlanCategoryOptionsController = catchErrors(async (req, res) => {
+    const options = {
+      select: "createdAt _id mealPlanName",
+    };
+
+    const category_options =
+      await this.mealPlanCategoryService.getAllMealPlanOptions({
+        filter: {},
+        options,
+      });
+    appAssert(
+      category_options,
+      NOT_FOUND,
+      "Meal plan category options not found"
+    );
+
+    return response.ok(res, category_options);
   });
 }

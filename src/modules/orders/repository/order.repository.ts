@@ -1,4 +1,5 @@
-import { ClientSession, FilterQuery, Model, UpdateQuery } from "mongoose";
+import { FindOneAndUpdateParams } from "@/shared/types/db-types";
+import { Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import Order from "../models/order.model";
 import { IOrderDocument } from "../types/orders.types";
@@ -8,11 +9,11 @@ export default class OrderRepository extends BaseRepository<IOrderDocument> {
     super(model);
   }
 
-  updateOrCreateOrders = async (
-    filter: FilterQuery<IOrderDocument>,
-    update: UpdateQuery<IOrderDocument>,
-    session: ClientSession
-  ) => {
-    return await this.findOrCreate(filter, update, session);
+  updateOrCreateOrders = async ({
+    filter,
+    update,
+    session,
+  }: FindOneAndUpdateParams<IOrderDocument>) => {
+    return await this.findOrCreate({ filter, update, session });
   };
 }
