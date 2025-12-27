@@ -51,7 +51,7 @@ export default class AuthController {
       await this.authService.signInAccount(request_data, {
         allowedRoles: [UserRole.Customer],
       });
-    logger.info("Processed sign in. user=%d", user.userId);
+    logger.info("Processed sign in. user=%s", user.userId);
 
     return setAuthCookies({ res, access_token, refresh_token })
       .status(OK)

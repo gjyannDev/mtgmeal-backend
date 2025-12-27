@@ -1,11 +1,7 @@
 import { NOT_FOUND } from "@/constants/httpStatusCode";
-import {
-  MacrosByIdMealType,
-  MacrosByMealIdQuerySchema,
-} from "@/modules/inventory/inventory.schema";
+import { MacrosByMealIdQuerySchema } from "@/modules/inventory/inventory.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { DateTime } from "luxon";
-import mongoose from "mongoose";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
 import response from "../../../utils/response.utils";

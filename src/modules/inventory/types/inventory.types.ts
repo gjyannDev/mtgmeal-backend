@@ -13,8 +13,6 @@ export enum UnitEnum {
   Milimiter = "ml",
 }
 
-const MEAL_CATEGORIES = ["Breakfast", "Lunch", "Dinner", "Snack"] as const;
-
 export interface IMealIngredient {
   ingredientId: Types.ObjectId;
   ingredientName: string;

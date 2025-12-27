@@ -2,7 +2,7 @@ import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal-plan.category.types";
-import mongoose, { ClientSession } from "mongoose";
+import mongoose from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
@@ -119,7 +119,7 @@ export default class InventoryService {
     }
 
     const deleted = deletedItem
-      ? deletedItem.createdAt.getTime() === deletedItem.updatedAt.getTime()
+      ? deletedItem.updatedAt.getTime() > deletedItem.createdAt.getTime()
       : false;
 
     return {

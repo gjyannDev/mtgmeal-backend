@@ -9,7 +9,7 @@ export const ObjectIdSchema = z
   })
   .transform((val) => new Types.ObjectId(val));
 
-export const ItemUnitScehma = z
+export const ItemUnitSchema = z
   .enum([
     UnitEnum.Kilogram,
     UnitEnum.Gram,
@@ -45,7 +45,7 @@ export const ItemSchema = z.object({
     .string()
     .min(1, { message: "Item name is required" })
     .transform((val) => val.trim()),
-  unit: ItemUnitScehma,
+  unit: ItemUnitSchema,
   itemCategory: z.string().optional(),
   itemNotes: z.string().optional(),
   currentStock: z.number().refine((val) => !isNaN(val), {
@@ -70,7 +70,7 @@ export const UpdateItemSchema = CreateItemSchema.partial().refine(
 const ItemFilterQuerySchema = z.object({
   sku: z.string().optional(),
   itemName: z.string().optional(),
-  unit: ItemUnitScehma.optional(),
+  unit: ItemUnitSchema.optional(),
   itemCategory: z.string().optional(),
 });
 
@@ -108,7 +108,7 @@ export const IngredientEntrySchema = z.object({
     .transform((val) => new Types.ObjectId(val)),
   ingredientName: z.string().min(1, "Ingredient name cannot be empty."),
   quantity: z.number().min(1, "Quantity is required."),
-  unit: ItemUnitScehma,
+  unit: ItemUnitSchema,
 });
 
 export const NutritionalSchema = z.object({
@@ -126,7 +126,7 @@ export const MealSchema = z.object({
 
 const MealFilterQuerySchema = z.object({
   ingredientName: z.string().optional(),
-  unit: ItemUnitScehma.optional(),
+  unit: ItemUnitSchema.optional(),
 });
 
 const MealSortQuerySchema = z.object({
@@ -172,7 +172,7 @@ export const MealCategorySchema = z.object({
 
 const MealCategoryFilterQuerySchema = z.object({
   ingredientName: z.string().optional(),
-  unit: ItemUnitScehma.optional(),
+  unit: ItemUnitSchema.optional(),
 });
 
 const MealCategorySortQuerySchema = z.object({

@@ -1,6 +1,6 @@
 import response from "@/utils/response.utils";
 import AppErrorCode from "../../../constants/appErrorCode";
-import { CREATED, NOT_FOUND, OK } from "../../../constants/httpStatusCode";
+import { NOT_FOUND, OK } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
