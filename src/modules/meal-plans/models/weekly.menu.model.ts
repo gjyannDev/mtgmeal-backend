@@ -49,6 +49,8 @@ const WeeklyMenuSchema = new mongoose.Schema<
       required: true,
     },
     days: { type: [WeeklyMenuDaySchema], default: [], required: true },
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

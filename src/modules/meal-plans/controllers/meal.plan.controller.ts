@@ -98,9 +98,24 @@ export default class MealPlanController {
       id,
       date,
       slots,
-      status
+      status,
     });
 
     return response.ok(res, updatedWeeklyMenu);
+  });
+
+  deleteWeeklyMenuController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    appAssert(id, NOT_FOUND, "Missing ID.");
+
+    const { deletedWeeklyMenu } = await this.mealPlanService.deleteWeeklyMenu(
+      id
+    );
+    logger.info(
+      "Delete weekly menu successfull weeklyMenu=%s",
+      deletedWeeklyMenu.id
+    );
+
+    return response.ok(res, deletedWeeklyMenu);
   });
 }

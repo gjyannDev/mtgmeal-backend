@@ -107,6 +107,8 @@ export interface IWeeklyMenu {
   weekEnd: string;
   status: WeeklyMenuStatus;
   days: IWeeklyMenuDay[];
+  isDeleted: boolean;
+  deletedAt: Date;
 }
 
 export interface IWeeklyMenuMethods {}
@@ -130,5 +132,5 @@ export type UpdateDaySlotsParams = {
     slot: string;
     mealId: string;
   }[];
-  status: WeeklyMenuStatus
+  status: WeeklyMenuStatus;
 };

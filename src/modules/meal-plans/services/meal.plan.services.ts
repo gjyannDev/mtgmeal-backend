@@ -19,6 +19,7 @@ import {
 } from "../types/meal.plan.types";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
+import { DateTime } from "luxon";
 
 export default class MealPlanService {
   private readonly mealPlanCategoryCrud: BaseService<IMealPlanCategoryDocument>;
@@ -146,5 +147,32 @@ export default class MealPlanService {
     }
 
     return (await (doc as any).save()) as IWeeklyMenuDocument;
+  };
+
+  deleteWeeklyMenu = async (id: string) => {
+    const update = {
+      isDeleted: true,
+      deletedAt: DateTime.now().setZone("Asia/Manila"),
+    };
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const deletedWeeklyMenu = await this.weeklyMenuCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+    appAssert(
+      deletedWeeklyMenu,
+      NOT_FOUND,
+      "Deleted weekly menu not found or Already Deleted"
+    );
+
+    return {
+      deletedWeeklyMenu,
+    };
   };
 }

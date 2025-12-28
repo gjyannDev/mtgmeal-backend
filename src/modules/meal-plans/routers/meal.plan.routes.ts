@@ -62,4 +62,13 @@ mealPlanRouter.get(
   mealPlanController.getMealPlanCategoryByIdController
 );
 
+//Soft delete
+mealPlanRouter.patch(
+  "/weekly-menu/:id/deleted",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  mealPlanController.deleteWeeklyMenuController
+);
+
 export default mealPlanRouter;
