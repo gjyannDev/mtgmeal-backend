@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 import z from "zod";
 import { UnitEnum } from "./types/inventory.types";
-import { ObjectIdSchema } from "@/shared/schema/common.schema";
+import { ObjectIdSchema, PaginationQuerySchema } from "@/shared/schema/common.schema";
 
 export const ItemUnitSchema = z
   .enum([
@@ -19,11 +19,6 @@ export const ItemUnitSchema = z
   .refine((val) => Object.values(UnitEnum).includes(val), {
     message: "Unit must be a valid option",
   });
-
-const PaginationQuerySchema = z.object({
-  pageIndex: z.coerce.number().int().min(0).default(0),
-  pageSize: z.coerce.number().int().min(1).max(100).default(10),
-});
 
 // Item Library Zod Schema
 export const ItemSchema = z.object({
@@ -167,7 +162,6 @@ const MealCategoryFilterQuerySchema = z.object({
 
 const MealCategorySortQuerySchema = z.object({
   sortBy: z.enum(["createdAt", "mealName"]).default("createdAt"),
-
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 

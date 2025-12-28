@@ -118,4 +118,16 @@ export default class MealPlanController {
 
     return response.ok(res, deletedWeeklyMenu);
   });
+
+  getWeeklyMenuTableDataController = catchErrors(async (req, res) => {
+    const pageIndex = Number(req.query.pageIndex ?? 0);
+    const pageSize = Number(req.query.pageSize ?? 10);
+
+    const weeklyMenu = await this.mealPlanService.getWeeklyMenuTableData(
+      pageIndex,
+      pageSize
+    );
+
+    return response.ok(res, weeklyMenu);
+  });
 }

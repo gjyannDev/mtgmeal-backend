@@ -175,4 +175,21 @@ export default class MealPlanService {
       deletedWeeklyMenu,
     };
   };
+
+  getWeeklyMenuTableData = async (pageIndex: number, pageSize: number) => {
+    const options = {
+      select: "_id weekStart weekEnd status updatedAt mealPlanId days",
+      lean: true,
+    };
+
+    const weeklyMenu = await this.weeklyMenuCrud.findPaginatedData({
+      filter: {},
+      pageIndex,
+      pageSize,
+      sort: { createAt: 1 },
+      options,
+    });
+
+    return weeklyMenu;
+  };
 }

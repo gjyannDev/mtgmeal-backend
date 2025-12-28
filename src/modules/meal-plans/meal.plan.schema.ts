@@ -4,7 +4,11 @@ import {
   MenuSlots,
   WeeklyMenuStatus,
 } from "./types/meal.plan.types";
-import { DateSchema, ObjectIdSchema } from "@/shared/schema/common.schema";
+import {
+  DateSchema,
+  ObjectIdSchema,
+  PaginationQuerySchema,
+} from "@/shared/schema/common.schema";
 
 //Meal Plan Category Zod Schema
 const pipedUrlSchema = z.string().trim().min(1, "Image URL is required");
@@ -76,7 +80,34 @@ const UpdateWeeklyMenuSchema = WeeklyMenuDaySchema.extend({
   status: z.enum([WeeklyMenuStatus.Published, WeeklyMenuStatus.Draft]),
 });
 
+const WeeklyMenuFilterQuerySchema = z.object({
+  startDate: DateSchema.optional(),
+});
+
+const WeeklyMenuSortQuerySchema = z.object({
+  sortBy: z.enum(["createdAt"]).default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const PaginatedWeeklyMenuQuerySchema = PaginationQuerySchema.merge(
+  WeeklyMenuFilterQuerySchema
+)
+  .merge(WeeklyMenuSortQuerySchema)
+  .transform((query) => {
+    const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
+
+    return {
+      pageIndex,
+      pageSize,
+      filter: Object.keys(filters).length ? filters : {},
+
+      sort: {
+        [sortBy]: sortOrder === "asc" ? 1 : -1,
+      } as Record<string, 1 | -1>,
+    };
+  });
+
 export type WeeklyMenuValueTypes = z.infer<typeof WeeklyMenuSchema>;
 
 export const CreateWeeklyMenuSchema = WeeklyMenuSchema;
-export const UpdateWeeklyMenuValueTypes  = UpdateWeeklyMenuSchema.partial();
+export const UpdateWeeklyMenuValueTypes = UpdateWeeklyMenuSchema.partial();

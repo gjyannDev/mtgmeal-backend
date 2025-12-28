@@ -5,6 +5,7 @@ import MealPlanController from "../controllers/meal.plan.controller";
 import {
   CreateMealPlanCategorySchema,
   CreateWeeklyMenuSchema,
+  PaginatedWeeklyMenuQuerySchema,
   UpdateWeeklyMenuValueTypes,
 } from "../meal.plan.schema";
 import MealPlanService from "../services/meal.plan.services";
@@ -61,6 +62,13 @@ mealPlanRouter.get(
   "/meal-plan-categories/:id",
   mealPlanController.getMealPlanCategoryByIdController
 );
+mealPlanRouter.get(
+  "/weekly-menus",
+  validateRequest({
+    query: PaginatedWeeklyMenuQuerySchema
+  }),
+  mealPlanController.getWeeklyMenuTableDataController
+)
 
 //Soft delete
 mealPlanRouter.patch(
