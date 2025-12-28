@@ -9,7 +9,7 @@ import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
 import { MealPlanCategoryType } from "../meal-plan.schema";
 import mealPlanCategoryRepository from "../repository/meal.plan.repository";
-import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
+import { IMealPlanCategoryDocument } from "../types/meal.plan.types";
 
 export default class MealPlanService {
   private readonly mealPlanCategoryCrud: BaseService<IMealPlanCategoryDocument>;

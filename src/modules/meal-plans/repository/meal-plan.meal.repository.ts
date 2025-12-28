@@ -1,5 +1,5 @@
 import MealPlanMealModel from "@/modules/meal-plans/models/meal-plan.meal.model";
-import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal-plan.category.types";
+import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal.plan.types";
 import BaseRepository from "@/shared/BaseRepository";
 import { FindOneAndUpdateParams } from "@/shared/types/db-types";
 import { Model } from "mongoose";

@@ -1,13 +1,7 @@
 import { Types } from "mongoose";
 import z from "zod";
 import { UnitEnum } from "./types/inventory.types";
-
-export const ObjectIdSchema = z
-  .string()
-  .refine((val) => Types.ObjectId.isValid(val), {
-    message: "Invalid ID",
-  })
-  .transform((val) => new Types.ObjectId(val));
+import { ObjectIdSchema } from "@/shared/schema/common.schema";
 
 export const ItemUnitSchema = z
   .enum([

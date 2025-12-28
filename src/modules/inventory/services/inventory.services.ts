@@ -1,7 +1,7 @@
 import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
-import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal-plan.category.types";
+import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal.plan.types";
 import mongoose from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";

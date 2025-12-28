@@ -1,6 +1,12 @@
 import z from "zod";
-import { MealPlanStatusEnum } from "./types/meal-plan.category.types";
+import {
+  MealPlanStatusEnum,
+  MenuSlots,
+  WeeklyMenuStatus,
+} from "./types/meal.plan.types";
+import { DateSchema, ObjectIdSchema } from "@/shared/schema/common.schema";
 
+//Meal Plan Category Zod Schema
 const pipedUrlSchema = z.string().trim().min(1, "Image URL is required");
 
 export const ThumbnailImageSchema = z.object({
@@ -40,3 +46,28 @@ export const MealPlanCategorySchema = z.object({
 export type MealPlanCategoryType = z.infer<typeof MealPlanCategorySchema>;
 
 export const CreateMealPlanCategorySchema = MealPlanCategorySchema;
+
+// Weekly Menu Schema
+const WeeklyMenuSlotSchema = z.object({
+  slot: z.enum([
+    MenuSlots.Breakfast,
+    MenuSlots.Snack,
+    MenuSlots.MealOne,
+    MenuSlots.MealTwo,
+    MenuSlots.MealThree,
+  ]),
+  mealId: ObjectIdSchema,
+});
+
+const WeeklyMenuDaySchema = z.object({
+  date: DateSchema,
+  slots: z.array(WeeklyMenuSlotSchema).default([]),
+});
+
+export const WeeklyMenuSchema = z.object({
+  MealPlanId: ObjectIdSchema,
+  weekStart: DateSchema,
+  weekEnd: DateSchema,
+  status: z.enum([WeeklyMenuStatus.Published, WeeklyMenuStatus.Draft]),
+  days: z.array(WeeklyMenuDaySchema).default([]),
+});

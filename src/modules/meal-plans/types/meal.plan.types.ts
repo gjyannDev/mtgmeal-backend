@@ -1,5 +1,6 @@
 import mongoose, { Document, Model } from "mongoose";
 
+//Meal Plan Category Types
 export enum MealPlanStatusEnum {
   Active = "active",
   Inactive = "inactive",
@@ -75,3 +76,50 @@ export interface IMealPlanMealDocument
 
 export interface IMealPlanMealModel
   extends Model<IMealPlanMealDocument, {}, IMealPlanMealMethods> {}
+
+// Weekly Menu Types
+export enum WeeklyMenuStatus {
+  Published = "published",
+  Draft = "draft",
+}
+
+export enum MenuSlots {
+  Breakfast = "breakfast",
+  Snack = "snack",
+  MealOne = "meal1",
+  MealTwo = "meal2",
+  MealThree = "meal3",
+}
+
+export interface IWeeklyMenuSlot {
+  slot: MenuSlots;
+  mealId: mongoose.Types.ObjectId;
+}
+
+export interface IWeeklyMenuDay {
+  date: string;
+  slots: IWeeklyMenuSlot[];
+}
+
+export interface IWeeklyMenu {
+  mealPlanId: mongoose.Types.ObjectId;
+  optionCalories: number;
+  weekStart: string;
+  weekEnd: string;
+  status: WeeklyMenuStatus;
+  days: IWeeklyMenuDay[];
+}
+
+export interface IWeeklyMenuMethods {}
+
+export interface IWeeklyMenuDocument
+  extends IWeeklyMenu,
+    Document,
+    IWeeklyMenuMethods {
+  _id: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IWeeklyMenuModel
+  extends Model<IWeeklyMenuDocument, {}, IWeeklyMenuMethods> {}
