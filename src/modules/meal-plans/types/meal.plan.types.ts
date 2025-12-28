@@ -103,7 +103,6 @@ export interface IWeeklyMenuDay {
 
 export interface IWeeklyMenu {
   mealPlanId: mongoose.Types.ObjectId;
-  optionCalories: number;
   weekStart: string;
   weekEnd: string;
   status: WeeklyMenuStatus;
@@ -123,3 +122,13 @@ export interface IWeeklyMenuDocument
 
 export interface IWeeklyMenuModel
   extends Model<IWeeklyMenuDocument, {}, IWeeklyMenuMethods> {}
+
+export type UpdateDaySlotsParams = {
+  id: string;
+  date: string;
+  slots: {
+    slot: string;
+    mealId: string;
+  }[];
+  status: WeeklyMenuStatus
+};

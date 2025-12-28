@@ -40,7 +40,6 @@ const WeeklyMenuSchema = new mongoose.Schema<
       ref: "Meal Plan Category",
       required: true,
     },
-    optionCalories: { type: Number, required: true },
     weekStart: { type: String, required: true },
     weekEnd: { type: String, required: true },
     status: {

@@ -5,9 +5,11 @@ import MealPlanController from "../controllers/meal.plan.controller";
 import {
   CreateMealPlanCategorySchema,
   CreateWeeklyMenuSchema,
+  UpdateWeeklyMenuValueTypes,
 } from "../meal.plan.schema";
 import MealPlanService from "../services/meal.plan.services";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
+import { ParamsIdSchema } from "@/shared/schema/common.schema";
 
 const mealPlanRouter = Router();
 
@@ -34,6 +36,16 @@ mealPlanRouter.post(
     body: CreateWeeklyMenuSchema,
   }),
   mealPlanController.createWeeklyMenuController
+);
+
+//Patch
+mealPlanRouter.patch(
+  "/weekly-menu/:id",
+  validateRequest({
+    body: UpdateWeeklyMenuValueTypes,
+    params: ParamsIdSchema,
+  }),
+  mealPlanController.updateWeeklyMenuController
 );
 
 //Get

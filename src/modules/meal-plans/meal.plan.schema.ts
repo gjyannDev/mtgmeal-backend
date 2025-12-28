@@ -72,6 +72,11 @@ export const WeeklyMenuSchema = z.object({
   days: z.array(WeeklyMenuDaySchema).default([]),
 });
 
+const UpdateWeeklyMenuSchema = WeeklyMenuDaySchema.extend({
+  status: z.enum([WeeklyMenuStatus.Published, WeeklyMenuStatus.Draft]),
+});
+
 export type WeeklyMenuValueTypes = z.infer<typeof WeeklyMenuSchema>;
 
 export const CreateWeeklyMenuSchema = WeeklyMenuSchema;
+export const UpdateWeeklyMenuValueTypes  = UpdateWeeklyMenuSchema.partial();

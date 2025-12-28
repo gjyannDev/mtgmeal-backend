@@ -1,19 +1,17 @@
 import response from "@/utils/response.utils";
 import AppErrorCode from "../../../constants/appErrorCode";
-import { NOT_FOUND, OK } from "../../../constants/httpStatusCode";
+import { BAD_REQUEST, NOT_FOUND, OK } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
-import MealPlanCategoryService from "../services/meal.plan.services";
+import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
 
 export default class MealPlanController {
-  constructor(
-    private readonly mealPlanCategoryService: MealPlanCategoryService
-  ) {}
+  constructor(private readonly mealPlanService: MealPlanService) {}
 
   createMealPlanController = catchErrors(async (req, res) => {
     const { mealPlan, created } =
-      await this.mealPlanCategoryService.createMealPlanCategory(req.body);
+      await this.mealPlanService.createMealPlanCategory(req.body);
     logger.info(
       "Processed meal plan category creation mealPlan=%s created=%d",
       mealPlan?.id,
@@ -24,11 +22,10 @@ export default class MealPlanController {
   });
 
   getMealPlanCategoryController = catchErrors(async (req, res) => {
-    const categories =
-      await this.mealPlanCategoryService.getAllMealPlanCategories({
-        select: "-__v -updatedAt -createdAt",
-        sort: { createdAt: -1 },
-      });
+    const categories = await this.mealPlanService.getAllMealPlanCategories({
+      select: "-__v -updatedAt -createdAt",
+      sort: { createdAt: -1 },
+    });
 
     return res.status(OK).json({
       success: true,
@@ -45,11 +42,10 @@ export default class MealPlanController {
       lean: true,
     };
 
-    const meal_plan =
-      await this.mealPlanCategoryService.getMealPlanCategoryById({
-        id,
-        options,
-      });
+    const meal_plan = await this.mealPlanService.getMealPlanCategoryById({
+      id,
+      options,
+    });
     appAssert(
       meal_plan,
       NOT_FOUND,
@@ -65,11 +61,10 @@ export default class MealPlanController {
       select: "createdAt _id mealPlanName",
     };
 
-    const category_options =
-      await this.mealPlanCategoryService.getAllMealPlanOptions({
-        filter: {},
-        options,
-      });
+    const category_options = await this.mealPlanService.getAllMealPlanOptions({
+      filter: {},
+      options,
+    });
     appAssert(
       category_options,
       NOT_FOUND,
@@ -82,14 +77,30 @@ export default class MealPlanController {
   createWeeklyMenuController = catchErrors(async (req, res) => {
     const data = req.body;
 
-    const { weeklyMenu } = await this.mealPlanCategoryService.createWeeklyMenu(
-      data
-    );
-    logger.info(
-      "Processed weekly menu creation weeklyMenu=%s",
-      weeklyMenu?.id
-    );
+    const { weeklyMenu } = await this.mealPlanService.createWeeklyMenu(data);
+    logger.info("Processed weekly menu creation weeklyMenu=%s", weeklyMenu?.id);
 
     return response.created(res, weeklyMenu);
+  });
+
+  updateWeeklyMenuController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    const { date, slots, status } = req.body;
+
+    appAssert(id, NOT_FOUND, "Missing ID.");
+    appAssert(
+      date && Array.isArray(slots),
+      BAD_REQUEST,
+      "Missing date or slots array"
+    );
+
+    const updatedWeeklyMenu = await this.mealPlanService.updateWeeklyMenu({
+      id,
+      date,
+      slots,
+      status
+    });
+
+    return response.ok(res, updatedWeeklyMenu);
   });
 }

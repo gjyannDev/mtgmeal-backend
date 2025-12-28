@@ -14,6 +14,8 @@ export type FindByIdAndUpdateParams<T extends Document> = {
     lean?: boolean;
     new?: boolean;
     session?: ClientSession;
+    arrayFilters?: Array<Record<string, any>>;
+    runValidators?: boolean;
   };
 };
 

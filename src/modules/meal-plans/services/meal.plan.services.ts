@@ -4,7 +4,7 @@ import {
 } from "@/shared/types/db-types";
 import { SortOrder } from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
-import { CONFLICT } from "../../../constants/httpStatusCode";
+import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
 import {
@@ -14,6 +14,8 @@ import {
 import {
   IMealPlanCategoryDocument,
   IWeeklyMenuDocument,
+  UpdateDaySlotsParams,
+  WeeklyMenuStatus,
 } from "../types/meal.plan.types";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
@@ -110,5 +112,39 @@ export default class MealPlanService {
     return {
       weeklyMenu,
     };
+  };
+
+  updateWeeklyMenu = async ({
+    id,
+    date,
+    slots,
+    status,
+  }: UpdateDaySlotsParams) => {
+    const doc = await this.weeklyMenuCrud.findById({
+      id,
+      options: { lean: false },
+    });
+    appAssert(doc, NOT_FOUND, "Weekly menu not found");
+
+    if (status !== undefined) {
+      appAssert(
+        [WeeklyMenuStatus.Published, WeeklyMenuStatus.Draft].includes(status),
+        NOT_FOUND,
+        "Invalid status value"
+      );
+      (doc as any).status = status;
+    }
+
+    const idx = doc.days.findIndex((d) => d.date === date);
+
+    const newDay = { date: date, slots: slots as any };
+
+    if (idx >= 0) {
+      doc.days[idx] = newDay as any;
+    } else {
+      doc.days.push(newDay as any);
+    }
+
+    return (await (doc as any).save()) as IWeeklyMenuDocument;
   };
 }

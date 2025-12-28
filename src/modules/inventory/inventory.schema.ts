@@ -20,10 +20,6 @@ export const ItemUnitSchema = z
     message: "Unit must be a valid option",
   });
 
-export const ParamsIdSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
-});
-
 const PaginationQuerySchema = z.object({
   pageIndex: z.coerce.number().int().min(0).default(0),
   pageSize: z.coerce.number().int().min(1).max(100).default(10),
