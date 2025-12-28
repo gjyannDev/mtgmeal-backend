@@ -82,6 +82,7 @@ const UpdateWeeklyMenuSchema = WeeklyMenuDaySchema.extend({
 
 const WeeklyMenuFilterQuerySchema = z.object({
   startDate: DateSchema.optional(),
+  mealPlan: z.string().optional()
 });
 
 const WeeklyMenuSortQuerySchema = z.object({
