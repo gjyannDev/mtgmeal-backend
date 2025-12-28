@@ -29,9 +29,11 @@ export function createSignInController(
       responseMode === "full"
         ? {
             message: "Sign in Successfull",
-            user,
-            accessToken: access_token,
-            refreshToken: refresh_token,
+            data: {
+              user,
+              accessToken: access_token,
+              refreshToken: refresh_token,
+            },
           }
         : {
             message: "Sign in Successfull",

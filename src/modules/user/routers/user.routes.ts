@@ -1,19 +1,27 @@
 import { Router } from "express";
 import UserController from "../controllers/user.controller";
 import UserService from "../services/user.services";
+import UserRepository from "@/modules/user/repository/user.repository";
+import DeliveryAreaRepository from "@/modules/user/repository/delivery-area.repository";
+import AddressRepository from "@/modules/user/repository/address.repository";
 
 const userRouter = Router();
 
-const userService = new UserService();
+const userRepository = new UserRepository();
+const deliveryAreaRepository = new DeliveryAreaRepository();
+const addressRepository = new AddressRepository();
+
+const userService = new UserService(
+  userRepository,
+  addressRepository,
+  deliveryAreaRepository
+);
 const userController = new UserController(userService);
 
 userRouter.get("/", userController.getUserController);
 
 userRouter.get("/get-all-address", userController.getAddressesController);
-userRouter.get(
-  "/get-address",
-  userController.getDefaultAddressByIdController
-);
+userRouter.get("/get-address", userController.getDefaultAddressByIdController);
 userRouter.post("/post-address", userController.createAddressController);
 userRouter.patch(
   "/set-default-address/:addressId",

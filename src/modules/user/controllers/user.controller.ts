@@ -10,6 +10,7 @@ import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
 import UserService from "../services/user.services";
 import { AddressSchema, DeliveryAreaSchema } from "../user.schema";
+import response from "@/utils/response.utils";
 
 export default class UserController {
   constructor(private readonly userService: UserService) {}
@@ -20,7 +21,7 @@ export default class UserController {
     const user = await this.userService.findUserBydId(req.userId);
     appAssert(user, NOT_FOUND, "User not found");
 
-    return res.status(OK).json(user.omitPassword());
+    return response.ok(res, user.omitPassword());
   });
 
   getAddressesController = catchErrors(async (req, res) => {
@@ -40,14 +41,17 @@ export default class UserController {
 
     const filter = {
       userId: req.userId,
-        isDefault: true,
-    }
+      isDefault: true,
+    };
 
     const options = {
-      lean: true
-    }
+      lean: true,
+    };
 
-    const default_address = await this.userService.getDefaultAddress({ filter, options });
+    const default_address = await this.userService.getDefaultAddress({
+      filter,
+      options,
+    });
     appAssert(default_address, BAD_REQUEST, "Default address not found.");
 
     return res.status(OK).json(default_address);
