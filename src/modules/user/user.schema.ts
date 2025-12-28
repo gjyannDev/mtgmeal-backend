@@ -1,9 +1,7 @@
 import mongoose from "mongoose";
 import z from "zod";
 import { UserRole } from "./types/user.types";
-
-const emailSchema = z.email().min(1).max(55);
-const passwordSchema = z.string().min(8).max(55);
+import { emailSchema, passwordSchema } from "@/modules/auth/auth.schemas";
 
 export const ObjectIdString = z
   .string()

@@ -1,6 +1,7 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import "dotenv/config";
+import riderAdminRouter from "@/modules/auth/routers/auth.rider.routes";
 import express, { Request } from "express";
 import mongoose from "mongoose";
 import morgan from "morgan";
@@ -61,6 +62,7 @@ app.use(morgan(customColoredFormat as any));
 
 app.use("/auth", authRouter);
 app.use("/auth/admin", authAdminRouter);
+app.use("/auth/rider", riderAdminRouter);
 app.use("/user", authenticate, userRouter);
 app.use("/meal-plan", mealPlanRouter);
 app.use("/api/uploads", uploadRouter);

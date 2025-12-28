@@ -1,5 +1,5 @@
 import AppErrorCode from "../../../constants/appErrorCode";
-import { CREATED, OK, UNAUTHORIZED } from "../../../constants/httpStatusCode";
+import { UNAUTHORIZED } from "../../../constants/httpStatusCode";
 import { clearAuthCookies } from "../../../modules/auth/utils/jwt.utils";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
@@ -8,6 +8,7 @@ import {
   getRefreshTokenCookieOptions,
   setAuthCookies,
 } from "../../../utils/cookie.utils";
+import response from "../../../utils/response.utils";
 import { logger } from "../../../utils/logs.utils";
 import { UserRole } from "../../user/types/user.types";
 import { signInSchema, signUpSchema } from "../../user/user.schema";
@@ -32,13 +33,10 @@ export default class AuthController {
 
     logger.info("Processed account creation. created=%s", created);
 
-    return setAuthCookies({
-      res,
-      access_token,
-      refresh_token,
-    })
-      .status(CREATED)
-      .json(user);
+    return response.created(
+      setAuthCookies({ res, access_token, refresh_token }),
+      user
+    );
   });
 
   customerSignInController = catchErrors(async (req, res) => {
@@ -53,13 +51,20 @@ export default class AuthController {
       });
     logger.info("Processed sign in. user=%s", user.userId);
 
-    return setAuthCookies({ res, access_token, refresh_token })
-      .status(OK)
-      .json({ message: "Sign in Successfull" });
+    return response.ok(
+      setAuthCookies({ res, access_token, refresh_token }),
+      user,
+      "Sign in successful"
+    );
   });
 
   refreshController = catchErrors(async (req, res) => {
-    const refresh_token = (req.cookies?.refreshToken as string) || undefined;
+    const authHeader = req.headers?.authorization;
+    const bearer = authHeader?.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : undefined;
+
+    const refresh_token = (req.cookies?.refreshToken as string | undefined) || bearer;
     appAssert(
       refresh_token,
       UNAUTHORIZED,
@@ -82,10 +87,16 @@ export default class AuthController {
       );
     }
 
-    return res
-      .status(OK)
-      .cookie("accessToken", access_token, getAccessTokenCookieOptions())
-      .json({ message: "Access Token Refreshed" });
+    res.cookie("accessToken", access_token, getAccessTokenCookieOptions());
+
+    return response.ok(
+      res,
+      {
+        accessToken: access_token,
+        refreshToken: new_refresh_token || undefined,
+      },
+      "Access Token Refreshed"
+    );
   });
 
   verifyEmailController = catchErrors(async (req, res) => {
@@ -93,7 +104,7 @@ export default class AuthController {
 
     await this.authService.verifyEmail(verification_code);
 
-    return res.status(OK).json({ message: "Email was successfully verified" });
+    return response.ok(res, { verified: true }, "Email was successfully verified");
   });
 
   sendEmailPasswordResetController = catchErrors(async (req, res) => {
@@ -101,7 +112,7 @@ export default class AuthController {
 
     await this.authService.sendEmailPasswordReset(request_email_data);
 
-    return res.status(OK).json({ message: "Password Reset Email Send." });
+    return response.ok(res, { emailSent: true }, "Password Reset Email Sent.");
   });
 
   resetPasswordController = catchErrors(async (req, res) => {
@@ -109,9 +120,11 @@ export default class AuthController {
 
     await this.authService.resetPassword(request_data);
 
-    return clearAuthCookies(res).status(OK).json({
-      message: "Password Reset Successfull",
-    });
+    return response.ok(
+      clearAuthCookies(res),
+      { reset: true },
+      "Password Reset Successful"
+    );
   });
 
   logOutController = catchErrors(async (req, res) => {
@@ -119,9 +132,6 @@ export default class AuthController {
 
     await this.authService.logOut(accessToken);
 
-    return clearAuthCookies(res).json({
-      success: true,
-      message: "Log out successful",
-    });
+    return response.ok(clearAuthCookies(res), { loggedOut: true }, "Log out successful");
   });
 }

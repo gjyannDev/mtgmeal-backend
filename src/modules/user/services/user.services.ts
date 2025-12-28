@@ -17,15 +17,15 @@ import {
 import { AddressValueType, DeliveryAreaValueType } from "../user.schema";
 
 export default class UserService {
-  private readonly userBaseService = new BaseService<IUserDocument>(
-    new UserRepository()
-  );
+  private readonly userCrud: BaseService<IUserDocument>;
 
   constructor(
-    private readonly userRepository = new UserRepository(),
-    private readonly addressRepository = new AddressRepository(),
-    private readonly deliveryAreaRepository = new DeliveryAreaRepository()
-  ) {}
+    private readonly userRepository: UserRepository,
+    private readonly addressRepository: AddressRepository,
+    private readonly deliveryAreaRepository: DeliveryAreaRepository
+  ) {
+    this.userCrud = new BaseService<IUserDocument>(userRepository);
+  }
 
   findUserBydId = async (id: string | mongoose.Types.ObjectId) => {
     return this.userRepository.findById({ id });
@@ -52,7 +52,7 @@ export default class UserService {
     addressData: AddressValueType,
     userId: string | mongoose.Types.ObjectId
   ) => {
-    return this.userBaseService.withTransaction(
+    return this.userCrud.withTransaction(
       async (session, registerPostCommit) => {
         if (addressData.isDefault) {
           await this.addressRepository.updateAddressIsDefaultToFalse(
@@ -89,10 +89,7 @@ export default class UserService {
     userId: string | mongoose.Types.ObjectId,
     addressId: string
   ) => {
-    await this.userBaseService.updateMany(
-      { userId: userId },
-      { isDefault: false }
-    );
+    await this.userCrud.updateMany({ userId: userId }, { isDefault: false });
 
     const update = { isDefault: true };
 
