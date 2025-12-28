@@ -65,9 +65,13 @@ const WeeklyMenuDaySchema = z.object({
 });
 
 export const WeeklyMenuSchema = z.object({
-  MealPlanId: ObjectIdSchema,
+  mealPlanId: ObjectIdSchema,
   weekStart: DateSchema,
   weekEnd: DateSchema,
   status: z.enum([WeeklyMenuStatus.Published, WeeklyMenuStatus.Draft]),
   days: z.array(WeeklyMenuDaySchema).default([]),
 });
+
+export type WeeklyMenuValueTypes = z.infer<typeof WeeklyMenuSchema>;
+
+export const CreateWeeklyMenuSchema = WeeklyMenuSchema;

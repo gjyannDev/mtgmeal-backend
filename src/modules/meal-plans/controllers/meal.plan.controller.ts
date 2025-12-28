@@ -78,4 +78,18 @@ export default class MealPlanController {
 
     return response.ok(res, category_options);
   });
+
+  createWeeklyMenuController = catchErrors(async (req, res) => {
+    const data = req.body;
+
+    const { weeklyMenu } = await this.mealPlanCategoryService.createWeeklyMenu(
+      data
+    );
+    logger.info(
+      "Processed weekly menu creation weeklyMenu=%s",
+      weeklyMenu?.id
+    );
+
+    return response.created(res, weeklyMenu);
+  });
 }

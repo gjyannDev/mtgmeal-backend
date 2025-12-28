@@ -2,21 +2,35 @@ import {
   FindAllDataInCollectionParams,
   FindByIdParams,
 } from "@/shared/types/db-types";
-import mongoose, { SortOrder } from "mongoose";
+import { SortOrder } from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
-import { MealPlanCategoryType } from "../meal-plan.schema";
-import mealPlanCategoryRepository from "../repository/meal.plan.repository";
-import { IMealPlanCategoryDocument } from "../types/meal.plan.types";
+import {
+  MealPlanCategoryType,
+  WeeklyMenuValueTypes,
+} from "../meal.plan.schema";
+import {
+  IMealPlanCategoryDocument,
+  IWeeklyMenuDocument,
+} from "../types/meal.plan.types";
+import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
+import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 
 export default class MealPlanService {
   private readonly mealPlanCategoryCrud: BaseService<IMealPlanCategoryDocument>;
+  private readonly weeklyMenuCrud: BaseService<IWeeklyMenuDocument>;
 
-  constructor(private readonly mealPlanRepository: mealPlanCategoryRepository) {
+  constructor(
+    private readonly mealPlanRepository: MealPlanRepository,
+    private readonly weeklyMenuRepository: WeeklyMenuRepository
+  ) {
     this.mealPlanCategoryCrud = new BaseService<IMealPlanCategoryDocument>(
       mealPlanRepository
+    );
+    this.weeklyMenuCrud = new BaseService<IWeeklyMenuDocument>(
+      weeklyMenuRepository
     );
   }
 
@@ -71,5 +85,30 @@ export default class MealPlanService {
       filter,
       options,
     });
+  };
+
+  createWeeklyMenu = async (data: WeeklyMenuValueTypes) => {
+    const filter = {
+      mealPlanId: data.mealPlanId,
+      weekStart: data.weekStart,
+    };
+    const update = {
+      $set: {
+        mealPlanId: data.mealPlanId,
+        weekStart: data.weekStart,
+        weekEnd: data.weekEnd,
+        days: data.days,
+      },
+      $setOnInsert: { status: "draft" },
+    };
+
+    const weeklyMenu = await this.weeklyMenuRepository.createWeeklyMenu({
+      filter,
+      update,
+    });
+
+    return {
+      weeklyMenu,
+    };
   };
 }

@@ -33,23 +33,28 @@ const WeeklyMenuDaySchema = new mongoose.Schema(
 const WeeklyMenuSchema = new mongoose.Schema<
   IWeeklyMenuDocument,
   IWeeklyMenuModel
->({
-  mealPlanId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Meal Plan Category",
-    required: true,
+>(
+  {
+    mealPlanId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Meal Plan Category",
+      required: true,
+    },
+    optionCalories: { type: Number, required: true },
+    weekStart: { type: String, required: true },
+    weekEnd: { type: String, required: true },
+    status: {
+      type: String,
+      enum: Object.values(WeeklyMenuStatus),
+      default: WeeklyMenuStatus.Draft,
+      required: true,
+    },
+    days: { type: [WeeklyMenuDaySchema], default: [], required: true },
   },
-  optionCalories: { type: Number, required: true },
-  weekStart: { type: String, required: true },
-  weekEnd: { type: String, required: true },
-  status: {
-    type: String,
-    enum: Object.values(WeeklyMenuStatus),
-    default: WeeklyMenuStatus.Draft,
-    required: true,
-  },
-  days: { type: [WeeklyMenuDaySchema], default: [], required: true },
-});
+  { timestamps: true }
+);
+
+WeeklyMenuSchema.index({ mealPlanId: 1, weekStart: 1 }, { unique: true });
 
 const WeeklyMenuModel = mongoose.model<IWeeklyMenuDocument, IWeeklyMenuModel>(
   "Weekly Menu",
