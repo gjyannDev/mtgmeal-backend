@@ -388,4 +388,15 @@ export default class InventoryController {
 
     return response.ok(res, macros);
   });
+
+  getMealOptionsController = catchErrors(async (req, res) => {
+    const getMealOptions = await this.inventoryService.getMealOptions();
+    appAssert(
+      getMealOptions,
+      NOT_FOUND,
+      "Failed to get all of meals for options."
+    );
+
+    return response.ok(res, getMealOptions);
+  });
 }

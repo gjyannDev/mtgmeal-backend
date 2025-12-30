@@ -89,6 +89,10 @@ inventoryRouter.get(
   }),
   inventoryController.getMacrosPerMealIdController
 );
+inventoryRouter.get(
+  "/inventory-meals/get-options",
+  inventoryController.getMealOptionsController
+);
 
 //Post
 inventoryRouter.post(

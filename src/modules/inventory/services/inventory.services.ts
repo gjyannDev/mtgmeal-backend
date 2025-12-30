@@ -311,7 +311,7 @@ export default class InventoryService {
   }: DeleteByIdParams<IMealCategoryDocument>) => {
     const deletedMealCategory = await this.mealCategoryCrud.deleteById({
       id,
-      session
+      session,
     });
     appAssert(
       deletedMealCategory,
@@ -440,5 +440,13 @@ export default class InventoryService {
     );
 
     return deletedMacros;
+  };
+
+  getMealOptions = async () => {
+    const options = {
+      select: "_id mealName createdAt",
+    };
+
+    return this.mealCrud.findAllDataInCollection({ filter: {}, options });
   };
 }
