@@ -102,7 +102,7 @@ export default class MealPlanService {
         weekEnd: data.weekEnd,
         days: data.days,
       },
-      $setOnInsert: { status: "draft" },
+      $setOnInsert: { status: data.status },
     };
 
     const weeklyMenu = await this.weeklyMenuRepository.createWeeklyMenu({
