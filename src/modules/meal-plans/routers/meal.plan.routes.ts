@@ -63,7 +63,7 @@ mealPlanRouter.get(
   mealPlanController.getMealPlanCategoryByIdController
 );
 mealPlanRouter.get(
-  "/weekly-menus",
+  "/weekly-menu/menus",
   validateRequest({
     query: PaginatedWeeklyMenuQuerySchema
   }),

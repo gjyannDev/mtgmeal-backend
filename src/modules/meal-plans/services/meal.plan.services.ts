@@ -179,6 +179,10 @@ export default class MealPlanService {
   getWeeklyMenuTableData = async (pageIndex: number, pageSize: number) => {
     const options = {
       select: "_id weekStart weekEnd status updatedAt mealPlanId days",
+      populate: {
+        path: "mealPlanId",
+        select: "mealPlanName",
+      },
       lean: true,
     };
 
