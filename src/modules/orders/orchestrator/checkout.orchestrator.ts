@@ -5,9 +5,28 @@ import { logger } from "../../../utils/logs.utils";
 import { HandleCheckoutProccessParams } from "../../payments/types/payment.types";
 import SalesService from "../../sales/services/sales.services";
 import OrderService from "../services/orders.services";
+import OrderRepository from "@/modules/orders/repository/order.repository";
+import SubscriptionRepository from "@/modules/orders/repository/subscription.repository";
+import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
+import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
+import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
+
+const orderRepository = new OrderRepository();
+const subscriptionRepository = new SubscriptionRepository();
+const mealPlanRepository = new MealPlanRepository();
+const weeklyMenuRepository = new WeeklyMenuRepository();
+
+const mealPlanService = new MealPlanService(
+  mealPlanRepository,
+  weeklyMenuRepository
+);
 
 const salesService = new SalesService();
-const orderService = new OrderService();
+const orderService = new OrderService(
+  orderRepository,
+  subscriptionRepository,
+  mealPlanService
+);
 
 /**
  * Orchestrator: fully transactional using session.withTransaction
@@ -38,7 +57,7 @@ export const handleCheckoutProcessPaid = async ({
         );
 
         // 2) Create subscription
-        const subscription = await orderService.CreateSubscriptionService({
+        const subscription = await orderService.createSubscriptionService({
           metaData: sessionData.metadata,
           saleTransactionData: saleTransaction,
           session,
@@ -47,7 +66,7 @@ export const handleCheckoutProcessPaid = async ({
         appAssert(subscription, NOT_FOUND, "Failed to create subscription");
 
         // 3) Create orders
-        const orders = await orderService.CreateOrdersService({
+        const orders = await orderService.createOrdersService({
           subscriptionData: subscription,
           saleTransactionData: saleTransaction,
           sessionData,

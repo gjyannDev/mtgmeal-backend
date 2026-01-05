@@ -138,10 +138,12 @@ export default class MealPlanController {
       BAD_REQUEST,
       "Missing mealPlanId or dateISO"
     );
+
     const slots = await this.mealPlanService.getPublishedDaySlots(
       mealPlanId as string,
       dateISO as string
     );
-    return res.status(OK).json({ success: true, slots });
+
+    return response.ok(res, slots);
   });
 }

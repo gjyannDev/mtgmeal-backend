@@ -1,4 +1,3 @@
-
 import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
@@ -449,5 +448,29 @@ export default class InventoryService {
     };
 
     return this.mealCrud.findAllDataInCollection({ filter: {}, options });
+  };
+
+  buildMealSnapShot = async (mealId: string) => {
+    const options = {
+      lean: true,
+    };
+
+    const meal = await this.mealCrud.findById({
+      id: mealId,
+      options,
+    });
+    appAssert(meal, NOT_FOUND, "Meal not found for snapshot.");
+
+    return {
+      mealId: meal._id,
+      mealName: meal.mealName,
+      mealCategoryId: meal.mealCategoryId,
+      ingredients: (meal.ingredientEntry ?? []).map((ing: any) => ({
+        ingredientId: ing.ingredientId,
+        ingredientName: ing.ingredientName,
+        quantity: ing.quantity,
+        unit: ing.unit,
+      })),
+    };
   };
 }

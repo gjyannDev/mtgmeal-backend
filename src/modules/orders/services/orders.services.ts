@@ -1,5 +1,4 @@
 import { DateTime } from "luxon";
-import { ClientSession } from "mongoose";
 import BaseService from "../../../shared/BaseService";
 import { FindPaginatedDataParams } from "../../../shared/types/db-types";
 import { splitIntegerEven } from "../../../utils/utils";
@@ -17,18 +16,35 @@ import {
   computeDeliveryDatesWithKitchen,
   computeEndDateISO,
 } from "../utils/date.orders.utils";
+import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
+import { TargetSlotTypes } from "@/modules/meal-plans/types/meal.plan.types";
+import {
+  pickSlotsForMealsPerDayHighProteinPlan,
+  pickSlotsForMealsPerDayLifeStylePlan,
+} from "@/modules/meal-plans/utils/meal.plan.utils";
+import InventoryService from "@/modules/inventory/services/inventory.services";
+import ItemRepository from "@/modules/inventory/repository/item.repository";
+import MealRepository from "@/modules/inventory/repository/meal.repository";
+import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
+import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
+
+const itemRepository = new ItemRepository();
+const mealRepository = new MealRepository();
+const mealCategoryRepository = new MealCategoryRepository();
+const mealPlanMealRepository = new MealPlanMealRespository();
 
 export default class OrderService {
-  private readonly orderBaseService = new BaseService<IOrderDocument>(
-    new OrderRepository()
-  );
+  private readonly orderCrud: BaseService<IOrderDocument>;
 
   constructor(
-    private readonly orderRepository = new OrderRepository(),
-    private readonly subscriptionRepository = new SubscriptionRepository()
-  ) {}
+    private readonly orderRepository: OrderRepository,
+    private readonly subscriptionRepository: SubscriptionRepository,
+    private readonly mealPlanService: MealPlanService
+  ) {
+    this.orderCrud = new BaseService<IOrderDocument>(orderRepository);
+  }
 
-  CreateOrdersService = async ({
+  createOrdersService = async ({
     subscriptionData,
     saleTransactionData,
     sessionData,
@@ -36,6 +52,12 @@ export default class OrderService {
   }: CreateOrderParams) => {
     const metaData = sessionData.metadata;
     const lineItems = sessionData.line_items;
+    const inventoryService = new InventoryService(
+      itemRepository,
+      mealRepository,
+      mealCategoryRepository,
+      mealPlanMealRepository
+    );
 
     const orders: any[] = [];
 
@@ -72,6 +94,43 @@ export default class OrderService {
     for (let i = 0; i < deliveryDates.length; i++) {
       const deliveryDate = deliveryDates[i];
       const kitchenDate = kitchenDates[i];
+      let selectedMealsPerDay: TargetSlotTypes[] = [];
+
+      const isPM =
+        String(subscriptionData.deliveryWindow ?? "").toUpperCase() === "PM";
+      const menuDate = isPM
+        ? DateTime.fromISO(kitchenDate, { zone: "Asia/Manila" })
+            .plus({ days: 1 })
+            .toISODate()
+        : deliveryDate;
+
+      const daySlots = await this.mealPlanService.getPublishedDaySlots(
+        String(subscriptionData.mealPlanId),
+        menuDate ?? ""
+      );
+
+      if (!daySlots || daySlots.length === 0) {
+        return;
+      }
+
+      if (subscriptionData.mealPlanName === "High Protein Plan") {
+        selectedMealsPerDay = pickSlotsForMealsPerDayHighProteinPlan(
+          daySlots,
+          mealsPerDay
+        );
+      } else if (subscriptionData.mealPlanName === "Life Style Plan") {
+        selectedMealsPerDay = pickSlotsForMealsPerDayLifeStylePlan(
+          daySlots,
+          mealsPerDay
+        );
+      }
+
+      const meals = await Promise.all(
+        selectedMealsPerDay.map(async (s) => ({
+          slot: s.slot,
+          snapshot: await inventoryService.buildMealSnapShot(String(s.mealId)),
+        }))
+      );
 
       const perDayMealAmount = mealPerDayParts[i] ?? 0;
       const perDayDeliveryAmount = deliveryPerDayParts[i] ?? 0;
@@ -94,6 +153,7 @@ export default class OrderService {
           amount: perDayAmount,
           paymentIntentId: saleTransactionData.paymentIntentId,
           kitchenDate,
+          meals,
         },
         $setOnInsert: {
           createdFrom: "checkout_webhook",
@@ -119,7 +179,7 @@ export default class OrderService {
     sort = { createdAt: -1 },
     options = {},
   }: FindPaginatedDataParams<IOrderDocument>) => {
-    return this.orderBaseService.findPaginatedData({
+    return this.orderCrud.findPaginatedData({
       filter,
       pageIndex,
       pageSize,
@@ -128,7 +188,7 @@ export default class OrderService {
     });
   };
 
-  CreateSubscriptionService = async ({
+  createSubscriptionService = async ({
     metaData,
     saleTransactionData,
     session,

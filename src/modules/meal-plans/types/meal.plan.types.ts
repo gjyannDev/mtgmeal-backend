@@ -1,3 +1,4 @@
+import { ObjectIdSchema } from "@/shared/schema/common.schema";
 import mongoose, { Document, Model } from "mongoose";
 
 //Meal Plan Category Types
@@ -133,4 +134,9 @@ export type UpdateDaySlotsParams = {
     mealId: string;
   }[];
   status: WeeklyMenuStatus;
+};
+
+export type TargetSlotTypes = {
+  slot: MenuSlots;
+  mealId: typeof ObjectIdSchema;
 };

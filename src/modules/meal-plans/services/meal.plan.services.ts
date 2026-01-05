@@ -212,8 +212,6 @@ export default class MealPlanService {
 
     const menu = await this.weeklyMenuCrud.findOne({ filter, options });
 
-    console.log("Menu", menu)
-
     if (!menu) return null;
 
     const day = menu.days.find((d) => d.date === dateISO);
