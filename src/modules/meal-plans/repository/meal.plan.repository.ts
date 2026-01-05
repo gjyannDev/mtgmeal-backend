@@ -5,7 +5,7 @@ import {
 import { ClientSession, Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import MealPlanCategoryModel from "../models/meal-plan.category.model";
-import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
+import { IMealPlanCategoryDocument } from "../types/meal.plan.types";
 
 export default class MealPlanRepository extends BaseRepository<IMealPlanCategoryDocument> {
   constructor(model: Model<IMealPlanCategoryDocument> = MealPlanCategoryModel) {

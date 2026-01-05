@@ -66,6 +66,7 @@ class BaseRepository<T extends Document> {
     const query = this.model.countDocuments(finalFilter);
     return session ? query.session(session) : query;
   };
+
   findOrCreate = async ({
     filter,
     update,

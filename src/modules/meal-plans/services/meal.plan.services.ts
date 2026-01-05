@@ -2,21 +2,38 @@ import {
   FindAllDataInCollectionParams,
   FindByIdParams,
 } from "@/shared/types/db-types";
-import mongoose, { SortOrder } from "mongoose";
+import { SortOrder } from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
-import { CONFLICT } from "../../../constants/httpStatusCode";
+import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
-import { MealPlanCategoryType } from "../meal-plan.schema";
-import mealPlanCategoryRepository from "../repository/meal.plan.repository";
-import { IMealPlanCategoryDocument } from "../types/meal-plan.category.types";
+import {
+  MealPlanCategoryType,
+  WeeklyMenuValueTypes,
+} from "../meal.plan.schema";
+import {
+  IMealPlanCategoryDocument,
+  IWeeklyMenuDocument,
+  UpdateDaySlotsParams,
+  WeeklyMenuStatus,
+} from "../types/meal.plan.types";
+import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
+import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
+import { DateTime } from "luxon";
 
 export default class MealPlanService {
   private readonly mealPlanCategoryCrud: BaseService<IMealPlanCategoryDocument>;
+  private readonly weeklyMenuCrud: BaseService<IWeeklyMenuDocument>;
 
-  constructor(private readonly mealPlanRepository: mealPlanCategoryRepository) {
+  constructor(
+    private readonly mealPlanRepository: MealPlanRepository,
+    private readonly weeklyMenuRepository: WeeklyMenuRepository
+  ) {
     this.mealPlanCategoryCrud = new BaseService<IMealPlanCategoryDocument>(
       mealPlanRepository
+    );
+    this.weeklyMenuCrud = new BaseService<IWeeklyMenuDocument>(
+      weeklyMenuRepository
     );
   }
 
@@ -71,5 +88,112 @@ export default class MealPlanService {
       filter,
       options,
     });
+  };
+
+  createWeeklyMenu = async (data: WeeklyMenuValueTypes) => {
+    const filter = {
+      mealPlanId: data.mealPlanId,
+      weekStart: data.weekStart,
+    };
+    const update = {
+      $set: {
+        mealPlanId: data.mealPlanId,
+        weekStart: data.weekStart,
+        weekEnd: data.weekEnd,
+        days: data.days,
+      },
+      $setOnInsert: { status: data.status },
+    };
+
+    const weeklyMenu = await this.weeklyMenuRepository.createWeeklyMenu({
+      filter,
+      update,
+    });
+
+    return {
+      weeklyMenu,
+    };
+  };
+
+  updateWeeklyMenu = async ({
+    id,
+    date,
+    slots,
+    status,
+  }: UpdateDaySlotsParams) => {
+    const doc = await this.weeklyMenuCrud.findById({
+      id,
+      options: { lean: false },
+    });
+    appAssert(doc, NOT_FOUND, "Weekly menu not found");
+
+    if (status !== undefined) {
+      appAssert(
+        [WeeklyMenuStatus.Published, WeeklyMenuStatus.Draft].includes(status),
+        NOT_FOUND,
+        "Invalid status value"
+      );
+      (doc as any).status = status;
+    }
+
+    const idx = doc.days.findIndex((d) => d.date === date);
+
+    const newDay = { date: date, slots: slots as any };
+
+    if (idx >= 0) {
+      doc.days[idx] = newDay as any;
+    } else {
+      doc.days.push(newDay as any);
+    }
+
+    return (await (doc as any).save()) as IWeeklyMenuDocument;
+  };
+
+  deleteWeeklyMenu = async (id: string) => {
+    const update = {
+      isDeleted: true,
+      deletedAt: DateTime.now().setZone("Asia/Manila"),
+    };
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const deletedWeeklyMenu = await this.weeklyMenuCrud.findByIdAndUpdate({
+      id,
+      update,
+      options,
+    });
+    appAssert(
+      deletedWeeklyMenu,
+      NOT_FOUND,
+      "Deleted weekly menu not found or Already Deleted"
+    );
+
+    return {
+      deletedWeeklyMenu,
+    };
+  };
+
+  getWeeklyMenuTableData = async (pageIndex: number, pageSize: number) => {
+    const options = {
+      select: "_id weekStart weekEnd status updatedAt mealPlanId days",
+      populate: {
+        path: "mealPlanId",
+        select: "mealPlanName",
+      },
+      lean: true,
+    };
+
+    const weeklyMenu = await this.weeklyMenuCrud.findPaginatedData({
+      filter: {},
+      pageIndex,
+      pageSize,
+      sort: { createAt: 1 },
+      options,
+    });
+
+    return weeklyMenu;
   };
 }

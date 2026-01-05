@@ -12,7 +12,6 @@ import {
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
   PaginatedMealQuerySchema,
-  ParamsIdSchema,
   UpdateItemSchema,
   UpdateMealCategorySchema,
   UpdateMealPlanMealSchema,
@@ -21,6 +20,7 @@ import {
 import ItemRepository from "../repository/item.repository";
 import MealRepository from "../repository/meal.repository";
 import InventoryService from "../services/inventory.services";
+import { ParamsIdSchema } from "@/shared/schema/common.schema";
 
 const inventoryRouter = Router();
 
@@ -85,9 +85,13 @@ inventoryRouter.get(
 inventoryRouter.get(
   "/inventory-meal-plan-meals/macros",
   validateRequest({
-    query: MacrosByMealIdQuerySchema
+    query: MacrosByMealIdQuerySchema,
   }),
   inventoryController.getMacrosPerMealIdController
+);
+inventoryRouter.get(
+  "/inventory-meals/get-options",
+  inventoryController.getMealOptionsController
 );
 
 //Post
@@ -149,10 +153,10 @@ inventoryRouter.patch(
   "/inventory-meal-plan-meals/macro/:id",
   validateRequest({
     body: UpdateMealPlanMealSchema,
-    params: ParamsIdSchema
+    params: ParamsIdSchema,
   }),
   inventoryController.updateMacrosController
-)
+);
 
 //! need to make sure that you cannot delete items that is used by meal library
 //Soft delete
@@ -171,7 +175,6 @@ inventoryRouter.patch(
   inventoryController.deleteMealAndCascadeMacrosController
 );
 
-
 // Hard Delete
 inventoryRouter.delete(
   "/inventory-meal-category/:id/delete",
@@ -180,6 +183,5 @@ inventoryRouter.delete(
   }),
   inventoryController.deleteMealCategoryController
 );
-
 
 export default inventoryRouter;

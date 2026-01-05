@@ -1,0 +1,133 @@
+import response from "@/utils/response.utils";
+import AppErrorCode from "../../../constants/appErrorCode";
+import { BAD_REQUEST, NOT_FOUND, OK } from "../../../constants/httpStatusCode";
+import appAssert from "../../../utils/appAssert.utils";
+import catchErrors from "../../../utils/catchError.utils";
+import { logger } from "../../../utils/logs.utils";
+import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
+
+export default class MealPlanController {
+  constructor(private readonly mealPlanService: MealPlanService) {}
+
+  createMealPlanController = catchErrors(async (req, res) => {
+    const { mealPlan, created } =
+      await this.mealPlanService.createMealPlanCategory(req.body);
+    logger.info(
+      "Processed meal plan category creation mealPlan=%s created=%d",
+      mealPlan?.id,
+      created
+    );
+
+    return response.ok(res, mealPlan);
+  });
+
+  getMealPlanCategoryController = catchErrors(async (req, res) => {
+    const categories = await this.mealPlanService.getAllMealPlanCategories({
+      select: "-__v -updatedAt -createdAt",
+      sort: { createdAt: -1 },
+    });
+
+    return res.status(OK).json({
+      success: true,
+      count: categories.length,
+      data: categories,
+    });
+  });
+
+  getMealPlanCategoryByIdController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    appAssert(id, NOT_FOUND, "Meal Plan ID is Required.");
+
+    const options = {
+      lean: true,
+    };
+
+    const meal_plan = await this.mealPlanService.getMealPlanCategoryById({
+      id,
+      options,
+    });
+    appAssert(
+      meal_plan,
+      NOT_FOUND,
+      "Meal plan category not found",
+      AppErrorCode.MealPlanDoesNotExist
+    );
+
+    return response.ok(res, meal_plan);
+  });
+
+  getAllMealPlanCategoryOptionsController = catchErrors(async (req, res) => {
+    const options = {
+      select: "createdAt _id mealPlanName",
+    };
+
+    const category_options = await this.mealPlanService.getAllMealPlanOptions({
+      filter: {},
+      options,
+    });
+    appAssert(
+      category_options,
+      NOT_FOUND,
+      "Meal plan category options not found"
+    );
+
+    return response.ok(res, category_options);
+  });
+
+  createWeeklyMenuController = catchErrors(async (req, res) => {
+    const data = req.body;
+
+    const { weeklyMenu } = await this.mealPlanService.createWeeklyMenu(data);
+    logger.info("Processed weekly menu creation weeklyMenu=%s", weeklyMenu?.id);
+
+    return response.created(res, weeklyMenu);
+  });
+
+  updateWeeklyMenuController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    const { date, slots, status } = req.body;
+
+    appAssert(id, NOT_FOUND, "Missing ID.");
+    appAssert(
+      date && Array.isArray(slots),
+      BAD_REQUEST,
+      "Missing date or slots array"
+    );
+
+    const updatedWeeklyMenu = await this.mealPlanService.updateWeeklyMenu({
+      id,
+      date,
+      slots,
+      status,
+    });
+
+    return response.ok(res, updatedWeeklyMenu);
+  });
+
+  deleteWeeklyMenuController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    appAssert(id, NOT_FOUND, "Missing ID.");
+
+    const { deletedWeeklyMenu } = await this.mealPlanService.deleteWeeklyMenu(
+      id
+    );
+    logger.info(
+      "Delete weekly menu successfull weeklyMenu=%s",
+      deletedWeeklyMenu.id
+    );
+
+    return response.ok(res, deletedWeeklyMenu);
+  });
+
+  getWeeklyMenuTableDataController = catchErrors(async (req, res) => {
+    const pageIndex = Number(req.query.pageIndex ?? 0);
+    const pageSize = Number(req.query.pageSize ?? 10);
+
+    const weeklyMenu = await this.mealPlanService.getWeeklyMenuTableData(
+      pageIndex,
+      pageSize
+    );
+
+    return response.ok(res, weeklyMenu);
+  });
+}

@@ -6,7 +6,7 @@ import {
   MealPlanStatusEnum,
   PricePerBundle,
   ThumbnailImage,
-} from "../types/meal-plan.category.types";
+} from "../types/meal.plan.types";
 
 const ThumbnailImageSchema = new mongoose.Schema<ThumbnailImage>(
   {

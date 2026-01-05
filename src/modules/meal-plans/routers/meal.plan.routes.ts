@@ -1,15 +1,26 @@
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import { Router } from "express";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
-import MealPlanController from "../controllers/meal-plan.category.controller";
-import { CreateMealPlanCategorySchema } from "../meal-plan.schema";
+import MealPlanController from "../controllers/meal.plan.controller";
+import {
+  CreateMealPlanCategorySchema,
+  CreateWeeklyMenuSchema,
+  PaginatedWeeklyMenuQuerySchema,
+  UpdateWeeklyMenuValueTypes,
+} from "../meal.plan.schema";
 import MealPlanService from "../services/meal.plan.services";
+import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
+import { ParamsIdSchema } from "@/shared/schema/common.schema";
 
 const mealPlanRouter = Router();
 
 const mealPlanRepository = new MealPlanRepository();
+const weeklyMenuRepository = new WeeklyMenuRepository();
 
-const mealPlanService = new MealPlanService(mealPlanRepository);
+const mealPlanService = new MealPlanService(
+  mealPlanRepository,
+  weeklyMenuRepository
+);
 const mealPlanController = new MealPlanController(mealPlanService);
 
 //Post
@@ -19,6 +30,23 @@ mealPlanRouter.post(
     body: CreateMealPlanCategorySchema,
   }),
   mealPlanController.createMealPlanController
+);
+mealPlanRouter.post(
+  "/weekly-menu",
+  validateRequest({
+    body: CreateWeeklyMenuSchema,
+  }),
+  mealPlanController.createWeeklyMenuController
+);
+
+//Patch
+mealPlanRouter.patch(
+  "/weekly-menu/:id",
+  validateRequest({
+    body: UpdateWeeklyMenuValueTypes,
+    params: ParamsIdSchema,
+  }),
+  mealPlanController.updateWeeklyMenuController
 );
 
 //Get
@@ -33,6 +61,22 @@ mealPlanRouter.get(
 mealPlanRouter.get(
   "/meal-plan-categories/:id",
   mealPlanController.getMealPlanCategoryByIdController
+);
+mealPlanRouter.get(
+  "/weekly-menu/menus",
+  validateRequest({
+    query: PaginatedWeeklyMenuQuerySchema
+  }),
+  mealPlanController.getWeeklyMenuTableDataController
+)
+
+//Soft delete
+mealPlanRouter.patch(
+  "/weekly-menu/:id/deleted",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  mealPlanController.deleteWeeklyMenuController
 );
 
 export default mealPlanRouter;

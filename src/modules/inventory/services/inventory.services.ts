@@ -1,7 +1,8 @@
+
 import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
-import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal-plan.category.types";
+import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal.plan.types";
 import mongoose from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
@@ -311,7 +312,7 @@ export default class InventoryService {
   }: DeleteByIdParams<IMealCategoryDocument>) => {
     const deletedMealCategory = await this.mealCategoryCrud.deleteById({
       id,
-      session
+      session,
     });
     appAssert(
       deletedMealCategory,
@@ -440,5 +441,13 @@ export default class InventoryService {
     );
 
     return deletedMacros;
+  };
+
+  getMealOptions = async () => {
+    const options = {
+      select: "_id mealName createdAt",
+    };
+
+    return this.mealCrud.findAllDataInCollection({ filter: {}, options });
   };
 }
