@@ -196,4 +196,28 @@ export default class MealPlanService {
 
     return weeklyMenu;
   };
+
+  getPublishedDaySlots = async (mealPlanId: string, dateISO: String) => {
+    const options = {
+      lean: true,
+    };
+
+    const filter = {
+      mealPlanId,
+      status: WeeklyMenuStatus.Published,
+      weekStart: { $lte: dateISO },
+      weekEnd: { $gte: dateISO },
+      isDeleted: false,
+    };
+
+    const menu = await this.weeklyMenuCrud.findOne({ filter, options });
+
+    console.log("Menu", menu)
+
+    if (!menu) return null;
+
+    const day = menu.days.find((d) => d.date === dateISO);
+
+    return day?.slots ?? null;
+  };
 }
