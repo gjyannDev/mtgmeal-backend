@@ -110,7 +110,7 @@ export default class OrderService {
       );
 
       if (!daySlots || daySlots.length === 0) {
-        return;
+        continue;
       }
 
       if (subscriptionData.mealPlanName === "High Protein Plan") {
@@ -128,7 +128,10 @@ export default class OrderService {
       const meals = await Promise.all(
         selectedMealsPerDay.map(async (s) => ({
           slot: s.slot,
-          snapshot: await inventoryService.buildMealSnapShot(String(s.mealId)),
+          snapshot: await inventoryService.buildMealSnapShot(
+            String(s.mealId),
+            String(subscriptionData.mealPlanId)
+          ),
         }))
       );
 

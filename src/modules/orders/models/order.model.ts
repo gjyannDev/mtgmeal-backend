@@ -4,6 +4,7 @@ import {
   IOrderModel,
   OrderStatus,
 } from "../types/orders.types";
+import { MenuSlots } from "@/modules/meal-plans/types/meal.plan.types";
 
 const OrderMealIngredientSchema = new mongoose.Schema(
   {
@@ -32,7 +33,12 @@ const OrderMealSnapshotSchema = new mongoose.Schema(
       ref: "MealCategory",
       required: true,
     },
-    // nutritional: { calories: Number, protein: Number, carbs: Number, fats: Number }, // optional
+    nutritional: {
+      calories: Number,
+      protein: Number,
+      carbs: Number,
+      fats: Number,
+    },
     ingredients: { type: [OrderMealIngredientSchema], default: [] },
   },
   { _id: false }
@@ -42,7 +48,7 @@ const OrderMealSchema = new mongoose.Schema(
   {
     slot: {
       type: String,
-      enum: ["breakfast", "snack", "meal1", "meal2", "meal3"],
+      enum: MenuSlots,
       required: true,
     },
     snapshot: { type: OrderMealSnapshotSchema, required: true },

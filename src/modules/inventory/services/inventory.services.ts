@@ -450,7 +450,7 @@ export default class InventoryService {
     return this.mealCrud.findAllDataInCollection({ filter: {}, options });
   };
 
-  buildMealSnapShot = async (mealId: string) => {
+  buildMealSnapShot = async (mealId: string, mealPlanId: string) => {
     const options = {
       lean: true,
     };
@@ -461,10 +461,22 @@ export default class InventoryService {
     });
     appAssert(meal, NOT_FOUND, "Meal not found for snapshot.");
 
+    const nutritional = await this.mealPlanMealCrud.findOne({
+      filter: {
+        mealPlanId: new mongoose.Types.ObjectId(mealPlanId),
+        mealId: new mongoose.Types.ObjectId(mealId),
+      },
+      options: {
+        lean: true,
+      },
+    });
+    appAssert(nutritional, NOT_FOUND, "Nutritional not found for snapshot.");
+
     return {
       mealId: meal._id,
       mealName: meal.mealName,
       mealCategoryId: meal.mealCategoryId,
+      nutritional: nutritional.nutritional,
       ingredients: (meal.ingredientEntry ?? []).map((ing: any) => ({
         ingredientId: ing.ingredientId,
         ingredientName: ing.ingredientName,
