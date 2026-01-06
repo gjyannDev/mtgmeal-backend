@@ -1,8 +1,6 @@
 import { DateTime } from "luxon";
-import { ClientSession } from "mongoose";
 import BaseService from "../../../shared/BaseService";
 import { FindPaginatedDataParams } from "../../../shared/types/db-types";
-import { splitIntegerEven } from "../../../utils/utils";
 import OrderRepository from "../repository/order.repository";
 import SubscriptionRepository from "../repository/subscription.repository";
 import {
@@ -17,66 +15,101 @@ import {
   computeDeliveryDatesWithKitchen,
   computeEndDateISO,
 } from "../utils/date.orders.utils";
+import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
+import { TargetSlotTypes } from "@/modules/meal-plans/types/meal.plan.types";
+import {
+  pickSlotsForMealsPerDayHighProteinPlan,
+  pickSlotsForMealsPerDayLifeStylePlan,
+} from "@/modules/meal-plans/utils/meal.plan.utils";
+import InventoryService from "@/modules/inventory/services/inventory.services";
+import ItemRepository from "@/modules/inventory/repository/item.repository";
+import MealRepository from "@/modules/inventory/repository/meal.repository";
+import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
+import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
+
+const itemRepository = new ItemRepository();
+const mealRepository = new MealRepository();
+const mealCategoryRepository = new MealCategoryRepository();
+const mealPlanMealRepository = new MealPlanMealRespository();
 
 export default class OrderService {
-  private readonly orderBaseService = new BaseService<IOrderDocument>(
-    new OrderRepository()
-  );
+  private readonly orderCrud: BaseService<IOrderDocument>;
 
   constructor(
-    private readonly orderRepository = new OrderRepository(),
-    private readonly subscriptionRepository = new SubscriptionRepository()
-  ) {}
+    private readonly orderRepository: OrderRepository,
+    private readonly subscriptionRepository: SubscriptionRepository,
+    private readonly mealPlanService: MealPlanService
+  ) {
+    this.orderCrud = new BaseService<IOrderDocument>(orderRepository);
+  }
 
-  CreateOrdersService = async ({
+  createOrdersService = async ({
     subscriptionData,
     saleTransactionData,
     sessionData,
     session,
   }: CreateOrderParams) => {
     const metaData = sessionData.metadata;
-    const lineItems = sessionData.line_items;
+    const inventoryService = new InventoryService(
+      itemRepository,
+      mealRepository,
+      mealCategoryRepository,
+      mealPlanMealRepository
+    );
 
     const orders: any[] = [];
 
     // Dates
     const deliveryDates: string[] = subscriptionData.deliveryDates;
     const kitchenDates: string[] = subscriptionData.kitchenDates;
-    const days = deliveryDates.length;
-
-    //TODO: Re check the computation of amount per day
-    //Meal plan pricing details
-    const unitPrice = Math.round(metaData.unitPrice);
 
     const mealsPerDay = Number(
       metaData.mealsPerDay ?? subscriptionData.mealsPerday ?? 1
     );
-    const quantity = Number(
-      metaData.quantity ?? subscriptionData.quantity ?? 1
-    );
-
-    const deliveryFee =
-      lineItems.find((li: any) => /delivery/i.test(String(li.name ?? "")))
-        ?.amount ?? 0;
-    const totalDeliveryFee = Math.round(Number(deliveryFee ?? 0));
-
-    const totalPaid = Math.round(Number(saleTransactionData.amount ?? 0));
-    const totalMealAmount =
-      unitPrice && mealsPerDay
-        ? unitPrice * mealsPerDay * quantity * days
-        : Math.max(0, totalPaid - totalDeliveryFee);
-
-    const mealPerDayParts = splitIntegerEven(totalMealAmount, days);
-    const deliveryPerDayParts = splitIntegerEven(totalDeliveryFee, days);
 
     for (let i = 0; i < deliveryDates.length; i++) {
       const deliveryDate = deliveryDates[i];
       const kitchenDate = kitchenDates[i];
+      let selectedMealsPerDay: TargetSlotTypes[] = [];
 
-      const perDayMealAmount = mealPerDayParts[i] ?? 0;
-      const perDayDeliveryAmount = deliveryPerDayParts[i] ?? 0;
+      const isPM =
+        String(subscriptionData.deliveryWindow ?? "").toUpperCase() === "PM";
+      const menuDate = isPM
+        ? DateTime.fromISO(kitchenDate, { zone: "Asia/Manila" })
+            .plus({ days: 1 })
+            .toISODate()
+        : deliveryDate;
 
-      const perDayAmount = perDayMealAmount + perDayDeliveryAmount;
+      const daySlots = await this.mealPlanService.getPublishedDaySlots(
+        String(subscriptionData.mealPlanId),
+        menuDate ?? ""
+      );
+
+      if (!daySlots || daySlots.length === 0) {
+        continue;
+      }
+
+      if (subscriptionData.mealPlanName === "High Protein Plan") {
+        selectedMealsPerDay = pickSlotsForMealsPerDayHighProteinPlan(
+          daySlots,
+          mealsPerDay
+        );
+      } else if (subscriptionData.mealPlanName === "Life Style Plan") {
+        selectedMealsPerDay = pickSlotsForMealsPerDayLifeStylePlan(
+          daySlots,
+          mealsPerDay
+        );
+      }
+
+      const meals = await Promise.all(
+        selectedMealsPerDay.map(async (s) => ({
+          slot: s.slot,
+          snapshot: await inventoryService.buildMealSnapShot(
+            String(s.mealId),
+            String(subscriptionData.mealPlanId)
+          ),
+        }))
+      );
 
       const filter = { subscriptionId: subscriptionData._id, deliveryDate };
 
@@ -91,9 +124,9 @@ export default class OrderService {
           deliveryType: subscriptionData.deliveryType,
           deliveryArea: metaData.deliveryArea,
           orderStatus: OrderStatus.Scheduled,
-          amount: perDayAmount,
           paymentIntentId: saleTransactionData.paymentIntentId,
           kitchenDate,
+          meals,
         },
         $setOnInsert: {
           createdFrom: "checkout_webhook",
@@ -119,7 +152,7 @@ export default class OrderService {
     sort = { createdAt: -1 },
     options = {},
   }: FindPaginatedDataParams<IOrderDocument>) => {
-    return this.orderBaseService.findPaginatedData({
+    return this.orderCrud.findPaginatedData({
       filter,
       pageIndex,
       pageSize,
@@ -128,7 +161,7 @@ export default class OrderService {
     });
   };
 
-  CreateSubscriptionService = async ({
+  createSubscriptionService = async ({
     metaData,
     saleTransactionData,
     session,

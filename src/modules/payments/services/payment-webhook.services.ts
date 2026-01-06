@@ -1,4 +1,4 @@
-import agenda from "../../../queues/payment.queue";
+import agenda from "../../../queues/agenda.client";
 import { logger } from "../../../utils/logs.utils";
 
 export const handlePaymentWebhookService = async (

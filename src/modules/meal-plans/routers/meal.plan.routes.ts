@@ -65,10 +65,10 @@ mealPlanRouter.get(
 mealPlanRouter.get(
   "/weekly-menu/menus",
   validateRequest({
-    query: PaginatedWeeklyMenuQuerySchema
+    query: PaginatedWeeklyMenuQuerySchema,
   }),
   mealPlanController.getWeeklyMenuTableDataController
-)
+);
 
 //Soft delete
 mealPlanRouter.patch(
@@ -77,6 +77,12 @@ mealPlanRouter.patch(
     params: ParamsIdSchema,
   }),
   mealPlanController.deleteWeeklyMenuController
+);
+
+//Testing
+mealPlanRouter.get(
+  "/weekly-menu/day-slots",
+  mealPlanController.getPublishedDaySlotsController
 );
 
 export default mealPlanRouter;

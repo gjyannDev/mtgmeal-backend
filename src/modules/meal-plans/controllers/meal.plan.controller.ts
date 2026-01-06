@@ -130,4 +130,20 @@ export default class MealPlanController {
 
     return response.ok(res, weeklyMenu);
   });
+
+  getPublishedDaySlotsController = catchErrors(async (req, res) => {
+    const { mealPlanId, dateISO } = req.query;
+    appAssert(
+      mealPlanId && dateISO,
+      BAD_REQUEST,
+      "Missing mealPlanId or dateISO"
+    );
+
+    const slots = await this.mealPlanService.getPublishedDaySlots(
+      mealPlanId as string,
+      dateISO as string
+    );
+
+    return response.ok(res, slots);
+  });
 }

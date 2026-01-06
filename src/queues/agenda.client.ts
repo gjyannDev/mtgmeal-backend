@@ -13,6 +13,6 @@ agenda.on("success", (job) =>
 );
 agenda.on("fail", (err, job) =>
   console.error(`Job ${job.attrs.name} failed:`, err.message)
-);  
+);
 
 export default agenda;

@@ -2,6 +2,7 @@ import mongoose, { ClientSession, Document, Model } from "mongoose";
 import { MetaDataValueTypes } from "../../payments/payment.schema";
 import { SessionData } from "../../payments/types/payment.types";
 import { ISaleTransactionDocument } from "../../sales/types/sales.types";
+import { MenuSlots } from "@/modules/meal-plans/types/meal.plan.types";
 
 export enum SubscriptionStatus {
   Active = "active",
@@ -49,6 +50,27 @@ export interface ISubscriptionDocument
 export interface ISubscriptionModel
   extends Model<ISubscriptionDocument, {}, ISubscriptionMethods> {}
 
+export interface IOrderMealIngredient {
+  ingredientId: mongoose.Types.ObjectId;
+  ingredientName: string;
+  quantity: number;
+  unit: string;
+}
+
+export interface IOrderMealSnapshot {
+  mealId: mongoose.Types.ObjectId;
+  mealName: string;
+  mealCategoryId: mongoose.Types.ObjectId;
+  ingredients: IOrderMealIngredient[];
+  // nutritional?: { calories: number; protein: number; carbs: number; fats: number }; // optional
+}
+
+export interface IOrderMeal {
+  slot: MenuSlots;
+  snapshot: IOrderMealSnapshot;
+  // servings?: number; // optional
+}
+
 export interface IOrder {
   userId: mongoose.Schema.Types.ObjectId;
   subscriptionId: mongoose.Schema.Types.ObjectId;
@@ -62,6 +84,7 @@ export interface IOrder {
   amount: number;
   paymentIntentId: string;
   kitchenDate: string;
+  meals: IOrderMeal[];
 }
 
 export interface IOrderMethods {}

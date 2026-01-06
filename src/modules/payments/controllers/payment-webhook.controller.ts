@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { PAYMONGO_WEBHOOK_SECRET_KEY } from "../../../config/env";
 import AppErrorCode from "../../../constants/appErrorCode";
 import { BAD_REQUEST, OK } from "../../../constants/httpStatusCode";
-import agenda from "../../../queues/payment.queue";
+import agenda from "../../../queues/agenda.client";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";

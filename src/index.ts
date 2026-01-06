@@ -21,8 +21,8 @@ import paymentRouter from "./modules/payments/routers/payment.routes";
 import salesRouter from "./modules/sales/routers/sales.routes";
 import uploadRouter from "./modules/uploads/routers/uploads.routes";
 import userRouter from "./modules/user/routers/user.routes";
-import "./queues/payment.job";
-import agenda from "./queues/payment.queue";
+import "./queues/jobs";
+import agenda from "./queues/agenda.client";
 import { customColoredFormat } from "./utils/logs.utils";
 
 const app = express();

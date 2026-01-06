@@ -4,8 +4,60 @@ import {
   IOrderModel,
   OrderStatus,
 } from "../types/orders.types";
+import { MenuSlots } from "@/modules/meal-plans/types/meal.plan.types";
 
-const orderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
+const OrderMealIngredientSchema = new mongoose.Schema(
+  {
+    ingredientId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Item",
+      required: true,
+    },
+    ingredientName: { type: String, required: true },
+    quantity: { type: Number, required: true },
+    unit: { type: String, required: true },
+  },
+  { _id: false }
+);
+
+const OrderMealSnapshotSchema = new mongoose.Schema(
+  {
+    mealId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Meals",
+      required: true,
+    },
+    mealName: { type: String, required: true },
+    mealCategoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "MealCategory",
+      required: true,
+    },
+    nutritional: {
+      calories: Number,
+      protein: Number,
+      carbs: Number,
+      fats: Number,
+    },
+    ingredients: { type: [OrderMealIngredientSchema], default: [] },
+  },
+  { _id: false }
+);
+
+const OrderMealSchema = new mongoose.Schema(
+  {
+    slot: {
+      type: String,
+      enum: MenuSlots,
+      required: true,
+    },
+    snapshot: { type: OrderMealSnapshotSchema, required: true },
+    // servings: { type: Number, default: 1 }, // optional
+  },
+  { _id: false }
+);
+
+const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -35,13 +87,14 @@ const orderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
     amount: { type: Number, required: true },
     paymentIntentId: { type: String, required: true },
     kitchenDate: { type: String, required: true },
+    meals: { type: [OrderMealSchema], default: [] },
   },
   { timestamps: true }
 );
 
 const Order = mongoose.model<IOrderDocument, IOrderModel>(
   "Orders",
-  orderSchema
+  OrderSchema
 );
 
 export default Order;
