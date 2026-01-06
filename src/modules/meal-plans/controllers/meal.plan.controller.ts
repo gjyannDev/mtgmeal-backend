@@ -146,4 +146,5 @@ export default class MealPlanController {
 
     return response.ok(res, slots);
   });
+
 }

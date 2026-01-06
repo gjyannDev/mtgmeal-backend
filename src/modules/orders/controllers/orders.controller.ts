@@ -1,7 +1,9 @@
-import { OK } from "../../../constants/httpStatusCode";
+import appAssert from "@/utils/appAssert.utils";
+import { NOT_FOUND, OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
 import OrderService from "../services/orders.services";
 import { parseEncodedQueryDateToISO } from "../utils/date.orders.utils";
+import response from "@/utils/response.utils";
 
 export default class OrderController {
   constructor(private readonly orderService: OrderService) {}
@@ -52,5 +54,15 @@ export default class OrderController {
     });
 
     return res.status(OK).json(orders);
+  });
+
+  getAllCustomerSubscriptionsController = catchErrors(async (req, res) => {
+    const { userId } = req.params;
+    appAssert(userId, NOT_FOUND, "User ID is Missing.");
+
+    const { subscriptions } =
+      await this.orderService.getAllCustomerSubscriptions(userId);
+
+    return response.ok(res, subscriptions);
   });
 }
