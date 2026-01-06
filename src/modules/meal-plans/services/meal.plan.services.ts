@@ -20,6 +20,7 @@ import {
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import { DateTime } from "luxon";
+import agenda from "@/queues/agenda.client";
 
 export default class MealPlanService {
   private readonly mealPlanCategoryCrud: BaseService<IMealPlanCategoryDocument>;
@@ -95,6 +96,7 @@ export default class MealPlanService {
       mealPlanId: data.mealPlanId,
       weekStart: data.weekStart,
     };
+
     const update = {
       $set: {
         mealPlanId: data.mealPlanId,
@@ -109,6 +111,16 @@ export default class MealPlanService {
       filter,
       update,
     });
+
+    console.log("Weekly Menu Status", weeklyMenu.status);
+    console.log("Weekly Menu Status", WeeklyMenuStatus.Published);
+
+    if (weeklyMenu.status === WeeklyMenuStatus.Published) {
+      await agenda.now("backfill missing orders", {
+        mealPlanId: weeklyMenu.mealPlanId,
+        weekStartISO: weeklyMenu.weekStart,
+      });
+    }
 
     return {
       weeklyMenu,
