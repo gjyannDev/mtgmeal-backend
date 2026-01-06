@@ -65,4 +65,15 @@ export default class OrderController {
 
     return response.ok(res, subscriptions);
   });
+
+  getOrdersSubscriptionController = catchErrors(async (req, res) => {
+    const { subscriptionId } = req.params;
+    appAssert(subscriptionId, NOT_FOUND, "Subscription ID is Missing.");
+
+    const { orders } = await this.orderService.getOrdersSubscription(
+      subscriptionId
+    );
+
+    return response.ok(res, orders);
+  });
 }

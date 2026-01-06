@@ -249,4 +249,23 @@ export default class OrderService {
       subscriptions,
     };
   };
+
+  getOrdersSubscription = async (subscriptionId: string) => {
+    const options = {
+      select: "_id orderStatus kitchenDate deliveryDate",
+      lean: true,
+    };
+
+    const orders = await this.orderCrud.findAllDataInCollection({
+      filter: {
+        subscriptionId,
+      },
+      options,
+    });
+    appAssert(orders, NOT_FOUND, "Failed to get all of the orders.");
+
+    return {
+      orders,
+    };
+  };
 }
