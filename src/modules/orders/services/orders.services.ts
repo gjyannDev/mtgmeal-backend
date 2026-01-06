@@ -225,10 +225,10 @@ export default class OrderService {
   getAllCustomerSubscriptions = async (userId: string) => {
     const options = {
       select:
-        "_id createdAt startDate endDate mealPlanName daysOccurences subscriptionStatus deliveryType deliveryWindow calories",
+        "_id createdAt startDate endDate mealPlanName daysOccurences subscriptionStatus deliveryType deliveryWindow calories saleTransactionId",
       populate: {
         path: "saleTransactionId",
-        select: "metadata",
+        select: "metadata.address",
       },
       lean: true,
     };

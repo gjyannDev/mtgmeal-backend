@@ -39,6 +39,7 @@ export type FindAllDataInCollectionParams<T extends Document> = {
     session?: ClientSession;
     lean?: boolean;
     select?: string | string[] | Record<string, 0 | 1>;
+    populate?: PopulateOptions | PopulateOptions[] | string | string[];
   };
 };
 

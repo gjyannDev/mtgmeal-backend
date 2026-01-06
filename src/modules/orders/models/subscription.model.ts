@@ -22,7 +22,7 @@ const subscriptionSchema = new mongoose.Schema<
     },
     saleTransactionId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "SaleTransaction",
+      ref: "Sale Transactions",
       required: true,
     },
     mealPlanName: { type: String, required: true },
