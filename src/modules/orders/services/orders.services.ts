@@ -228,7 +228,7 @@ export default class OrderService {
         "_id createdAt startDate endDate mealPlanName daysOccurences subscriptionStatus deliveryType deliveryWindow calories saleTransactionId",
       populate: {
         path: "saleTransactionId",
-        select: "metadata.address",
+        select: "metadata.address metadata.label",
       },
       lean: true,
     };

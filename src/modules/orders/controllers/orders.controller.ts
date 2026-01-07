@@ -53,7 +53,7 @@ export default class OrderController {
       options,
     });
 
-    return res.status(OK).json(orders);
+    return response.ok(res, orders);
   });
 
   getAllCustomerSubscriptionsController = catchErrors(async (req, res) => {
