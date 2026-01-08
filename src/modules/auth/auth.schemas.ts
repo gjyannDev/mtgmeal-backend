@@ -1,3 +1,4 @@
+import { ObjectIdSchema } from "@/shared/schema/common.schema";
 import z from "zod";
 
 export const verificationCodeSchema = z.string().min(1).max(24);
@@ -28,12 +29,20 @@ export const signInSchema = z
   })
   .strict();
 
-  type SignInValues = z.Infer<typeof signInSchema>
+type SignInValues = z.Infer<typeof signInSchema>;
 
-  export type AuthFormValues = SignInValues
-
+export type AuthFormValues = SignInValues;
 
 export const resetPasswordScehma = z.object({
   password: passwordSchema,
   verificationCode: verificationCodeSchema,
+});
+
+export const resetPasswordByIdSchema = z.object({
+  password: passwordSchema,
+});
+
+export const resetPasswordSelfServiceSchema = z.object({
+  currentPassword: passwordSchema,
+  newPassword: passwordSchema,
 });

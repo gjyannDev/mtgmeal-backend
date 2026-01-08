@@ -15,6 +15,14 @@ authRouter.post(
   authController.sendEmailPasswordResetController
 );
 authRouter.post("/password/reset", authController.resetPasswordController);
+authRouter.patch(
+  "/password/reset/:userId",
+  authController.resetPasswordByUserIdController
+);
+authRouter.patch(
+  "/password/change/:userId",
+  authController.changePasswordSelfServiceController
+);
 
 //Get
 authRouter.get("/logout", authController.logOutController);

@@ -35,7 +35,12 @@ import {
 } from "../../user/types/user.types";
 import SessionRepository from "../repository/session.repository";
 import VerificationCodeRepository from "../repository/verification.repository";
-import { ResetPasswordParams, VerificationCodeType } from "../types/auth.types";
+import {
+  ResetPasswordByUserIdParams,
+  ResetPasswordParams,
+  ResetPasswordSelfServiceParams,
+  VerificationCodeType,
+} from "../types/auth.types";
 import { sendEmail } from "../utils/email.utils";
 import {
   getPasswordResetTemplate,
@@ -386,4 +391,70 @@ export default class AuthService {
 
     return true;
   }
+
+  resetPasswordByUserId = async ({
+    password,
+    userId,
+  }: ResetPasswordByUserIdParams) => {
+    const update = { password: await hashValue(password) };
+    const options = { new: true };
+
+    const update_password = await this.userRepository.findByIdAndUpdate({
+      id: userId,
+      update,
+      options,
+    });
+    appAssert(
+      update_password,
+      INTERNAL_SERVER_ERROR,
+      "Failed to reset password",
+      AppErrorCode.FAILEDRESETPASSWORD
+    );
+
+    // Invalidate all active sessions for this user (logout everywhere)
+    await this.sessionRepository.deleteMany({ filter: { userId } });
+
+    return {
+      user: update_password.omitPassword(),
+    };
+  };
+
+  // Self-service password reset: requires current password, then sets new password and invalidates sessions
+  resetPasswordSelfService = async ({
+    userId,
+    currentPassword,
+    newPassword,
+  }: ResetPasswordSelfServiceParams) => {
+    const user = await this.userRepository.findById({ id: userId });
+    appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
+
+    const isMatch = await user.comparePassword(currentPassword);
+    appAssert(
+      isMatch,
+      UNAUTHORIZED,
+      "Invalid current password",
+      AppErrorCode.InvalidEmailPassword
+    );
+
+    const update = { password: await hashValue(newPassword) };
+    const options = { new: true };
+
+    const update_password = await this.userRepository.findByIdAndUpdate({
+      id: userId,
+      update,
+      options,
+    });
+    appAssert(
+      update_password,
+      INTERNAL_SERVER_ERROR,
+      "Failed to reset password",
+      AppErrorCode.FAILEDRESETPASSWORD
+    );
+
+    await this.sessionRepository.deleteMany({ filter: { userId } });
+
+    return {
+      user: update_password.omitPassword(),
+    };
+  };
 }
