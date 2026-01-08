@@ -1,6 +1,16 @@
 import { Router } from "express";
 import AuthController from "../controllers/auth.controller";
 import AuthService from "../services/auth.services";
+import { validateRequest } from "../../../middleware/validate-request.middleware";
+import { ParamsIdSchema } from "@/shared/schema/common.schema";
+import {
+  VerifyEmailParamsSchema,
+  sendEmailRequestSchema,
+  resetPasswordScehma,
+  resetPasswordByIdSchema,
+  resetPasswordSelfServiceSchema,
+} from "../auth.schemas";
+import { signInSchema, signUpSchema } from "../../user/user.schema";
 
 const authRouter = Router();
 
@@ -8,25 +18,47 @@ const authService = new AuthService();
 const authController = new AuthController(authService);
 
 //Post
-authRouter.post("/signup", authController.signUpController);
-authRouter.post("/signin", authController.customerSignInController);
+authRouter.post(
+  "/signup",
+  validateRequest({ body: signUpSchema }),
+  authController.signUpController
+);
+authRouter.post(
+  "/signin",
+  validateRequest({ body: signInSchema }),
+  authController.customerSignInController
+);
 authRouter.post(
   "/password/forgot",
+  validateRequest({ body: sendEmailRequestSchema }),
   authController.sendEmailPasswordResetController
 );
-authRouter.post("/password/reset", authController.resetPasswordController);
+authRouter.post(
+  "/password/reset",
+  validateRequest({ body: resetPasswordScehma }),
+  authController.resetPasswordController
+);
 authRouter.patch(
   "/password/reset/:userId",
+  validateRequest({ body: resetPasswordByIdSchema, params: ParamsIdSchema }),
   authController.resetPasswordByUserIdController
 );
 authRouter.patch(
   "/password/change/:userId",
+  validateRequest({
+    body: resetPasswordSelfServiceSchema,
+    params: ParamsIdSchema,
+  }),
   authController.changePasswordSelfServiceController
 );
 
 //Get
 authRouter.get("/logout", authController.logOutController);
 authRouter.get("/refresh", authController.refreshController);
-authRouter.get("/email/verify/:code", authController.verifyEmailController);
+authRouter.get(
+  "/email/verify/:code",
+  validateRequest({ params: VerifyEmailParamsSchema }),
+  authController.verifyEmailController
+);
 
 export default authRouter;

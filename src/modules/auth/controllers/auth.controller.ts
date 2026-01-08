@@ -11,24 +11,16 @@ import {
 import response from "../../../utils/response.utils";
 import { logger } from "../../../utils/logs.utils";
 import { UserRole } from "../../user/types/user.types";
-import { signInSchema, signUpSchema } from "../../user/user.schema";
-import {
-  emailSchema,
-  resetPasswordByIdSchema,
-  resetPasswordScehma,
-  resetPasswordSelfServiceSchema,
-  verificationCodeSchema,
-} from "../auth.schemas";
 import AuthService from "../services/auth.services";
 
 export default class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   signUpController = catchErrors(async (req, res) => {
-    const request_data = signUpSchema.parse({
+    const request_data = {
       ...req.body,
       userAgent: req.headers["user-agent"],
-    });
+    };
 
     const { user, access_token, refresh_token, created } =
       await this.authService.createCustomerAccount(request_data);
@@ -42,10 +34,10 @@ export default class AuthController {
   });
 
   customerSignInController = catchErrors(async (req, res) => {
-    const request_data = signInSchema.parse({
+    const request_data = {
       ...req.body,
       userAgent: req.headers["user-agent"],
-    });
+    };
 
     const { user, access_token, refresh_token } =
       await this.authService.signInAccount(request_data, {
@@ -103,9 +95,7 @@ export default class AuthController {
   });
 
   verifyEmailController = catchErrors(async (req, res) => {
-    const verification_code = verificationCodeSchema.parse(req.params.code);
-
-    await this.authService.verifyEmail(verification_code);
+    await this.authService.verifyEmail(req.params.code);
 
     return response.ok(
       res,
@@ -115,17 +105,13 @@ export default class AuthController {
   });
 
   sendEmailPasswordResetController = catchErrors(async (req, res) => {
-    const request_email_data = emailSchema.parse(req.body.email);
-
-    await this.authService.sendEmailPasswordReset(request_email_data);
+    await this.authService.sendEmailPasswordReset(req.body.email);
 
     return response.ok(res, { emailSent: true }, "Password Reset Email Sent.");
   });
 
   resetPasswordController = catchErrors(async (req, res) => {
-    const request_data = resetPasswordScehma.parse(req.body);
-
-    await this.authService.resetPassword(request_data);
+    await this.authService.resetPassword(req.body);
 
     return response.ok(
       clearAuthCookies(res),
@@ -148,7 +134,7 @@ export default class AuthController {
 
   resetPasswordByUserIdController = catchErrors(async (req, res) => {
     const { userId } = req.params;
-    const { password } = resetPasswordByIdSchema.parse(req.body);
+    const { password } = req.body;
 
     appAssert(userId, NOT_FOUND, "Missing User ID.");
 
@@ -162,8 +148,7 @@ export default class AuthController {
 
   changePasswordSelfServiceController = catchErrors(async (req, res) => {
     const { userId } = req.params;
-    const { currentPassword, newPassword } =
-      resetPasswordSelfServiceSchema.parse(req.body);
+    const { currentPassword, newPassword } = req.body;
 
     appAssert(userId, NOT_FOUND, "Missing User ID.");
 

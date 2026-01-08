@@ -1,4 +1,3 @@
-import { ObjectIdSchema } from "@/shared/schema/common.schema";
 import z from "zod";
 
 export const verificationCodeSchema = z.string().min(1).max(24);
@@ -45,4 +44,12 @@ export const resetPasswordByIdSchema = z.object({
 export const resetPasswordSelfServiceSchema = z.object({
   currentPassword: passwordSchema,
   newPassword: passwordSchema,
+});
+
+export const sendEmailRequestSchema = z.object({
+  email: emailSchema,
+});
+
+export const VerifyEmailParamsSchema = z.object({
+  code: verificationCodeSchema,
 });
