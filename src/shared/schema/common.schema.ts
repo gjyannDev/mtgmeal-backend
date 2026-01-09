@@ -22,7 +22,13 @@ export const ParamsUserIdSchema = z.object({
 });
 
 export const ParamsSubscriptionIdSchema = z.object({
-  subscriptionId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
+  subscriptionId: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
+});
+
+export const ParamsAddressIdSchema = z.object({
+  addressId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
 });
 
 export const PaginationQuerySchema = z.object({

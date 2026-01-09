@@ -99,9 +99,7 @@ class BaseRepository<T extends Document> {
     const session = options?.session;
 
     if (Object.keys(setUpdate).length === 0) {
-      const query = this.model.findById(id).session(session ?? null);
-
-      return options?.lean ? query.lean() : query;
+      return null;
     }
 
     const mongoUpdate = { $set: setUpdate };

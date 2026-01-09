@@ -1,10 +1,4 @@
-import mongoose from "mongoose";
-import {
-  BAD_REQUEST,
-  CREATED,
-  NOT_FOUND,
-  OK,
-} from "../../../constants/httpStatusCode";
+import { BAD_REQUEST, NOT_FOUND } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
@@ -106,5 +100,18 @@ export default class UserController {
     const create_area = await this.userService.createDeliveryArea(request_body);
 
     return response.created(res, create_area);
+  });
+
+  updateAddressController = catchErrors(async (req, res) => {
+    const { addressId } = req.params;
+    const data = req.body;
+    appAssert(addressId, NOT_FOUND, "Address ID is Missing.");
+
+    const udpatedAddresss = await this.userService.updateAddress(
+      addressId,
+      data
+    );
+
+    return response.ok(res, udpatedAddresss);
   });
 }

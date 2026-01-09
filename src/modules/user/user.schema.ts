@@ -40,6 +40,13 @@ export const AddressSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
 });
 
+export const CreateAddressSchema = AddressSchema;
+
+export const UpdateAddressSchema = CreateAddressSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  { message: "At least one field must be provided for update" }
+);
+
 //Delivery Area Schema
 export const DeliveryAreaSchema = z.object({
   areaName: z.string().nonempty().min(1, "Area name is required."),
