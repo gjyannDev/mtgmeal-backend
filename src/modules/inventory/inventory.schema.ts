@@ -1,20 +1,18 @@
 import { Types } from "mongoose";
 import z from "zod";
 import { UnitEnum } from "./types/inventory.types";
-import { ObjectIdSchema, PaginationQuerySchema } from "@/shared/schema/common.schema";
+import {
+  ObjectIdSchema,
+  PaginationQuerySchema,
+} from "@/shared/schema/common.schema";
 
 export const ItemUnitSchema = z
   .enum([
     UnitEnum.Kilogram,
     UnitEnum.Gram,
     UnitEnum.Piece,
-    UnitEnum.Pieces,
-    UnitEnum.Miligram,
-    UnitEnum.Pound,
-    UnitEnum.Ounce,
     UnitEnum.Liter,
-    UnitEnum.Gallon,
-    UnitEnum.Milimiter,
+    UnitEnum.Milliliter,
   ] as const)
   .refine((val) => Object.values(UnitEnum).includes(val), {
     message: "Unit must be a valid option",
@@ -91,7 +89,6 @@ export const IngredientEntrySchema = z.object({
       message: "Invalid ingredient ID",
     })
     .transform((val) => new Types.ObjectId(val)),
-  ingredientName: z.string().min(1, "Ingredient name cannot be empty."),
   quantity: z.number().min(1, "Quantity is required."),
   unit: ItemUnitSchema,
 });
@@ -200,13 +197,14 @@ export const CreateMealPlanMealSchema = z.object({
 
 export type MealPlanMealValueType = z.infer<typeof CreateMealPlanMealSchema>;
 
-export const UpdateMealPlanMealSchema = CreateMealPlanMealSchema.partial().refine(
-  (data) => Object.keys(data).length > 0,
-  { message: "At least one field must be provided for update" }
-);
+export const UpdateMealPlanMealSchema =
+  CreateMealPlanMealSchema.partial().refine(
+    (data) => Object.keys(data).length > 0,
+    { message: "At least one field must be provided for update" }
+  );
 
 export const MacrosByMealIdQuerySchema = z.object({
   mealId: ObjectIdSchema,
 });
 
-export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>
+export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>;
