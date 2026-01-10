@@ -240,7 +240,7 @@ export default class OrderService {
       options,
     });
     appAssert(
-      subscriptions,
+      subscriptions !== null && subscriptions !== undefined,
       NOT_FOUND,
       "Failed to get all of the subscriptions."
     );
@@ -262,7 +262,11 @@ export default class OrderService {
       },
       options,
     });
-    appAssert(orders, NOT_FOUND, "Failed to get all of the orders.");
+    appAssert(
+      orders !== null && orders !== undefined,
+      NOT_FOUND,
+      "Failed to get all of the orders."
+    );
 
     return {
       orders,

@@ -32,7 +32,7 @@ type SignInValues = z.Infer<typeof signInSchema>;
 
 export type AuthFormValues = SignInValues;
 
-export const resetPasswordScehma = z.object({
+export const resetPasswordSchema = z.object({
   password: passwordSchema,
   verificationCode: verificationCodeSchema,
 });

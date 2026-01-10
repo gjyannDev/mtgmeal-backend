@@ -126,7 +126,7 @@ export default class UserService {
 
   updateAddress = async (addressId: string, data: AddressValueType) => {
     if (data.isDefault === true) {
-      return this.userCrud.withTransaction(async (session) => {
+      return this.addressCrud.withTransaction(async (session) => {
         const existing = await this.addressRepository.findById({
           id: addressId,
           options: { lean: true },

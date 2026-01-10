@@ -2,14 +2,11 @@ import { Router } from "express";
 import AuthController from "../controllers/auth.controller";
 import AuthService from "../services/auth.services";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
-import {
-  ParamsIdSchema,
-  ParamsUserIdSchema,
-} from "@/shared/schema/common.schema";
+import { ParamsUserIdSchema } from "@/shared/schema/common.schema";
 import {
   VerifyEmailParamsSchema,
   sendEmailRequestSchema,
-  resetPasswordScehma,
+  resetPasswordSchema,
   resetPasswordByIdSchema,
   resetPasswordSelfServiceSchema,
 } from "../auth.schemas";
@@ -38,7 +35,7 @@ authRouter.post(
 );
 authRouter.post(
   "/password/reset",
-  validateRequest({ body: resetPasswordScehma }),
+  validateRequest({ body: resetPasswordSchema }),
   authController.resetPasswordController
 );
 authRouter.patch(
