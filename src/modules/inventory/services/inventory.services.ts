@@ -4,7 +4,11 @@ import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.m
 import { IMealPlanMealDocument } from "@/modules/meal-plans/types/meal.plan.types";
 import mongoose from "mongoose";
 import AppErrorCode from "../../../constants/appErrorCode";
-import { CONFLICT, NOT_FOUND } from "../../../constants/httpStatusCode";
+import {
+  BAD_REQUEST,
+  CONFLICT,
+  NOT_FOUND,
+} from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import {
   DeleteByIdParams,
@@ -27,13 +31,95 @@ import {
   IItemsDocument,
   IMealCategoryDocument,
   IMealsDocument,
+  UnitEnum,
 } from "../types/inventory.types";
+import { getUnitCategory } from "@/modules/inventory/utils/inventory.utils";
 
 export default class InventoryService {
   private readonly itemCrud: BaseService<IItemsDocument>;
   private readonly mealCrud: BaseService<IMealsDocument>;
   private readonly mealCategoryCrud: BaseService<IMealCategoryDocument>;
   private readonly mealPlanMealCrud: BaseService<IMealPlanMealDocument>;
+
+  private async assertMealIngredientUnitsCompatible(
+    ingredientEntry: Array<{
+      ingredientId: any;
+      unit: UnitEnum;
+      quantity: number;
+    }>
+  ) {
+    if (!ingredientEntry || ingredientEntry.length === 0) return;
+
+    const ingredientIds = ingredientEntry.map((i) => i.ingredientId);
+
+    // DB is the source-of-truth for ingredient units.
+    const items = await this.itemCrud.findAllDataInCollection({
+      filter: { _id: { $in: ingredientIds } } as any,
+      options: { select: "_id itemName unit", lean: true } as any,
+    });
+
+    const itemById = new Map<string, any>();
+    for (const item of items as any[]) {
+      itemById.set(String(item._id), item);
+    }
+
+    for (const ing of ingredientEntry) {
+      const item = itemById.get(String(ing.ingredientId));
+
+      appAssert(
+        item,
+        BAD_REQUEST,
+        `Ingredient not found: ${String(ing.ingredientId)}`
+      );
+
+      const itemCategory = getUnitCategory(item.unit);
+      const mealCategory = getUnitCategory(ing.unit);
+
+      // Allow conversion ONLY within the same category.
+      // This also enforces: count (pc/pcs) never mixes with mass/volume.
+      appAssert(
+        itemCategory === mealCategory,
+        BAD_REQUEST,
+        `Unit mismatch for "${item.itemName}". Item unit is "${item.unit}" (${itemCategory}) but meal provided "${ing.unit}" (${mealCategory}).`
+      );
+    }
+  }
+
+  private async assertNoIngredientUnitChangeOnUpdate(params: {
+    mealId: string | any;
+    nextIngredientEntry: Array<{
+      ingredientId: any;
+      unit: UnitEnum;
+      quantity: number;
+    }>;
+  }) {
+    const { mealId, nextIngredientEntry } = params;
+    if (!nextIngredientEntry || nextIngredientEntry.length === 0) return;
+
+    const currentMeal = await this.mealCrud.findById({
+      id: mealId,
+      options: { select: "ingredientEntry", lean: true } as any,
+    });
+    appAssert(currentMeal, NOT_FOUND, "Meal not found.");
+
+    const currentUnitByIngredientId = new Map<string, UnitEnum>();
+    for (const ing of (currentMeal as any).ingredientEntry ?? []) {
+      currentUnitByIngredientId.set(String(ing.ingredientId), ing.unit);
+    }
+
+    // Hard rule: if ingredient already exists on the meal, unit must not change.
+    for (const nextIng of nextIngredientEntry) {
+      const key = String(nextIng.ingredientId);
+      const currentUnit = currentUnitByIngredientId.get(key);
+      if (!currentUnit) continue; // new ingredient being added is allowed
+
+      appAssert(
+        currentUnit === nextIng.unit,
+        BAD_REQUEST,
+        `You cannot change unit for an existing ingredient (${key}). Current unit is "${currentUnit}" but provided "${nextIng.unit}".`
+      );
+    }
+  }
 
   constructor(
     private readonly itemRepository: ItemRepository,
@@ -155,6 +241,9 @@ export default class InventoryService {
       AppErrorCode.MealNameExist
     );
 
+    // Allow conversion later, but only if ingredient units are compatible by category.
+    await this.assertMealIngredientUnitsCompatible(data.ingredientEntry as any);
+
     const meal = await this.mealRepository.createMeal(data);
 
     const created = meal
@@ -172,6 +261,18 @@ export default class InventoryService {
     update,
     options,
   }: FindByIdAndUpdateParams<IMealsDocument>) => {
+    // If the client updates the recipe, enforce:
+    // 1) unit must not change for existing ingredients (hard rule)
+    // 2) ingredient unit category must match the Item's unit category (conversion-safe)
+    const nextIngredientEntry = (update as any)?.ingredientEntry;
+    if (nextIngredientEntry) {
+      await this.assertNoIngredientUnitChangeOnUpdate({
+        mealId: id,
+        nextIngredientEntry,
+      });
+      await this.assertMealIngredientUnitsCompatible(nextIngredientEntry);
+    }
+
     const updatedMeal = await this.mealCrud.findByIdAndUpdate({
       id,
       update,

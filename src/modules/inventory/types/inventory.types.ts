@@ -4,18 +4,12 @@ export enum UnitEnum {
   Kilogram = "kg",
   Gram = "g",
   Piece = "pc",
-  Pieces = "pcs",
-  Miligram = "mg",
-  Pound = "lb",
-  Ounce = "oz",
   Liter = "L",
-  Gallon = "gl",
-  Milimiter = "ml",
+  Milliliter = "ml",
 }
 
 export interface IMealIngredient {
   ingredientId: Types.ObjectId;
-  ingredientName: string;
   quantity: number;
   unit: UnitEnum;
 }

@@ -1,0 +1,76 @@
+import { UnitEnum } from "../types/inventory.types";
+
+type UnitCategory = "mass" | "volume" | "count";
+
+export function normalizeUnit(unit: string): UnitEnum {
+  const u = String(unit ?? "")
+    .trim()
+    .toLowerCase();
+
+  switch (u) {
+    case "kg":
+      return UnitEnum.Kilogram;
+    case "g":
+      return UnitEnum.Gram;
+    case "l":
+      return UnitEnum.Liter;
+    case "ml":
+      return UnitEnum.Milliliter;
+    case "pc":
+      return UnitEnum.Piece;
+
+    default:
+      throw new Error(`Unsupported unit: ${unit}`);
+  }
+}
+
+export function getUnitCategory(unit: UnitEnum): UnitCategory {
+  if ([UnitEnum.Kilogram, UnitEnum.Gram].includes(unit)) return "mass";
+  if ([UnitEnum.Liter, UnitEnum.Milliliter].includes(unit)) return "volume";
+  if ([UnitEnum.Piece].includes(unit)) return "count";
+  throw new Error(`Unsupported unit category: ${unit}`);
+}
+
+function factorToBase(unit: UnitEnum): number {
+  // base units: mass -> grams, volume -> milliliters, count -> pieces
+  switch (unit) {
+    // mass -> grams
+    case UnitEnum.Kilogram:
+      return 1000;
+    case UnitEnum.Gram:
+      return 1;
+
+    // volume -> ml
+    case UnitEnum.Liter:
+      return 1000;
+    case UnitEnum.Milliliter:
+      return 1;
+
+    // count -> pc
+    case UnitEnum.Piece:
+      return 1;
+
+    default:
+      throw new Error(`Missing factor for unit: ${unit}`);
+  }
+}
+
+export function convertQuantityStrict(
+  quantity: number,
+  fromUnit: UnitEnum,
+  toUnit: UnitEnum
+): number {
+  if (!Number.isFinite(quantity))
+    throw new Error(`Invalid quantity: ${quantity}`);
+
+  const fromCat = getUnitCategory(fromUnit);
+  const toCat = getUnitCategory(toUnit);
+
+  // This is the "pc is not the same" enforcement:
+  if (fromCat !== toCat) {
+    throw new Error(`Incompatible units: ${fromUnit} -> ${toUnit}`);
+  }
+
+  const base = quantity * factorToBase(fromUnit);
+  return base / factorToBase(toUnit);
+}
