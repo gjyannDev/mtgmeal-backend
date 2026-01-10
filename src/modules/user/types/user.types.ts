@@ -1,4 +1,6 @@
+import { AddressSchema } from "@/modules/user/user.schema";
 import mongoose, { Document, Model } from "mongoose";
+import z from "zod";
 
 export enum UserRole {
   Customer = "customer",
@@ -69,6 +71,8 @@ export interface IAddressDocument extends IAddress, Document, IAddressMethods {}
 
 export interface IAddressModel
   extends Model<IAddressDocument, {}, IAddressMethods> {}
+
+export type AddressValueType = z.infer<typeof AddressSchema>;
 
 // Delivery Area
 export interface IDeliveryArea {

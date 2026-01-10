@@ -7,6 +7,7 @@ import {
   CreateOrderParams,
   CreateSubscriptionParams,
   IOrderDocument,
+  ISubscriptionDocument,
   OrderStatus,
   SubscriptionStatus,
 } from "../types/orders.types";
@@ -26,6 +27,8 @@ import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealRepository from "@/modules/inventory/repository/meal.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
+import appAssert from "@/utils/appAssert.utils";
+import { NOT_FOUND } from "@/constants/httpStatusCode";
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
@@ -34,6 +37,7 @@ const mealPlanMealRepository = new MealPlanMealRespository();
 
 export default class OrderService {
   private readonly orderCrud: BaseService<IOrderDocument>;
+  private readonly subscriptionCrud: BaseService<ISubscriptionDocument>;
 
   constructor(
     private readonly orderRepository: OrderRepository,
@@ -41,6 +45,9 @@ export default class OrderService {
     private readonly mealPlanService: MealPlanService
   ) {
     this.orderCrud = new BaseService<IOrderDocument>(orderRepository);
+    this.subscriptionCrud = new BaseService<ISubscriptionDocument>(
+      subscriptionRepository
+    );
   }
 
   createOrdersService = async ({
@@ -213,5 +220,56 @@ export default class OrderService {
       });
 
     return subscription;
+  };
+
+  getAllCustomerSubscriptions = async (userId: string) => {
+    const options = {
+      select:
+        "_id createdAt startDate endDate mealPlanName daysOccurences subscriptionStatus deliveryType deliveryWindow calories saleTransactionId",
+      populate: {
+        path: "saleTransactionId",
+        select: "metadata.address metadata.label",
+      },
+      lean: true,
+    };
+
+    const subscriptions = await this.subscriptionCrud.findAllDataInCollection({
+      filter: {
+        userId,
+      },
+      options,
+    });
+    appAssert(
+      subscriptions !== null && subscriptions !== undefined,
+      NOT_FOUND,
+      "Failed to get all of the subscriptions."
+    );
+
+    return {
+      subscriptions,
+    };
+  };
+
+  getOrdersSubscription = async (subscriptionId: string) => {
+    const options = {
+      select: "_id orderStatus kitchenDate deliveryDate",
+      lean: true,
+    };
+
+    const orders = await this.orderCrud.findAllDataInCollection({
+      filter: {
+        subscriptionId,
+      },
+      options,
+    });
+    appAssert(
+      orders !== null && orders !== undefined,
+      NOT_FOUND,
+      "Failed to get all of the orders."
+    );
+
+    return {
+      orders,
+    };
   };
 }

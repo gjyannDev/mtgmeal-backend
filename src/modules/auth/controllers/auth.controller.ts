@@ -1,5 +1,5 @@
 import AppErrorCode from "../../../constants/appErrorCode";
-import { UNAUTHORIZED } from "../../../constants/httpStatusCode";
+import { NOT_FOUND, UNAUTHORIZED } from "../../../constants/httpStatusCode";
 import { clearAuthCookies } from "../../../modules/auth/utils/jwt.utils";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
@@ -11,22 +11,16 @@ import {
 import response from "../../../utils/response.utils";
 import { logger } from "../../../utils/logs.utils";
 import { UserRole } from "../../user/types/user.types";
-import { signInSchema, signUpSchema } from "../../user/user.schema";
-import {
-  emailSchema,
-  resetPasswordScehma,
-  verificationCodeSchema,
-} from "../auth.schemas";
 import AuthService from "../services/auth.services";
 
 export default class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   signUpController = catchErrors(async (req, res) => {
-    const request_data = signUpSchema.parse({
+    const request_data = {
       ...req.body,
       userAgent: req.headers["user-agent"],
-    });
+    };
 
     const { user, access_token, refresh_token, created } =
       await this.authService.createCustomerAccount(request_data);
@@ -40,10 +34,10 @@ export default class AuthController {
   });
 
   customerSignInController = catchErrors(async (req, res) => {
-    const request_data = signInSchema.parse({
+    const request_data = {
       ...req.body,
       userAgent: req.headers["user-agent"],
-    });
+    };
 
     const { user, access_token, refresh_token } =
       await this.authService.signInAccount(request_data, {
@@ -64,7 +58,8 @@ export default class AuthController {
       ? authHeader.slice(7)
       : undefined;
 
-    const refresh_token = (req.cookies?.refreshToken as string | undefined) || bearer;
+    const refresh_token =
+      (req.cookies?.refreshToken as string | undefined) || bearer;
     appAssert(
       refresh_token,
       UNAUTHORIZED,
@@ -100,25 +95,23 @@ export default class AuthController {
   });
 
   verifyEmailController = catchErrors(async (req, res) => {
-    const verification_code = verificationCodeSchema.parse(req.params.code);
+    await this.authService.verifyEmail(req.params.code);
 
-    await this.authService.verifyEmail(verification_code);
-
-    return response.ok(res, { verified: true }, "Email was successfully verified");
+    return response.ok(
+      res,
+      { verified: true },
+      "Email was successfully verified"
+    );
   });
 
   sendEmailPasswordResetController = catchErrors(async (req, res) => {
-    const request_email_data = emailSchema.parse(req.body.email);
-
-    await this.authService.sendEmailPasswordReset(request_email_data);
+    await this.authService.sendEmailPasswordReset(req.body.email);
 
     return response.ok(res, { emailSent: true }, "Password Reset Email Sent.");
   });
 
   resetPasswordController = catchErrors(async (req, res) => {
-    const request_data = resetPasswordScehma.parse(req.body);
-
-    await this.authService.resetPassword(request_data);
+    await this.authService.resetPassword(req.body);
 
     return response.ok(
       clearAuthCookies(res),
@@ -132,6 +125,43 @@ export default class AuthController {
 
     await this.authService.logOut(accessToken);
 
-    return response.ok(clearAuthCookies(res), { loggedOut: true }, "Log out successful");
+    return response.ok(
+      clearAuthCookies(res),
+      { loggedOut: true },
+      "Log out successful"
+    );
+  });
+
+  resetPasswordByUserIdController = catchErrors(async (req, res) => {
+    const { userId } = req.params;
+    const { password } = req.body;
+
+    appAssert(userId, NOT_FOUND, "Missing User ID.");
+
+    await this.authService.resetPasswordByUserId({
+      password,
+      userId,
+    });
+
+    return response.ok(res, { reset: true }, "Password Reset Successful");
+  });
+
+  changePasswordSelfServiceController = catchErrors(async (req, res) => {
+    const { userId } = req.params;
+    const { currentPassword, newPassword } = req.body;
+
+    appAssert(userId, NOT_FOUND, "Missing User ID.");
+
+    await this.authService.resetPasswordSelfService({
+      userId,
+      currentPassword,
+      newPassword,
+    });
+
+    return response.ok(
+      clearAuthCookies(res),
+      { reset: true },
+      "Password Changed Successfully"
+    );
   });
 }

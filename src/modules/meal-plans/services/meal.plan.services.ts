@@ -112,9 +112,6 @@ export default class MealPlanService {
       update,
     });
 
-    console.log("Weekly Menu Status", weeklyMenu.status);
-    console.log("Weekly Menu Status", WeeklyMenuStatus.Published);
-
     if (weeklyMenu.status === WeeklyMenuStatus.Published) {
       await agenda.now("backfill missing orders", {
         mealPlanId: weeklyMenu.mealPlanId,

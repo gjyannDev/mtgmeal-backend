@@ -1,10 +1,4 @@
-import mongoose from "mongoose";
-import {
-  BAD_REQUEST,
-  CREATED,
-  NOT_FOUND,
-  OK,
-} from "../../../constants/httpStatusCode";
+import { BAD_REQUEST, NOT_FOUND } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
@@ -33,7 +27,7 @@ export default class UserController {
     });
     appAssert(get_addresss, NOT_FOUND, "Failed to get all address.");
 
-    return res.status(OK).json(get_addresss);
+    return response.ok(res, get_addresss);
   });
 
   getDefaultAddressByIdController = catchErrors(async (req, res) => {
@@ -54,7 +48,7 @@ export default class UserController {
     });
     appAssert(default_address, BAD_REQUEST, "Default address not found.");
 
-    return res.status(OK).json(default_address);
+    return response.ok(res, default_address);
   });
 
   createAddressController = catchErrors(async (req, res) => {
@@ -73,7 +67,7 @@ export default class UserController {
       created
     );
 
-    return res.status(CREATED).json(address);
+    return response.created(res, address);
   });
 
   setDefaultAddressController = catchErrors(async (req, res) => {
@@ -87,7 +81,7 @@ export default class UserController {
       addressId
     );
 
-    return res.status(OK).json(set_default);
+    return response.ok(res, set_default);
   });
 
   getAllDeliveryAreaController = catchErrors(async (req, res) => {
@@ -97,7 +91,7 @@ export default class UserController {
     });
     appAssert(get_area, BAD_REQUEST, "Failed to get all of the delivery area.");
 
-    return res.status(OK).json(get_area);
+    return response.ok(res, get_area);
   });
 
   createDeliveryAreaController = catchErrors(async (req, res) => {
@@ -105,6 +99,19 @@ export default class UserController {
 
     const create_area = await this.userService.createDeliveryArea(request_body);
 
-    return res.status(CREATED).json(create_area);
+    return response.created(res, create_area);
+  });
+
+  updateAddressController = catchErrors(async (req, res) => {
+    const { addressId } = req.params;
+    const data = req.body;
+    appAssert(addressId, NOT_FOUND, "Address ID is Missing.");
+
+    const udpatedAddresss = await this.userService.updateAddress(
+      addressId,
+      data
+    );
+
+    return response.ok(res, udpatedAddresss);
   });
 }

@@ -113,7 +113,7 @@ export default class MealPlanController {
     );
     logger.info(
       "Delete weekly menu successfull weeklyMenu=%s",
-      deletedWeeklyMenu.id
+      deletedWeeklyMenu
     );
 
     return response.ok(res, deletedWeeklyMenu);

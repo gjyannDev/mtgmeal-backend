@@ -99,9 +99,7 @@ class BaseRepository<T extends Document> {
     const session = options?.session;
 
     if (Object.keys(setUpdate).length === 0) {
-      const query = this.model.findById(id).session(session ?? null);
-
-      return options?.lean ? query.lean() : query;
+      return null;
     }
 
     const mongoUpdate = { $set: setUpdate };
@@ -131,12 +129,13 @@ class BaseRepository<T extends Document> {
     filter = {},
     options,
   }: FindAllDataInCollectionParams<T>) => {
-    const { sort, session, lean, select } = options ?? {};
+    const { sort, session, lean, select, populate } = options ?? {};
 
     let query = this.model.find(filter);
 
     if (select) query = query.select(select);
     if (sort) query = query.sort(sort);
+    if (populate) query = query.populate(populate as any);
     if (session) query = query.session(session);
 
     return lean ? query.lean() : query;
