@@ -21,6 +21,10 @@ import ItemRepository from "../repository/item.repository";
 import MealRepository from "../repository/meal.repository";
 import InventoryService from "../services/inventory.services";
 import { ParamsIdSchema } from "@/shared/schema/common.schema";
+import OrderRepository from "@/modules/orders/repository/order.repository";
+import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
+import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
+import { KitchenStockController } from "@/modules/inventory/controllers/kitchen.stock.controller";
 
 const inventoryRouter = Router();
 
@@ -28,6 +32,8 @@ const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
 const mealCategoryRepository = new MealCategoryRepository();
 const mealPlanMealRepository = new MealPlanMealRespository();
+const orderRepository = new OrderRepository();
+const kitchenStockRepository = new KitchenStockRepository();
 
 const inventoryService = new InventoryService(
   itemRepository,
@@ -35,7 +41,15 @@ const inventoryService = new InventoryService(
   mealCategoryRepository,
   mealPlanMealRepository
 );
+
+const kitchenStockService = new KitchenStockService(
+  kitchenStockRepository,
+  itemRepository,
+  orderRepository
+);
+
 const inventoryController = new InventoryController(inventoryService);
+const kitchenStockController = new KitchenStockController(kitchenStockService);
 
 //Get
 //TODO: in paginated with query make sure it's strict on the query
@@ -92,6 +106,10 @@ inventoryRouter.get(
 inventoryRouter.get(
   "/inventory-meals/get-options",
   inventoryController.getMealOptionsController
+);
+inventoryRouter.get(
+  "/kitchen-stock/aggregate",
+  kitchenStockController.aggregateKitchenIngredientController
 );
 
 //Post

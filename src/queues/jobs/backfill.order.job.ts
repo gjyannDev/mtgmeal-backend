@@ -68,8 +68,6 @@ agenda.define(
       options: subscriptionOptions,
     });
 
-    console.log("Subscription: ", subscription);
-
     for (const sub of subscription) {
       // For each deliveryDate in the subscription within week
       const dates: string[] = (sub.deliveryDates ?? []).filter(
