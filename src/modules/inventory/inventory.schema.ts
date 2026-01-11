@@ -82,16 +82,39 @@ export const PaginatedItemQuerySchema = PaginationQuerySchema.merge(
   });
 
 // Meal Library Zod Schema
-export const IngredientEntrySchema = z.object({
-  ingredientId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: "Invalid ingredient ID",
-    })
-    .transform((val) => new Types.ObjectId(val)),
-  quantity: z.number().min(1, "Quantity is required."),
-  unit: ItemUnitSchema,
-});
+export const IngredientEntrySchema = z
+  .object({
+    ingredientId: z
+      .string()
+      .refine((val) => Types.ObjectId.isValid(val), {
+        message: "Invalid ingredient ID",
+      })
+      .transform((val) => new Types.ObjectId(val)),
+    quantity: z.number().positive("Quantity must be greater than 0."),
+    unit: ItemUnitSchema,
+  })
+  .superRefine((val, ctx) => {
+    const u = val.unit;
+    const q = val.quantity;
+
+    const min = u === UnitEnum.Kilogram || u === UnitEnum.Liter ? 0.01 : 1;
+    const needsInteger = u === UnitEnum.Piece;
+
+    if (q < min) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Minimum is ${min} for unit ${u}`,
+        path: ["quantity"],
+      });
+    }
+    if (needsInteger && !Number.isInteger(q)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pieces must be a whole number",
+        path: ["quantity"],
+      });
+    }
+  });
 
 export const NutritionalSchema = z.object({
   calories: z.number().default(0),

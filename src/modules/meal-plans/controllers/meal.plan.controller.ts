@@ -88,10 +88,12 @@ export default class MealPlanController {
     const { date, slots, status } = req.body;
 
     appAssert(id, NOT_FOUND, "Missing ID.");
+    const isStatusUpdate = typeof status !== "undefined";
+    const isDayUpdate = typeof date !== "undefined" && Array.isArray(slots);
     appAssert(
-      date && Array.isArray(slots),
+      isStatusUpdate || isDayUpdate,
       BAD_REQUEST,
-      "Missing date or slots array"
+      "Provide either status or date+slots"
     );
 
     const updatedWeeklyMenu = await this.mealPlanService.updateWeeklyMenu({

@@ -100,14 +100,14 @@ export default class KitchenStockService {
       } else {
         previous.requiredQuantity += converted;
       }
-
-      appAssert(
-        missing.length,
-        NOT_FOUND,
-        `Missing Items for ingredientIds: ${missing.join(", ")}`
-      );
-
-      return Array.from(totalsByIngredient.values());
     }
+
+    appAssert(
+      !missing.length,
+      NOT_FOUND,
+      `Missing Items for ingredientIds: ${missing.join(", ")}`
+    );
+
+    return Array.from(totalsByIngredient.values());
   };
 }

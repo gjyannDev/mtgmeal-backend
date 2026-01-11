@@ -43,6 +43,21 @@ export default class OrderRepository extends BaseRepository<IOrderDocument> {
           totalQty: { $sum: "$meals.snapshot.ingredients.quantity" },
         },
       },
+      // Populate ingredientName from Items collection using ingredientId
+      {
+        $lookup: {
+          from: "items",
+          localField: "_id.ingredientId",
+          foreignField: "_id",
+          as: "item",
+        },
+      },
+      { $unwind: { path: "$item", preserveNullAndEmptyArrays: true } },
+      {
+        $addFields: {
+          ingredientName: { $ifNull: ["$item.itemName", "$ingredientName"] },
+        },
+      },
     ]);
 
     return aggregatedIng;
