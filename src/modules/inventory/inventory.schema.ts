@@ -22,8 +22,8 @@ export const ItemUnitSchema = z
 export const ItemSchema = z.object({
   sku: z
     .string()
-    .min(1, { message: "SKU is required" })
-    .transform((val) => val.toUpperCase().trim()),
+    .transform((val) => val.toUpperCase().trim())
+    .optional(),
   itemName: z
     .string()
     .min(1, { message: "Item name is required" })

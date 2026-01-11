@@ -26,8 +26,11 @@ export function normalizeUnit(unit: string): UnitEnum {
 
 export function getUnitCategory(unit: UnitEnum): UnitCategory {
   if ([UnitEnum.Kilogram, UnitEnum.Gram].includes(unit)) return "mass";
+
   if ([UnitEnum.Liter, UnitEnum.Milliliter].includes(unit)) return "volume";
+
   if ([UnitEnum.Piece].includes(unit)) return "count";
+
   throw new Error(`Unsupported unit category: ${unit}`);
 }
 
@@ -72,5 +75,23 @@ export function convertQuantityStrict(
   }
 
   const base = quantity * factorToBase(fromUnit);
+
   return base / factorToBase(toUnit);
 }
+
+// Helper to build SKU base from item name
+export const buildSkuBase = (name?: string) => {
+  if (!name) return "ITEM";
+
+  const words = name.split(/\s+/).filter(Boolean);
+
+  if (words.length > 1) {
+    return words
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 3)
+      .toUpperCase();
+  }
+
+  return name.slice(0, 3).toUpperCase();
+};

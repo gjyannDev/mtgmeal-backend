@@ -34,6 +34,8 @@ const itemSchema = new mongoose.Schema<IItemsDocument, IItemsModel>(
   }
 );
 
+// Note: SKU is required; generation is handled in the service layer.
+
 // Unique only for active (non-deleted) documents. This allows re-creating the same
 itemSchema.index(
   { sku: 1 },

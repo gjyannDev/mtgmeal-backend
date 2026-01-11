@@ -33,13 +33,24 @@ import {
   IMealsDocument,
   UnitEnum,
 } from "../types/inventory.types";
-import { getUnitCategory } from "@/modules/inventory/utils/inventory.utils";
+import {
+  buildSkuBase,
+  getUnitCategory,
+} from "@/modules/inventory/utils/inventory.utils";
 
 export default class InventoryService {
   private readonly itemCrud: BaseService<IItemsDocument>;
   private readonly mealCrud: BaseService<IMealsDocument>;
   private readonly mealCategoryCrud: BaseService<IMealCategoryDocument>;
   private readonly mealPlanMealCrud: BaseService<IMealPlanMealDocument>;
+
+  private skuExists = async (sku: string) => {
+    const found = await this.itemCrud.findOne({
+      filter: { sku, isDeleted: false } as any,
+      options: { select: "_id", lean: true } as any,
+    });
+    return !!found;
+  };
 
   private async assertMealIngredientUnitsCompatible(
     ingredientEntry: Array<{
@@ -147,6 +158,16 @@ export default class InventoryService {
       "Item Name Already Exist.",
       AppErrorCode.ItemNameExist
     );
+
+    // Normalize or auto-generate SKU if missing
+    const normalizedSku = (data as any).sku
+      ? String((data as any).sku).trim()
+      : "";
+    if (!normalizedSku) {
+      (data as any).sku = await this.generateUniqueSku(data.itemName);
+    } else {
+      (data as any).sku = normalizedSku.toUpperCase();
+    }
 
     const item = await this.itemRepository.createItem(data);
 
@@ -585,5 +606,22 @@ export default class InventoryService {
         unit: ing.unit,
       })),
     };
+  };
+
+  generateUniqueSku = async (itemName: string) => {
+    const base = buildSkuBase(itemName);
+    // Try a few random candidates before falling back to timestamp
+    for (let i = 0; i < 5; i++) {
+      const candidate = `${base}-${Math.random()
+        .toString(36)
+        .slice(2, 8)
+        .toUpperCase()}`;
+
+      const exists = await this.skuExists(candidate);
+
+      if (!exists) return candidate;
+    }
+
+    return `${base}-${Date.now().toString(36).toUpperCase()}`;
   };
 }
