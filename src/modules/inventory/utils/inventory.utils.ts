@@ -133,3 +133,18 @@ export const fromBaseUnit = (value: number, unit: string): number => {
       return value;
   }
 };
+
+export const unitMultiplier = (unit: string) => {
+  switch (unit) {
+    case UnitEnum.Kilogram:
+      return 1000; // grams
+    case UnitEnum.Liter:
+      return 1000; // ml
+    case UnitEnum.Gram:
+    case UnitEnum.Milliliter:
+    case UnitEnum.Piece:
+      return 1;
+    default:
+      return 1;
+  }
+};

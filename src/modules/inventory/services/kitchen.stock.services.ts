@@ -16,6 +16,7 @@ import {
   fromBaseUnit,
   normalizeUnit,
   toBaseUnit,
+  unitMultiplier,
 } from "@/modules/inventory/utils/inventory.utils";
 import OrderRepository from "@/modules/orders/repository/order.repository";
 import { IOrderDocument } from "@/modules/orders/types/orders.types";
@@ -115,136 +116,122 @@ export default class KitchenStockService {
   };
 
   duductEndOfDayKitchenStock = async (kitchenDateISO: string) => {
-    return this.itemCrud.withTransaction(
-      async (session, registerPostCommit) => {
-        const kitchenDate =
-          kitchenDateISO ?? DateTime.now().setZone("Asia/Manila").toISODate();
-        appAssert(kitchenDate, NOT_FOUND, "Kitchen Date Not Found.");
+    return this.itemCrud.withTransaction(async (session) => {
+      const kitchenDate =
+        kitchenDateISO ?? DateTime.now().setZone("Asia/Manila").toISODate();
+      appAssert(kitchenDate, NOT_FOUND, "Kitchen Date Not Found.");
 
-        const isInventoryDeductExist =
-          await this.inventoryDeductionCrud.findOne({
-            filter: { kitchenDate },
-          });
+      // check if already processed
+      const isInventoryDeductExist = await this.inventoryDeductionCrud.findOne({
+        filter: { kitchenDate },
+      });
 
-        if (isInventoryDeductExist?.status === DeductionRunStatus.Completed) {
-          return { skipped: true, reason: "already_completed", kitchenDate };
-        }
+      if (isInventoryDeductExist?.status === DeductionRunStatus.Completed)
+        return { skipped: true, reason: "already_completed", kitchenDate };
 
-        if (isInventoryDeductExist?.status === DeductionRunStatus.Processing) {
-          return { skipped: true, reason: "already_processing", kitchenDate };
-        }
+      if (isInventoryDeductExist?.status === DeductionRunStatus.Processing)
+        return { skipped: true, reason: "already_processing", kitchenDate };
 
-        const runDeductProcess = await this.inventoryDeductionCrud.findOrCreate(
-          {
-            filter: { kitchenDate },
-            update: {
-              $set: {
-                status: DeductionRunStatus.Processing,
-                lastError: null,
-              },
-              $inc: {
-                attemptCount: 1,
-              },
-            },
-          }
-        );
+      // mark deduction as processing
+      const runDeductProcess = await this.inventoryDeductionCrud.findOrCreate({
+        filter: { kitchenDate },
+        update: {
+          $set: { status: DeductionRunStatus.Processing, lastError: null },
+          $inc: { attemptCount: 1 },
+        },
+      });
 
-        const ingredientsToDeduct =
-          await this.aggregateKitchenIngredientsService(kitchenDate);
+      // get aggregated ingredients
+      const ingredientsToDeduct = await this.aggregateKitchenIngredientsService(
+        kitchenDate
+      );
 
-        const ingredientIds = ingredientsToDeduct.map(
-          (ing) => ing.ingredientId
-        );
+      // fetch current stock
+      const ingredientIds = ingredientsToDeduct.map((ing) => ing.ingredientId);
+      const items = await this.itemCrud.findAllDataInCollection({
+        filter: { _id: { $in: ingredientIds } },
+        options: {
+          select: { currentStock: 1, unit: 1, itemName: 1 },
+          session,
+          lean: true,
+        },
+      });
 
-        const items = await this.itemCrud.findAllDataInCollection({
-          filter: {
-            _id: { $in: ingredientIds },
-          },
-          options: {
-            select: { currentStock: 1, unit: 1, itemName: 1 },
-            session,
-            lean: true,
-          },
-        });
+      console.log(items);
 
-        const itemById = new Map<string, any>();
-        const shortages: string[] = [];
+      const itemById = new Map<string, any>();
+      for (const it of items) itemById.set(String(it._id), it);
 
-        for (const it of items as any[]) itemById.set(String(it._id), it);
+      const shortages: string[] = [];
 
-        for (const t of ingredientsToDeduct) {
-          const it = itemById.get(String(t.ingredientId));
+      // check shortages and prepare updates
+      const updates = ingredientsToDeduct.map((ing) => {
+        const it = itemById.get(String(ing.ingredientId));
+        appAssert(it, NOT_FOUND, `Item not found: ${ing.ingredientId}`);
 
-          appAssert(
-            it,
-            NOT_FOUND,
-            `Item not found during deduction: ${t.ingredientId}`
+        // convert to base units for calculation
+        const currentBase = toBaseUnit(Number(it.currentStock), it.unit);
+        const requiredBase = toBaseUnit(Number(ing.requiredQuantity), ing.unit);
+        const nextBase = currentBase - requiredBase;
+
+        if (nextBase < 0) {
+          const currentDisplay = Number(
+            (currentBase / unitMultiplier(it.unit)).toFixed(2)
           );
-
-          const currentStockBase = toBaseUnit(Number(it.currentStock), it.unit);
-          const requiredBase = toBaseUnit(Number(t.requiredQuantity), t.unit);
-
-          const next = currentStockBase - requiredBase;
-
-          if (next < 0) {
-            const currentDisplay = fromBaseUnit(currentStockBase, it.unit);
-            const requiredDisplay = fromBaseUnit(requiredBase, t.unit);
-
-            shortages.push(
-              `${it.itemName} (${currentDisplay} ${it.unit} < ${requiredDisplay} ${t.unit})`
-            );
-          }
+          const requiredDisplay = Number(
+            (requiredBase / unitMultiplier(ing.unit)).toFixed(2)
+          );
+          shortages.push(
+            `${it.itemName} (${currentDisplay} ${it.unit} < ${requiredDisplay} ${ing.unit})`
+          );
         }
 
-        appAssert(
-          !shortages.length,
-          BAD_REQUEST,
-          `Insufficient stock: ${shortages.join(" | ")}`
+        // compute new stock (rounded to 2 decimals using normal rounding)
+        const nextStock = Number(
+          (
+            currentBase / unitMultiplier(it.unit) -
+            ing.requiredQuantity
+          ).toFixed(2)
         );
-
-        await this.itemCrud.bulkWrite({
-          operations: ingredientsToDeduct.map((ing) => ({
-            updateOne: {
-              filter: { _id: ing.ingredientId },
-              update: {
-                // currentStock is stored in the item's own unit
-                // so we decrement by the exact requiredQuantity in that unit
-                $inc: {
-                  currentStock: -ing.requiredQuantity,
-                },
-              },
-            },
-            options: {
-              session,
-            },
-          })),
-        });
-
-        await this.inventoryDeductionCrud.updateOne({
-          filter: { _id: runDeductProcess.id },
-          update: {
-            $set: {
-              status: DeductionRunStatus.Completed,
-              processedAt: new Date(),
-              meta: {
-                ingredientLines: ingredientsToDeduct.length,
-                totalDeducted: ingredientsToDeduct.reduce(
-                  (sum, ing) =>
-                    sum + toBaseUnit(ing.requiredQuantity, ing.unit),
-                  0
-                ),
-              },
-            },
-          },
-          options: { session },
-        });
 
         return {
-          skipped: false,
-          kitchenDate,
-          deducted: ingredientsToDeduct.length,
+          updateOne: {
+            filter: { _id: ing.ingredientId },
+            update: { $set: { currentStock: nextStock } },
+          },
         };
-      }
-    );
+      });
+
+      appAssert(
+        !shortages.length,
+        BAD_REQUEST,
+        `Insufficient stock: ${shortages.join(" | ")}`
+      );
+
+      // apply deductions
+      await this.itemCrud.bulkWrite({
+        operations: updates,
+        options: { session },
+      });
+
+      // mark deduction as completed
+      await this.inventoryDeductionCrud.updateOne({
+        filter: { _id: runDeductProcess.id },
+        update: {
+          $set: {
+            status: DeductionRunStatus.Completed,
+            processedAt: new Date(),
+            meta: { ingredientLines: ingredientsToDeduct.length },
+          },
+        },
+        options: { session },
+      });
+
+      return {
+        skipped: false,
+        kitchenDate,
+        deducted: ingredientsToDeduct.length,
+      };
+    });
   };
 }
