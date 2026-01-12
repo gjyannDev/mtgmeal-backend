@@ -7,6 +7,7 @@ import mongoose, {
 import { logger } from "../utils/logs.utils";
 import BaseRepository from "./BaseRepository";
 import {
+  BulkWriteParams,
   CountDocParams,
   DeleteByIdParams,
   DeleteManyParams,
@@ -16,6 +17,7 @@ import {
   FindOneAndUpdateParams,
   FindOneParams,
   FindPaginatedDataParams,
+  UpdateOneParams,
 } from "./types/db-types";
 
 export type PostCommitTask = () => Promise<void>;
@@ -100,6 +102,14 @@ class BaseService<T extends Document> {
     options,
   }: FindAllDataInCollectionParams<T>) {
     return this.repository.findAllDataInCollection({ filter, options });
+  }
+
+  async bulkWrite({ operations, options }: BulkWriteParams<T>) {
+    return this.repository.bulkWrite({ operations, options });
+  }
+
+  async updateOne({ filter, update, options }: UpdateOneParams<T>) {
+    return this.repository.updateOne({ filter, update, options });
   }
 
   async withTransaction<R>(

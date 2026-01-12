@@ -1,4 +1,6 @@
+import { BulkWriteOptions } from "mongodb";
 import {
+  AnyBulkWriteOperation,
   ClientSession,
   Document,
   FilterQuery,
@@ -73,4 +75,17 @@ export type CountDocParams<T extends Document> = {
 export type DeleteByIdParams<T extends Document> = {
   id: string | T["_id"];
   session?: ClientSession;
+};
+
+export type BulkWriteParams<T extends Document> = {
+  operations: AnyBulkWriteOperation<any>[];
+  options?: BulkWriteOptions & { session?: ClientSession };
+};
+
+export type UpdateOneParams<T extends Document> = {
+  filter: FilterQuery<T>;
+  update: UpdateQuery<T>;
+  options?: {
+    session?: ClientSession;
+  };
 };
