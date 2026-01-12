@@ -6,6 +6,12 @@ import mongoose, {
   UpdateQuery,
 } from "mongoose";
 import {
+  AnyBulkWriteOperation,
+  BulkWriteOptions,
+  BulkWriteResult,
+} from "mongodb";
+import {
+  BulkWriteParams,
   CountDocParams,
   DeleteByIdParams,
   DeleteManyParams,
@@ -15,6 +21,7 @@ import {
   FindOneAndUpdateParams,
   FindOneParams,
   FindPaginatedDataParams,
+  UpdateOneParams,
 } from "./types/db-types";
 
 class BaseRepository<T extends Document> {
@@ -123,6 +130,17 @@ class BaseRepository<T extends Document> {
     session?: ClientSession
   ) => {
     return this.model.updateMany(filter, update, { session });
+  };
+
+  updateOne = async ({ filter, update, options }: UpdateOneParams<T>) => {
+    return this.model.updateOne(filter, update, options);
+  };
+
+  bulkWrite = async ({
+    operations,
+    options,
+  }: BulkWriteParams<T>): Promise<BulkWriteResult> => {
+    return this.model.bulkWrite(operations as any, options);
   };
 
   findAllDataInCollection = async ({

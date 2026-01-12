@@ -24,10 +24,14 @@ import userRouter from "./modules/user/routers/user.routes";
 import "./queues/jobs";
 import agenda from "./queues/agenda.client";
 import { customColoredFormat } from "./utils/logs.utils";
+import { registerSchedules } from "@/queues/schedules";
 
 const app = express();
+const SHUTDOWN_TIMEOUT_MS = 10000;
 
-//Called before adding the express.json middleware
+let server: ReturnType<typeof app.listen> | undefined;
+
+// Called before adding the express.json middleware
 app.post(
   "/payment/webhooks/paymongo",
   express.raw({ type: "application/json" }),
@@ -75,19 +79,82 @@ app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
 app.use(errorHandler);
 
-app.listen(PORT, async () => {
-  console.log(`Server listening on port ${PORT} in ${NODE_ENV} environment`);
-  console.log(`Serving is running on http://localhost:${PORT}`);
+// ------- Graceful startup & shutdown -------
 
-  // Use to see if the model is already on the database
-  console.log(mongoose.modelNames());
-
-  // Connect to MongoDB
+async function initMongo() {
+  console.log("Connecting to MongoDB...");
   await connectToMongoDataBase();
+  console.log("MongoDB connected");
+  console.log("Registered models:", mongoose.modelNames());
+}
 
-  // Start Agenda
-  await agenda.start();
+async function initAgenda() {
+  console.log("Starting Agenda...");
+  await agenda.start(); // assumes agenda already configured with Mongo + optional timezone
+  await registerSchedules();
+
   console.log("Agenda scheduler started");
-});
+}
 
-//TODO: Handle shutdown gracefully
+async function startServer() {
+  server = app.listen(PORT, () => {
+    console.log(`Server listening on port ${PORT} in ${NODE_ENV} environment`);
+    console.log(`Server is running on http://localhost:${PORT}`);
+  });
+}
+
+async function shutdown(signal?: string) {
+  console.log(`\nShutdown signal received: ${signal}`);
+
+  const timeout = setTimeout(() => {
+    console.error("Shutdown timed out, forcing exit");
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+
+  try {
+    if (server) {
+      console.log("Closing Express server...");
+      await new Promise<void>((resolve, reject) => {
+        server!.close((err) => {
+          if (err) return reject(err);
+          console.log("Express server closed");
+          resolve();
+        });
+      });
+    }
+
+    console.log("Stopping Agenda...");
+    await agenda.stop();
+    console.log("Agenda stopped");
+
+    console.log("Closing MongoDB connection...");
+    await mongoose.connection.close();
+    console.log("MongoDB connection closed");
+
+    clearTimeout(timeout);
+    // Let Node exit naturally when the event loop is empty
+  } catch (err) {
+    console.error("Error during shutdown:", err);
+    clearTimeout(timeout);
+    process.exit(1);
+  }
+}
+
+async function bootstrap() {
+  console.log("Bootstrapping application...");
+  try {
+    await initMongo();
+    await initAgenda();
+    await startServer();
+    console.log("Application started successfully");
+  } catch (err) {
+    console.error("Failed to start server:", err);
+    process.exit(1);
+  }
+}
+
+// Global signal handlers (registered once)
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+bootstrap();

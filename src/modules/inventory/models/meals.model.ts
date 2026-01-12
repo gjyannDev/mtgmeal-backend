@@ -7,8 +7,7 @@ import {
 
 const IngredientEntrySchema = new mongoose.Schema<IMealIngredient>({
   ingredientId: { type: Schema.Types.ObjectId, ref: "Item", required: true },
-  ingredientName: String,
-  quantity: { type: Number, required: true },
+  quantity: { type: Number, required: true, min: 0 },
   unit: { type: String, required: true },
 });
 

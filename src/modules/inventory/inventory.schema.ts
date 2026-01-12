@@ -1,20 +1,19 @@
 import { Types } from "mongoose";
 import z from "zod";
 import { UnitEnum } from "./types/inventory.types";
-import { ObjectIdSchema, PaginationQuerySchema } from "@/shared/schema/common.schema";
+import {
+  DateSchema,
+  ObjectIdSchema,
+  PaginationQuerySchema,
+} from "@/shared/schema/common.schema";
 
 export const ItemUnitSchema = z
   .enum([
     UnitEnum.Kilogram,
     UnitEnum.Gram,
     UnitEnum.Piece,
-    UnitEnum.Pieces,
-    UnitEnum.Miligram,
-    UnitEnum.Pound,
-    UnitEnum.Ounce,
     UnitEnum.Liter,
-    UnitEnum.Gallon,
-    UnitEnum.Milimiter,
+    UnitEnum.Milliliter,
   ] as const)
   .refine((val) => Object.values(UnitEnum).includes(val), {
     message: "Unit must be a valid option",
@@ -24,8 +23,8 @@ export const ItemUnitSchema = z
 export const ItemSchema = z.object({
   sku: z
     .string()
-    .min(1, { message: "SKU is required" })
-    .transform((val) => val.toUpperCase().trim()),
+    .transform((val) => val.toUpperCase().trim())
+    .optional(),
   itemName: z
     .string()
     .min(1, { message: "Item name is required" })
@@ -84,17 +83,39 @@ export const PaginatedItemQuerySchema = PaginationQuerySchema.merge(
   });
 
 // Meal Library Zod Schema
-export const IngredientEntrySchema = z.object({
-  ingredientId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: "Invalid ingredient ID",
-    })
-    .transform((val) => new Types.ObjectId(val)),
-  ingredientName: z.string().min(1, "Ingredient name cannot be empty."),
-  quantity: z.number().min(1, "Quantity is required."),
-  unit: ItemUnitSchema,
-});
+export const IngredientEntrySchema = z
+  .object({
+    ingredientId: z
+      .string()
+      .refine((val) => Types.ObjectId.isValid(val), {
+        message: "Invalid ingredient ID",
+      })
+      .transform((val) => new Types.ObjectId(val)),
+    quantity: z.number().positive("Quantity must be greater than 0."),
+    unit: ItemUnitSchema,
+  })
+  .superRefine((val, ctx) => {
+    const u = val.unit;
+    const q = val.quantity;
+
+    const min = u === UnitEnum.Kilogram || u === UnitEnum.Liter ? 0.01 : 1;
+    const needsInteger = u === UnitEnum.Piece;
+
+    if (q < min) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Minimum is ${min} for unit ${u}`,
+        path: ["quantity"],
+      });
+    }
+    if (needsInteger && !Number.isInteger(q)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pieces must be a whole number",
+        path: ["quantity"],
+      });
+    }
+  });
 
 export const NutritionalSchema = z.object({
   calories: z.number().default(0),
@@ -200,13 +221,23 @@ export const CreateMealPlanMealSchema = z.object({
 
 export type MealPlanMealValueType = z.infer<typeof CreateMealPlanMealSchema>;
 
-export const UpdateMealPlanMealSchema = CreateMealPlanMealSchema.partial().refine(
-  (data) => Object.keys(data).length > 0,
-  { message: "At least one field must be provided for update" }
-);
+export const UpdateMealPlanMealSchema =
+  CreateMealPlanMealSchema.partial().refine(
+    (data) => Object.keys(data).length > 0,
+    { message: "At least one field must be provided for update" }
+  );
 
 export const MacrosByMealIdQuerySchema = z.object({
   mealId: ObjectIdSchema,
 });
 
-export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>
+export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>;
+
+//Deduct Inventory Zod Schema
+export const DeductKitchenStockSchema = z.object({
+  kitchenDate: DateSchema,
+});
+
+export const AggregatedIngredientSchema = z.object({
+  kitchenDate: DateSchema,
+});
