@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import z from "zod";
 import { UnitEnum } from "./types/inventory.types";
 import {
+  DateSchema,
   ObjectIdSchema,
   PaginationQuerySchema,
 } from "@/shared/schema/common.schema";
@@ -231,3 +232,8 @@ export const MacrosByMealIdQuerySchema = z.object({
 });
 
 export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>;
+
+//Deduct Inventory Zod Schema
+export const DeductKitchenStockSchema = z.object({
+  kitchenDate: DateSchema,
+});

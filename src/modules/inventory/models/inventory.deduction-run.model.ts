@@ -28,6 +28,6 @@ const InventoryDeductionRunSchema = new mongoose.Schema<
 const InventoryDeductionRunModel = mongoose.model<
   IInventoryDeductionRunDocument,
   IInventoryDeductionRunModel
->("InventoryDeductionRun", InventoryDeductionRunSchema);
+>("Inventory Deduction Run", InventoryDeductionRunSchema);
 
 export default InventoryDeductionRunModel;

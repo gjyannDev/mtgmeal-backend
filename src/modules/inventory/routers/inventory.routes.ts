@@ -8,6 +8,7 @@ import {
   CreateMealCategorySchema,
   CreateMealPlanMealSchema,
   CreateMealSchema,
+  DeductKitchenStockSchema,
   MacrosByMealIdQuerySchema,
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
@@ -25,6 +26,7 @@ import OrderRepository from "@/modules/orders/repository/order.repository";
 import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
 import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
 import { KitchenStockController } from "@/modules/inventory/controllers/kitchen.stock.controller";
+import InventoryDeductionRepository from "@/modules/inventory/repository/inventory.deduction.repository";
 
 const inventoryRouter = Router();
 
@@ -34,6 +36,7 @@ const mealCategoryRepository = new MealCategoryRepository();
 const mealPlanMealRepository = new MealPlanMealRespository();
 const orderRepository = new OrderRepository();
 const kitchenStockRepository = new KitchenStockRepository();
+const inventoryDeductionRepository = new InventoryDeductionRepository();
 
 const inventoryService = new InventoryService(
   itemRepository,
@@ -45,7 +48,8 @@ const inventoryService = new InventoryService(
 const kitchenStockService = new KitchenStockService(
   kitchenStockRepository,
   itemRepository,
-  orderRepository
+  orderRepository,
+  inventoryDeductionRepository
 );
 
 const inventoryController = new InventoryController(inventoryService);
@@ -110,6 +114,13 @@ inventoryRouter.get(
 inventoryRouter.get(
   "/kitchen-stock/aggregate",
   kitchenStockController.aggregateKitchenIngredientController
+);
+inventoryRouter.post(
+  "/kitchen-stock/deduct",
+  validateRequest({
+    query: DeductKitchenStockSchema,
+  }),
+  kitchenStockController.duductEndOfDayKitchenStockController
 );
 
 //Post

@@ -43,7 +43,6 @@ export default class OrderRepository extends BaseRepository<IOrderDocument> {
           totalQty: { $sum: "$meals.snapshot.ingredients.quantity" },
         },
       },
-      // Populate ingredientName from Items collection using ingredientId
       {
         $lookup: {
           from: "items",

@@ -95,3 +95,41 @@ export const buildSkuBase = (name?: string) => {
 
   return name.slice(0, 3).toUpperCase();
 };
+
+export const ceilTo2Decimals = (value: number): number => {
+  return Math.ceil((value + Number.EPSILON) * 100) / 100;
+};
+
+export const toBaseUnit = (value: number, unit: string): number => {
+  switch (unit) {
+    case UnitEnum.Kilogram:
+      return Math.round(value * 1000); // grams
+    case UnitEnum.Gram:
+      return Math.round(value); // grams already base
+    case UnitEnum.Liter:
+      return Math.round(value * 1000); // milliliters
+    case UnitEnum.Milliliter:
+      return Math.round(value); // ml already base
+    case UnitEnum.Piece:
+      return Math.round(value); // pieces
+    default:
+      return Math.round(value);
+  }
+};
+
+export const fromBaseUnit = (value: number, unit: string): number => {
+  switch (unit) {
+    case UnitEnum.Kilogram:
+      return Number((value / 1000).toFixed(2)); // grams → kg
+    case UnitEnum.Gram:
+      return value; // already base
+    case UnitEnum.Liter:
+      return Number((value / 1000).toFixed(2)); // ml → L
+    case UnitEnum.Milliliter:
+      return value; // already base
+    case UnitEnum.Piece:
+      return value; // no decimals for pieces
+    default:
+      return value;
+  }
+};

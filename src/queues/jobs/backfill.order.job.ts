@@ -73,12 +73,16 @@ agenda.define(
       const dates: string[] = (sub.deliveryDates ?? []).filter(
         (d: string) => d >= weekStart.toISODate() && d <= weekEnd
       );
+
       for (const deliveryDate of dates) {
+
         const existing = await orderRepository.findOne({
           filter: { subscriptionId: sub._id, deliveryDate },
           options: { lean: true },
         } as any);
+
         if (existing) continue;
+
         // Re-run order creation for just this date (no session here; or wrap with BaseService.withTransaction if needed)
         await orderService.createOrdersService({
           subscriptionData: sub as any,

@@ -11,8 +11,6 @@ export class KitchenStockController {
   aggregateKitchenIngredientController = catchErrors(async (req, res) => {
     const { kitchenDate } = req.query;
 
-    console.log(kitchenDate);
-
     const kitchenDateStr = Array.isArray(kitchenDate)
       ? (kitchenDate[0] as string)
       : typeof kitchenDate === "string"
@@ -40,5 +38,35 @@ export class KitchenStockController {
       );
 
     return response.ok(res, aggregatedIngredients);
+  });
+
+  duductEndOfDayKitchenStockController = catchErrors(async (req, res) => {
+    const { kitchenDate } = req.query;
+
+    const kitchenDateStr = Array.isArray(kitchenDate)
+      ? (kitchenDate[0] as string)
+      : typeof kitchenDate === "string"
+      ? kitchenDate
+      : undefined;
+
+    const kitchenDateISO = kitchenDateStr
+      ? parseEncodedQueryDateToISO(kitchenDateStr) ??
+        (DateTime.fromISO(kitchenDateStr, { zone: "Asia/Manila" }).isValid
+          ? DateTime.fromISO(kitchenDateStr, {
+              zone: "Asia/Manila",
+            }).toISODate()
+          : undefined)
+      : undefined;
+
+    if (!kitchenDateISO) {
+      return res
+        .status(BAD_REQUEST)
+        .json({ message: "kitchenDate query is required" });
+    }
+
+    const deductIngredients =
+      await this.kitchenStockService.duductEndOfDayKitchenStock(kitchenDateISO);
+
+    return response.ok(res, deductIngredients);
   });
 }
