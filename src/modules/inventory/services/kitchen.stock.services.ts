@@ -13,7 +13,6 @@ import {
 } from "@/modules/inventory/types/kitchen.stock.types";
 import {
   convertQuantityStrict,
-  fromBaseUnit,
   normalizeUnit,
   toBaseUnit,
   unitMultiplier,
@@ -186,10 +185,7 @@ export default class KitchenStockService {
 
         // compute new stock (rounded to 2 decimals using normal rounding)
         const nextStock = Number(
-          (
-            currentBase / unitMultiplier(it.unit) -
-            ing.requiredQuantity
-          ).toFixed(2)
+          (nextBase / unitMultiplier(it.unit)).toFixed(2)
         );
 
         return {
