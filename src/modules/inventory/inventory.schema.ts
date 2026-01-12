@@ -237,3 +237,7 @@ export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>;
 export const DeductKitchenStockSchema = z.object({
   kitchenDate: DateSchema,
 });
+
+export const AggregatedIngredientSchema = z.object({
+  kitchenDate: DateSchema,
+});

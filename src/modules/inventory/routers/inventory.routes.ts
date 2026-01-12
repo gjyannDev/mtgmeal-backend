@@ -4,6 +4,7 @@ import { Router } from "express";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
 import InventoryController from "../controllers/inventory.controller";
 import {
+  AggregatedIngredientSchema,
   CreateItemSchema,
   CreateMealCategorySchema,
   CreateMealPlanMealSchema,
@@ -113,14 +114,10 @@ inventoryRouter.get(
 );
 inventoryRouter.get(
   "/kitchen-stock/aggregate",
-  kitchenStockController.aggregateKitchenIngredientController
-);
-inventoryRouter.post(
-  "/kitchen-stock/deduct",
   validateRequest({
-    query: DeductKitchenStockSchema,
+    query: AggregatedIngredientSchema,
   }),
-  kitchenStockController.duductEndOfDayKitchenStockController
+  kitchenStockController.aggregateKitchenIngredientController
 );
 
 //Post
@@ -151,6 +148,13 @@ inventoryRouter.post(
     body: CreateMealPlanMealSchema,
   }),
   inventoryController.assignMacrosMealPlanMeal
+);
+inventoryRouter.post(
+  "/kitchen-stock/deduct",
+  validateRequest({
+    query: DeductKitchenStockSchema,
+  }),
+  kitchenStockController.duductEndOfDayKitchenStockController
 );
 
 //Update
