@@ -157,8 +157,6 @@ export default class KitchenStockService {
         },
       });
 
-      console.log(items);
-
       const itemById = new Map<string, any>();
       for (const it of items) itemById.set(String(it._id), it);
 
