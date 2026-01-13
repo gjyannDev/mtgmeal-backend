@@ -78,3 +78,10 @@ export interface IMealCategoryDocument
 
 export interface IMealCategoryModel
   extends Model<IMealCategoryDocument, {}, IMealCategoryMethods> {}
+
+// Kitchen Stock Types
+export type AggregateIngredientParams = {
+  kitchenDateISO: string;
+  deliveryArea?: string;
+  deliveryWindow?: string;
+};

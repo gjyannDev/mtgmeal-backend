@@ -2,19 +2,19 @@ import appAssert from "@/utils/appAssert.utils";
 import { NOT_FOUND, OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
 import OrderService from "../services/orders.services";
-import { parseEncodedQueryDateToISO } from "../utils/date.orders.utils";
 import response from "@/utils/response.utils";
+import { PaginatedDKVQuerySchema } from "@/modules/orders/order.schema";
 
 export default class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
   getDKVOrdersTableDataController = catchErrors(async (req, res) => {
-    const pageIndex = Number(req.query.pageIndex ?? 0);
-    const pageSize = Number(req.query.pageSize ?? 10);
+    const result = PaginatedDKVQuerySchema.safeParse(req.query);
 
-    const { kitchenDate, deliveryArea, deliveryWindow } = req.query;
+    appAssert(result.success, NOT_FOUND, "Result failed.");
 
-    const query: Record<string, any> = {};
+    const { pageIndex, pageSize, filter, sort } = result.data;
+    const { kitchenDate, deliveryArea, deliveryWindow } = filter ?? {};
 
     if (!kitchenDate) {
       return res.status(OK).json({
@@ -23,37 +23,16 @@ export default class OrderController {
       });
     }
 
-    if (kitchenDate) {
-      query.kitchenDate = parseEncodedQueryDateToISO(kitchenDate as string);
-    }
+    const { ordersData, aggregatedIngredientsData } =
+      await this.orderService.getTableOrdersData({
+        kitchenDate,
+        deliveryArea,
+        deliveryWindow,
+        pageIndex,
+        pageSize,
+      });
 
-    if (deliveryArea && typeof deliveryArea === "string") {
-      query.deliveryArea = deliveryArea;
-    }
-
-    if (deliveryWindow && typeof deliveryWindow === "string") {
-      query.deliveryWindow = deliveryWindow;
-    }
-
-    const options = {
-      select:
-        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea",
-      populate: {
-        path: "saleTransactionId",
-        select: "customerName",
-      },
-      lean: true,
-    };
-
-    const orders = await this.orderService.getTableOrdersData({
-      filter: query,
-      pageIndex,
-      pageSize,
-      sort: { createdAt: 1 },
-      options,
-    });
-
-    return response.ok(res, orders);
+    return response.ok(res, { ordersData, aggregatedIngredientsData });
   });
 
   getAllCustomerSubscriptionsController = catchErrors(async (req, res) => {

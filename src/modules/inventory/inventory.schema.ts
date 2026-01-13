@@ -60,14 +60,13 @@ const ItemFilterQuerySchema = z.object({
 
 const ItemSortQuerySchema = z.object({
   sortBy: z.enum(["createdAt", "sku", "itemName"]).default("createdAt"),
-
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export const PaginatedItemQuerySchema = PaginationQuerySchema.merge(
+export const PaginatedItemQuerySchema = PaginationQuerySchema.and(
   ItemFilterQuerySchema
 )
-  .merge(ItemSortQuerySchema)
+  .and(ItemSortQuerySchema)
   .transform((query) => {
     const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
 
@@ -75,7 +74,6 @@ export const PaginatedItemQuerySchema = PaginationQuerySchema.merge(
       pageIndex,
       pageSize,
       filter: Object.keys(filters).length ? filters : {},
-
       sort: {
         [sortBy]: sortOrder === "asc" ? 1 : -1,
       } as Record<string, 1 | -1>,
@@ -137,14 +135,13 @@ const MealFilterQuerySchema = z.object({
 
 const MealSortQuerySchema = z.object({
   sortBy: z.enum(["createdAt", "mealName"]).default("createdAt"),
-
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export const PaginatedMealQuerySchema = PaginationQuerySchema.merge(
+export const PaginatedMealQuerySchema = PaginationQuerySchema.and(
   MealFilterQuerySchema
 )
-  .merge(MealSortQuerySchema)
+  .and(MealSortQuerySchema)
   .transform((query) => {
     const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
 
@@ -152,7 +149,6 @@ export const PaginatedMealQuerySchema = PaginationQuerySchema.merge(
       pageIndex,
       pageSize,
       filter: Object.keys(filters).length ? filters : {},
-
       sort: {
         [sortBy]: sortOrder === "asc" ? 1 : -1,
       } as Record<string, 1 | -1>,
@@ -186,10 +182,10 @@ const MealCategorySortQuerySchema = z.object({
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export const PaginatedMealCategoryQuerySchema = PaginationQuerySchema.merge(
+export const PaginatedMealCategoryQuerySchema = PaginationQuerySchema.and(
   MealCategoryFilterQuerySchema
 )
-  .merge(MealCategorySortQuerySchema)
+  .and(MealCategorySortQuerySchema)
   .transform((query) => {
     const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
 
@@ -197,7 +193,6 @@ export const PaginatedMealCategoryQuerySchema = PaginationQuerySchema.merge(
       pageIndex,
       pageSize,
       filter: Object.keys(filters).length ? filters : {},
-
       sort: {
         [sortBy]: sortOrder === "asc" ? 1 : -1,
       } as Record<string, 1 | -1>,

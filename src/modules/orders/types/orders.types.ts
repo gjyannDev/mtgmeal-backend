@@ -3,6 +3,8 @@ import { MetaDataValueTypes } from "../../payments/payment.schema";
 import { SessionData } from "../../payments/types/payment.types";
 import { ISaleTransactionDocument } from "../../sales/types/sales.types";
 import { MenuSlots } from "@/modules/meal-plans/types/meal.plan.types";
+import z from "zod";
+import { PaginatedDKVQuerySchema } from "@/modules/orders/order.schema";
 
 export enum SubscriptionStatus {
   Active = "active",
@@ -113,4 +115,12 @@ export type CreateOrderParams = {
 export type DeliveryWithKitchen = {
   deliveryDate: string; // scheduled day (YYYY-MM-DD)
   kitchenDate: string; // cooking day (YYYY-MM-DD)
+};
+
+export type DKVOrderTableParams = {
+  kitchenDate: string;
+  deliveryArea?: string;
+  deliveryWindow?: string;
+  pageIndex: number;
+  pageSize: number;
 };

@@ -18,3 +18,9 @@ export const splitIntegerEven = (total: number, n: number): number[] => {
   }
   return parts;
 };
+
+export const buildMatchStage = (conditions: Record<string, any>) => {
+  return Object.fromEntries(
+    Object.entries(conditions).filter(([_, value]) => value !== undefined)
+  );
+};
