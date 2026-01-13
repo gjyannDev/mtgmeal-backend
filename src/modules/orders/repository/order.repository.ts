@@ -4,6 +4,8 @@ import BaseRepository from "../../../shared/BaseRepository";
 import Order from "../models/order.model";
 import { IOrderDocument, OrderStatus } from "../types/orders.types";
 import { AggregatedReturnedPromiseData } from "@/modules/inventory/types/kitchen.stock.types";
+import { AggregateIngredientParams } from "@/modules/inventory/types/inventory.types";
+import { buildMatchStage } from "@/utils/utils";
 // Return raw aggregation shape instead of AggregatedIngredient
 
 export default class OrderRepository extends BaseRepository<IOrderDocument> {
@@ -19,15 +21,19 @@ export default class OrderRepository extends BaseRepository<IOrderDocument> {
     return await this.findOrCreate({ filter, update, session });
   };
 
-  async aggregateKitchenIngredientsByDate(
-    kitchenDateISO: string
-  ): Promise<AggregatedReturnedPromiseData[]> {
+  async aggregateKitchenIngredientsByDate({
+    kitchenDateISO,
+    deliveryArea,
+    deliveryWindow,
+  }: AggregateIngredientParams): Promise<AggregatedReturnedPromiseData[]> {
     const aggregatedIng = await this.model.aggregate([
       {
-        $match: {
+        $match: buildMatchStage({
           kitchenDate: kitchenDateISO,
+          deliveryArea,
+          deliveryWindow,
           orderStatus: { $ne: OrderStatus.Cancelled },
-        },
+        }),
       },
       { $unwind: "$meals" },
       { $unwind: "$meals.snapshot.ingredients" },

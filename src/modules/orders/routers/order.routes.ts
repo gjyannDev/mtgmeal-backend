@@ -11,6 +11,8 @@ import {
   ParamsSubscriptionIdSchema,
   ParamsUserIdSchema,
 } from "@/shared/schema/common.schema";
+import { PaginatedDKVQuerySchema } from "@/modules/orders/order.schema";
+import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
 
 const ordersRouter = Router();
 
@@ -18,6 +20,7 @@ const orderRepository = new OrderRepository();
 const subscriptionRepository = new SubscriptionRepository();
 const mealPlanRepository = new MealPlanRepository();
 const weeklyMenuRepository = new WeeklyMenuRepository();
+const kitchenStockRepository = new KitchenStockRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
@@ -27,12 +30,16 @@ const mealPlanService = new MealPlanService(
 const orderService = new OrderService(
   orderRepository,
   subscriptionRepository,
-  mealPlanService
+  mealPlanService,
+  kitchenStockRepository
 );
 const orderController = new OrderController(orderService);
 
 ordersRouter.get(
   "/get-orders",
+  validateRequest({
+    query: PaginatedDKVQuerySchema,
+  }),
   orderController.getDKVOrdersTableDataController
 );
 ordersRouter.get(

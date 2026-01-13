@@ -10,11 +10,13 @@ import SubscriptionRepository from "@/modules/orders/repository/subscription.rep
 import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
+import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
 
 const orderRepository = new OrderRepository();
 const subscriptionRepository = new SubscriptionRepository();
 const mealPlanRepository = new MealPlanRepository();
 const weeklyMenuRepository = new WeeklyMenuRepository();
+const kitchenStockRepository = new KitchenStockRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
@@ -25,7 +27,8 @@ const salesService = new SalesService();
 const orderService = new OrderService(
   orderRepository,
   subscriptionRepository,
-  mealPlanService
+  mealPlanService,
+  kitchenStockRepository
 );
 
 /**

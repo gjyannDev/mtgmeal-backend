@@ -3,6 +3,7 @@ import InventoryDeductionRepository from "@/modules/inventory/repository/invento
 import ItemRepository from "@/modules/inventory/repository/item.repository";
 import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
 import {
+  AggregateIngredientParams,
   IItemsDocument,
   UnitEnum,
 } from "@/modules/inventory/types/inventory.types";
@@ -46,11 +47,17 @@ export default class KitchenStockService {
       );
   }
 
-  aggregateKitchenIngredientsService = async (KitchenDateISO: string) => {
+  aggregateKitchenIngredientsService = async ({
+    kitchenDateISO,
+    deliveryArea,
+    deliveryWindow,
+  }: AggregateIngredientParams) => {
     const aggregatedIng =
-      await this.orderRepository.aggregateKitchenIngredientsByDate(
-        KitchenDateISO
-      );
+      await this.orderRepository.aggregateKitchenIngredientsByDate({
+        kitchenDateISO,
+        deliveryArea,
+        deliveryWindow,
+      });
 
     const ingredientIds = aggregatedIng.map((ing: any) => ing._id.ingredientId);
 
@@ -142,7 +149,7 @@ export default class KitchenStockService {
 
       // get aggregated ingredients
       const ingredientsToDeduct = await this.aggregateKitchenIngredientsService(
-        kitchenDate
+        { kitchenDateISO: kitchenDateISO }
       );
 
       // fetch current stock

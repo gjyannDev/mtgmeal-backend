@@ -6,6 +6,7 @@ import SubscriptionRepository from "../repository/subscription.repository";
 import {
   CreateOrderParams,
   CreateSubscriptionParams,
+  DKVOrderTableParams,
   IOrderDocument,
   ISubscriptionDocument,
   OrderStatus,
@@ -15,6 +16,7 @@ import {
   checkDateMondayISO,
   computeDeliveryDatesWithKitchen,
   computeEndDateISO,
+  parseEncodedQueryDateToISO,
 } from "../utils/date.orders.utils";
 import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
 import { TargetSlotTypes } from "@/modules/meal-plans/types/meal.plan.types";
@@ -29,24 +31,43 @@ import MealCategoryRepository from "@/modules/inventory/repository/meal-category
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 import appAssert from "@/utils/appAssert.utils";
 import { NOT_FOUND } from "@/constants/httpStatusCode";
+import InventoryDeductionRepository from "@/modules/inventory/repository/inventory.deduction.repository";
+import { IInventoryDeductionRunDocument } from "@/modules/inventory/types/kitchen.stock.types";
+import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
+import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
 const mealCategoryRepository = new MealCategoryRepository();
 const mealPlanMealRepository = new MealPlanMealRespository();
+const orderRepository = new OrderRepository();
+const kitchenStockRepository = new KitchenStockRepository();
+const inventoryDeductionRepository = new InventoryDeductionRepository();
+
+const kitchenStockService = new KitchenStockService(
+  kitchenStockRepository,
+  itemRepository,
+  orderRepository,
+  inventoryDeductionRepository
+);
 
 export default class OrderService {
   private readonly orderCrud: BaseService<IOrderDocument>;
   private readonly subscriptionCrud: BaseService<ISubscriptionDocument>;
+  private readonly kitchenStockCrud: BaseService<IInventoryDeductionRunDocument>;
 
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly subscriptionRepository: SubscriptionRepository,
-    private readonly mealPlanService: MealPlanService
+    private readonly mealPlanService: MealPlanService,
+    private readonly kitchenStockRepository: KitchenStockRepository
   ) {
     this.orderCrud = new BaseService<IOrderDocument>(orderRepository);
     this.subscriptionCrud = new BaseService<ISubscriptionDocument>(
       subscriptionRepository
+    );
+    this.kitchenStockCrud = new BaseService<IInventoryDeductionRunDocument>(
+      kitchenStockRepository
     );
   }
 
@@ -153,19 +174,55 @@ export default class OrderService {
   };
 
   getTableOrdersData = async ({
-    filter = {},
-    pageIndex = 0,
-    pageSize = 10,
-    sort = { createdAt: -1 },
-    options = {},
-  }: FindPaginatedDataParams<IOrderDocument>) => {
-    return this.orderCrud.findPaginatedData({
-      filter,
+    kitchenDate,
+    deliveryArea,
+    deliveryWindow,
+    pageIndex,
+    pageSize,
+  }: DKVOrderTableParams) => {
+    const query: Record<string, any> = {};
+
+    if (kitchenDate) {
+      query.kitchenDate = parseEncodedQueryDateToISO(kitchenDate);
+    }
+
+    if (deliveryArea && typeof deliveryArea === "string") {
+      query.deliveryArea = deliveryArea;
+    }
+
+    if (deliveryWindow && typeof deliveryWindow === "string") {
+      query.deliveryWindow = deliveryWindow;
+    }
+
+    const options = {
+      select:
+        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea",
+      populate: {
+        path: "saleTransactionId",
+        select: "customerName",
+      },
+      lean: true,
+    };
+
+    const ordersData = await this.orderCrud.findPaginatedData({
+      filter: query,
       pageIndex,
       pageSize,
-      sort,
+      sort: { createdAt: 1 },
       options,
     });
+
+    const aggregatedIngredientsData =
+      await kitchenStockService.aggregateKitchenIngredientsService({
+        kitchenDateISO: parseEncodedQueryDateToISO(kitchenDate) ?? "",
+        deliveryArea,
+        deliveryWindow,
+      });
+
+    return {
+      ordersData,
+      aggregatedIngredientsData,
+    };
   };
 
   createSubscriptionService = async ({

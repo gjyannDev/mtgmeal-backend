@@ -1,4 +1,5 @@
 import { NOT_FOUND } from "@/constants/httpStatusCode";
+import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
 import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
@@ -15,6 +16,7 @@ const subscriptionRepository = new SubscriptionRepository();
 const orderRepository = new OrderRepository();
 const mealPlanRepository = new MealPlanRepository();
 const weeklyMenuRepository = new WeeklyMenuRepository();
+const kitchenStockRepository = new KitchenStockRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
@@ -23,7 +25,8 @@ const mealPlanService = new MealPlanService(
 const orderService = new OrderService(
   orderRepository,
   subscriptionRepository,
-  mealPlanService
+  mealPlanService,
+  kitchenStockRepository
 );
 
 export type BackFillOrdersAttrTypes = {
@@ -75,7 +78,6 @@ agenda.define(
       );
 
       for (const deliveryDate of dates) {
-
         const existing = await orderRepository.findOne({
           filter: { subscriptionId: sub._id, deliveryDate },
           options: { lean: true },
