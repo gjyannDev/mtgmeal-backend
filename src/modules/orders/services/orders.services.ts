@@ -221,7 +221,10 @@ export default class OrderService {
 
     return {
       ordersData,
-      aggregatedIngredientsData,
+      aggregatedIngredientsData: {
+        rows: aggregatedIngredientsData,
+        totalCount: aggregatedIngredientsData.length,
+      },
     };
   };
 

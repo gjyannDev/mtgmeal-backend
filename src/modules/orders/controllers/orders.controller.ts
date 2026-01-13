@@ -22,8 +22,6 @@ export default class OrderController {
         totalCount: 0,
       });
     }
-    appAssert(!deliveryArea, NOT_FOUND, "Delivery area not found");
-    appAssert(!deliveryWindow, NOT_FOUND, "Delivery window not found");
 
     const { ordersData, aggregatedIngredientsData } =
       await this.orderService.getTableOrdersData({
