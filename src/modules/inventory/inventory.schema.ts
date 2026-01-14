@@ -236,3 +236,32 @@ export const DeductKitchenStockSchema = z.object({
 export const AggregatedIngredientSchema = z.object({
   kitchenDate: DateSchema,
 });
+
+//Stock Alert Zod Schema
+const NotificationFilterQuerySchema = z.object({
+  category: z.string().optional(),
+  priority: z.string().optional(),
+  status: z.string().optional(),
+});
+
+const NotificationSortQuerySchema = z.object({
+  sortBy: z.enum(["createdAt", "customerName"]).default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const PaginatedNotificationQuerySchema = PaginationQuerySchema.and(
+  NotificationFilterQuerySchema
+)
+  .and(NotificationSortQuerySchema)
+  .transform((query) => {
+    const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
+
+    return {
+      pageIndex,
+      pageSize,
+      filter: Object.keys(filters).length ? filters : {},
+      sort: {
+        [sortBy]: sortOrder === "asc" ? 1 : -1,
+      } as Record<string, 1 | -1>,
+    };
+  });

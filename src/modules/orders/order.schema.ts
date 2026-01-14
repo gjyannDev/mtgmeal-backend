@@ -1,5 +1,3 @@
-// Order Zod Schema
-
 import { PaginationQuerySchema } from "@/shared/schema/common.schema";
 import z from "zod";
 
@@ -10,7 +8,7 @@ const DKVFilterQuerySchema = z.object({
 });
 
 const DKVSortQuerySchema = z.object({
-  sortBy: z.enum(["createdAt", "sku", "itemName"]).default("createdAt"),
+  sortBy: z.enum(["createdAt", "customerName"]).default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 

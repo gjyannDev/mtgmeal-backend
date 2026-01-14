@@ -1,6 +1,9 @@
 import { DateTime } from "luxon";
 import BaseService from "@/shared/BaseService";
-import { TwoWeekForecastParams } from "../types/inventory.types";
+import {
+  NotificationPaginatedTableParams,
+  TwoWeekForecastParams,
+} from "../types/inventory.types";
 import { NOT_FOUND } from "@/constants/httpStatusCode";
 import appAssert from "@/utils/appAssert.utils";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
@@ -78,7 +81,6 @@ export default class StockAlertService {
             : NotificationType.TwoWeekForecast;
 
         if (existingNotification) {
-          // Update existing notification with latest data
           const updated = await this.notificationCrud.updateOne({
             filter: { _id: existingNotification._id },
             update: {
@@ -100,7 +102,6 @@ export default class StockAlertService {
 
           if (updated) alertsUpdated++;
         } else {
-          // Create new notification
           const notification =
             await this.stockNotificationHandler.createStockAlert({
               itemId: forecast.itemId,
@@ -164,7 +165,7 @@ export default class StockAlertService {
       options: {
         lean: true,
         sort: { priority: -1, createdAt: -1 }, // Critical first, then newest
-      } as any,
+      },
     });
   }
 
@@ -180,7 +181,7 @@ export default class StockAlertService {
       options: {
         lean: true,
         sort: { priority: -1, createdAt: -1 },
-      } as any,
+      },
     });
   }
 
@@ -188,41 +189,43 @@ export default class StockAlertService {
    * Get paginated notifications with filtering
    * For full notifications history page
    */
-  async getPaginatedNotifications(options: {
-    pageIndex?: number;
-    pageSize?: number;
-    status?: NotificationStatus;
-    priority?: string;
-  }) {
-    const { pageIndex = 0, pageSize = 20, status, priority } = options;
+  async getPaginatedNotifications({
+    status,
+    category,
+    priority,
+    pageIndex,
+    pageSize,
+  }: NotificationPaginatedTableParams) {
+    const query: Record<string, any> = {};
 
-    const filter: any = {};
-    if (status) filter.status = status;
-    if (priority) filter.priority = priority;
+    if (status && typeof status === "string") {
+      query.status = status;
+    }
 
-    const skip = pageIndex * pageSize;
+    if (category && typeof category === "string") {
+      query.category = category;
+    }
 
-    const [notifications, total] = await Promise.all([
-      this.notificationCrud.findAllDataInCollection({
-        filter,
-        options: {
-          lean: true,
-          sort: { priority: -1, createdAt: -1 },
-          skip,
-          limit: pageSize,
-        } as any,
-      }),
-      this.notificationCrud.countDoc({ filter }),
-    ]);
+    if (priority && typeof priority === "string") {
+      query.priority = priority;
+    }
+
+    const options = {
+      select:
+        "_id category priority status title message metadata actionaUrl actionLabel updatedAt createdAt",
+      lean: true,
+    };
+
+    const notificationData = await this.notificationCrud.findPaginatedData({
+      filter: query,
+      pageIndex,
+      pageSize,
+      sort: { createdAt: 1 },
+      options,
+    });
 
     return {
-      data: notifications,
-      pagination: {
-        pageIndex,
-        pageSize,
-        total,
-        totalPages: Math.ceil(total / pageSize),
-      },
+      notifications: notificationData,
     };
   }
 

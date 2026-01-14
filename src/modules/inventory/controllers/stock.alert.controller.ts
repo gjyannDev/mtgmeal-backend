@@ -3,6 +3,9 @@ import response from "@/utils/response.utils";
 import { logger } from "@/utils/logs.utils";
 import StockAlertService from "@/modules/inventory/services/stock.alert.services";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
+import { PaginatedNotificationQuerySchema } from "@/modules/inventory/inventory.schema";
+import appAssert from "@/utils/appAssert.utils";
+import { NOT_FOUND } from "@/constants/httpStatusCode";
 
 /**
  * Stock Alert Controller
@@ -31,26 +34,28 @@ export default class StockAlertController {
    * Get paginated notifications with optional filters
    */
   getPaginatedNotifications = catchErrors(async (req, res) => {
-    const pageIndex = Number(req.query.pageIndex ?? 0);
-    const pageSize = Number(req.query.pageSize ?? 20);
-    const status = req.query.status as string | undefined;
-    const priority = req.query.priority as string | undefined;
+    const result = PaginatedNotificationQuerySchema.safeParse(req.query);
 
-    const result = await this.stockAlertService.getPaginatedNotifications({
-      pageIndex,
-      pageSize,
-      status: status as any,
-      priority,
-    });
+    appAssert(result.success, NOT_FOUND, "Result failed.");
 
+    const { pageIndex, pageSize, filter, sort } = result.data;
+    const { category, status, priority } = filter ?? {};
+
+    const { notifications } =
+      await this.stockAlertService.getPaginatedNotifications({
+        status,
+        priority,
+        category,
+        pageIndex,
+        pageSize,
+      });
     logger.info(
       "Fetched notifications page=%d size=%d total=%d",
       pageIndex,
-      pageSize,
-      result.pagination.total
+      pageSize
     );
 
-    return response.ok(res, result);
+    return response.ok(res, notifications);
   });
 
   /**

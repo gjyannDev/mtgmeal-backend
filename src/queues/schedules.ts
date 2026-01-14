@@ -5,10 +5,11 @@ export async function registerSchedules() {
   await agenda.cancel({ name: "deduct daily kitchen stock" });
   await agenda.cancel({ name: "check stock alerts" });
 
+  // 23:59 every day
   await agenda.every(
-    "59 23 * * *", // 23:59 every day
+    "59 23 * * *",
     "deduct daily kitchen stock",
-    {}, // job data (optional)
+    {},
     { timezone: "Asia/Manila", skipImmediate: true }
   );
 

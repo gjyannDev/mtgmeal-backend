@@ -125,3 +125,13 @@ export interface TwoWeekForecastParams {
   forecastDays?: number; // Number of days to forecast (default: 14)
   safetyBufferPercent?: number; // Safety buffer as percentage (default: 20%)
 }
+
+//Stock Alert Types
+
+export type NotificationPaginatedTableParams = {
+  status?: string;
+  priority?: string;
+  category?: string;
+  pageIndex: number;
+  pageSize: number;
+};
