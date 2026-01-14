@@ -1,4 +1,4 @@
-import mongoose, { Document, Model } from "mongoose";
+import mongoose, { Document, Model, Types } from "mongoose";
 
 export enum NotificationCategory {
   Stock = "stock",
@@ -128,4 +128,19 @@ export type CreateStockAlertParams = {
   daysUntilStockout: number; // Estimated days until stock runs out
   ordersAffected: number; // Number of upcoming orders needing this item
   message: string; // Human-readable alert message
+};
+
+export type CreateNotificationParams = {
+  category: NotificationCategory;
+  status: NotificationStatus;
+  type: string;
+  priority: NotificationPriority;
+  recipientType: NotificationRecipientType;
+  recipientId?: Types.ObjectId | string;
+  title: string;
+  message: string;
+  metadata?: Record<string, any>;
+  actionUrl?: string;
+  actionLabel?: string;
+  expiresAt?: Date;
 };

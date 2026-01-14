@@ -1,33 +1,22 @@
 import BaseService from "@/shared/BaseService";
 import NotificationRepository from "../repository/notification.repository";
 import {
+  CreateNotificationParams,
   INotificationDocument,
   NotificationCategory,
-  NotificationPriority,
   NotificationRecipientType,
   NotificationStatus,
 } from "../types/notification.types";
-import { Types } from "mongoose";
-
-interface CreateNotificationParams {
-  category: NotificationCategory;
-  status: NotificationStatus;
-  type: string;
-  priority: NotificationPriority;
-  recipientType: NotificationRecipientType;
-  recipientId?: Types.ObjectId | string;
-  title: string;
-  message: string;
-  metadata?: Record<string, any>;
-  actionUrl?: string;
-  actionLabel?: string;
-  expiresAt?: Date;
-}
+import mongoose, { Types } from "mongoose";
+import NotificationSSEService from "@/modules/notifications/services/notification.sse.services";
 
 export default class NotificationService {
   private readonly notificationCrud: BaseService<INotificationDocument>;
 
-  constructor(private readonly notificationRepository: NotificationRepository) {
+  constructor(
+    private readonly notificationRepository: NotificationRepository,
+    private readonly sseService: NotificationSSEService
+  ) {
     this.notificationCrud = new BaseService<INotificationDocument>(
       notificationRepository
     );
@@ -35,6 +24,7 @@ export default class NotificationService {
 
   /**
    * Create a new notification
+   * SSE will automatically broadcast via change stream
    */
   async createNotification(params: CreateNotificationParams) {
     const data = {
@@ -49,11 +39,10 @@ export default class NotificationService {
     return await this.notificationRepository.createNotificationRepository(data);
   }
 
-  /**
-   * Get all notifications for a specific recipient
-   */
+  // ... rest of your existing methods stay the same ...
+
   async getNotificationsForUser(
-    userId: string,
+    userId: string | mongoose.Types.ObjectId,
     filters?: {
       status?: NotificationStatus;
       category?: NotificationCategory;
@@ -84,10 +73,7 @@ export default class NotificationService {
     });
   }
 
-  /**
-   * Get unread count for a user
-   */
-  async getUnreadCount(userId: string) {
+  async getUnreadCount(userId: string | mongoose.Types.ObjectId) {
     return await this.notificationRepository.countDoc({
       filter: {
         $or: [
@@ -99,9 +85,6 @@ export default class NotificationService {
     });
   }
 
-  /**
-   * Mark notification as read
-   */
   async markAsRead(notificationId: string) {
     return await this.notificationCrud.updateOne({
       filter: { _id: notificationId },
@@ -114,9 +97,6 @@ export default class NotificationService {
     });
   }
 
-  /**
-   * Mark multiple notifications as read
-   */
   async markManyAsRead(notificationIds: string[]) {
     return await this.notificationCrud.updateMany({
       filter: { _id: { $in: notificationIds } },
@@ -129,10 +109,7 @@ export default class NotificationService {
     });
   }
 
-  /**
-   * Mark all notifications as read for a user
-   */
-  async markAllAsReadForUser(userId: string) {
+  async markAllAsReadForUser(userId: string | mongoose.Types.ObjectId) {
     return await this.notificationCrud.updateMany({
       filter: {
         $or: [
@@ -150,9 +127,6 @@ export default class NotificationService {
     });
   }
 
-  /**
-   * Dismiss notification
-   */
   async dismissNotification(notificationId: string) {
     return await this.notificationCrud.updateOne({
       filter: { _id: notificationId },
@@ -165,9 +139,6 @@ export default class NotificationService {
     });
   }
 
-  /**
-   * Delete old notifications (cleanup job)
-   */
   async deleteExpiredNotifications() {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);

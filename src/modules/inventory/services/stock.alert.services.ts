@@ -10,7 +10,6 @@ import TwoWeekForecastService from "@/modules/inventory/services/two-week.foreca
 import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
 import {
   INotificationDocument,
-  NotificationRecipientType,
   NotificationStatus,
   NotificationType,
 } from "@/modules/notifications/types/notification.types";
