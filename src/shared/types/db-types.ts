@@ -42,6 +42,7 @@ export type FindAllDataInCollectionParams<T extends Document> = {
     lean?: boolean;
     select?: string | string[] | Record<string, 0 | 1>;
     populate?: PopulateOptions | PopulateOptions[] | string | string[];
+    limit?: number
   };
 };
 
