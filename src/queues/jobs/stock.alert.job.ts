@@ -10,6 +10,7 @@ import { DateTime } from "luxon";
 import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
 import NotificationRepository from "@/modules/notifications/repository/notification.repository";
 import NotificationService from "@/modules/notifications/services/notification.services";
+import { sseService } from "@/modules/notifications/config/sse.instance";
 
 /**
  * Stock Alert Job
@@ -43,7 +44,10 @@ const twoWeekForecastService = new TwoWeekForecastService(
   itemRepository
 );
 
-const notificationService = new NotificationService(notificationRepository);
+const notificationService = new NotificationService(
+  notificationRepository,
+  sseService
+);
 const stockNotificationHandler = new StockNotificationHandler(
   notificationService
 );

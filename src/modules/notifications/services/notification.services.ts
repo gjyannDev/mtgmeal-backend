@@ -9,6 +9,7 @@ import {
 } from "../types/notification.types";
 import mongoose, { Types } from "mongoose";
 import NotificationSSEService from "@/modules/notifications/services/notification.sse.services";
+import { NotificationPaginatedTableParams } from "@/modules/inventory/types/inventory.types";
 
 export default class NotificationService {
   private readonly notificationCrud: BaseService<INotificationDocument>;
@@ -27,62 +28,94 @@ export default class NotificationService {
    * SSE will automatically broadcast via change stream
    */
   async createNotification(params: CreateNotificationParams) {
-    const data = {
+    const data: any = {
       ...params,
-      recipientId: params.recipientId
-        ? typeof params.recipientId === "string"
-          ? new Types.ObjectId(params.recipientId)
-          : params.recipientId
-        : undefined,
     };
+
+    // Only set recipientId if it's provided
+    if (params.recipientId) {
+      data.recipientId =
+        typeof params.recipientId === "string"
+          ? new Types.ObjectId(params.recipientId)
+          : params.recipientId;
+    }
 
     return await this.notificationRepository.createNotificationRepository(data);
   }
 
-  // ... rest of your existing methods stay the same ...
-
-  async getNotificationsForUser(
-    userId: string | mongoose.Types.ObjectId,
-    filters?: {
-      status?: NotificationStatus;
-      category?: NotificationCategory;
-      limit?: number;
-    }
-  ) {
+  /**
+   * Get paginated notifications with filtering
+   * For full notifications history page
+   */
+  async getPaginatedNotifications({
+    userId,
+    userRole,
+    status,
+    category,
+    priority,
+    pageIndex,
+    pageSize,
+  }: NotificationPaginatedTableParams) {
     const query: any = {
-      $or: [
-        { recipientId: userId },
-        { recipientType: NotificationRecipientType.AllAdmins },
-      ],
+      recipientId: userId,
     };
 
-    if (filters?.status) {
-      query.status = filters.status;
+    // Only admins can see AllAdmins notifications
+    if (userRole === "admin") {
+      query.$or = [
+        { recipientId: userId },
+        { recipientType: NotificationRecipientType.AllAdmins },
+      ];
+      delete query.recipientId;
     }
 
-    if (filters?.category) {
-      query.category = filters.category;
+    if (status && typeof status === "string") {
+      query.status = status;
     }
 
-    return await this.notificationCrud.findAllDataInCollection({
+    if (category && typeof category === "string") {
+      query.category = category;
+    }
+
+    if (priority && typeof priority === "string") {
+      query.priority = priority;
+    }
+
+    const options = {
+      select:
+        "_id category priority status title message metadata actionaUrl actionLabel updatedAt createdAt",
+      lean: true,
+    };
+
+    const notificationData = await this.notificationCrud.findPaginatedData({
       filter: query,
-      options: {
-        sort: { createdAt: -1 },
-        limit: filters?.limit || 50,
-      },
+      pageIndex,
+      pageSize,
+      sort: { createdAt: 1 },
+      options,
     });
+
+    return {
+      notifications: notificationData,
+    };
   }
 
-  async getUnreadCount(userId: string | mongoose.Types.ObjectId) {
-    return await this.notificationRepository.countDoc({
-      filter: {
-        $or: [
-          { recipientId: userId },
-          { recipientType: NotificationRecipientType.AllAdmins },
-        ],
-        status: NotificationStatus.Unread,
-      },
-    });
+  async getUnreadCount(userId: string | mongoose.Types.ObjectId, userRole?: string) {
+    const filter: any = {
+      status: NotificationStatus.Unread,
+    };
+
+    // Only admins can see AllAdmins notifications
+    if (userRole === "admin") {
+      filter.$or = [
+        { recipientId: userId },
+        { recipientType: NotificationRecipientType.AllAdmins },
+      ];
+    } else {
+      filter.recipientId = userId;
+    }
+
+    return await this.notificationRepository.countDoc({ filter });
   }
 
   async markAsRead(notificationId: string) {
@@ -109,15 +142,23 @@ export default class NotificationService {
     });
   }
 
-  async markAllAsReadForUser(userId: string | mongoose.Types.ObjectId) {
+  async markAllAsReadForUser(userId: string | mongoose.Types.ObjectId, userRole?: string) {
+    const filter: any = {
+      status: NotificationStatus.Unread,
+    };
+
+    // Only admins can mark AllAdmins notifications as read
+    if (userRole === "admin") {
+      filter.$or = [
+        { recipientId: userId },
+        { recipientType: NotificationRecipientType.AllAdmins },
+      ];
+    } else {
+      filter.recipientId = userId;
+    }
+
     return await this.notificationCrud.updateMany({
-      filter: {
-        $or: [
-          { recipientId: userId },
-          { recipientType: NotificationRecipientType.AllAdmins },
-        ],
-        status: NotificationStatus.Unread,
-      },
+      filter,
       update: {
         $set: {
           status: NotificationStatus.Read,

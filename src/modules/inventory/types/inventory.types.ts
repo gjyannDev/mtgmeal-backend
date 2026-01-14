@@ -129,6 +129,8 @@ export interface TwoWeekForecastParams {
 //Stock Alert Types
 
 export type NotificationPaginatedTableParams = {
+  userId: mongoose.Types.ObjectId;
+  userRole?: string;
   status?: string;
   priority?: string;
   category?: string;

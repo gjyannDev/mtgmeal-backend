@@ -10,6 +10,7 @@ import TwoWeekForecastService from "@/modules/inventory/services/two-week.foreca
 import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
 import {
   INotificationDocument,
+  NotificationRecipientType,
   NotificationStatus,
   NotificationType,
 } from "@/modules/notifications/types/notification.types";
@@ -42,18 +43,6 @@ export default class StockAlertService {
     );
   }
 
-  /**
-   * Main alert check method
-   * Called by scheduled job to check all items and create/update notifications
-   *
-   * Logic:
-   * - Calculate forecast for all items
-   * - Items needing reorder → Create/update notification
-   * - Items with sufficient stock → Dismiss existing notifications
-   *
-   * @param params - Optional forecast parameters
-   * @returns Summary of check results
-   */
   async checkAndCreateStockAlerts(params: TwoWeekForecastParams = {}) {
     console.log("Starting stock alert check...");
 
@@ -182,50 +171,6 @@ export default class StockAlertService {
         sort: { priority: -1, createdAt: -1 },
       },
     });
-  }
-
-  /**
-   * Get paginated notifications with filtering
-   * For full notifications history page
-   */
-  async getPaginatedNotifications({
-    status,
-    category,
-    priority,
-    pageIndex,
-    pageSize,
-  }: NotificationPaginatedTableParams) {
-    const query: Record<string, any> = {};
-
-    if (status && typeof status === "string") {
-      query.status = status;
-    }
-
-    if (category && typeof category === "string") {
-      query.category = category;
-    }
-
-    if (priority && typeof priority === "string") {
-      query.priority = priority;
-    }
-
-    const options = {
-      select:
-        "_id category priority status title message metadata actionaUrl actionLabel updatedAt createdAt",
-      lean: true,
-    };
-
-    const notificationData = await this.notificationCrud.findPaginatedData({
-      filter: query,
-      pageIndex,
-      pageSize,
-      sort: { createdAt: 1 },
-      options,
-    });
-
-    return {
-      notifications: notificationData,
-    };
   }
 
   /**

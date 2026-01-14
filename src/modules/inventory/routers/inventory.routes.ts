@@ -34,6 +34,7 @@ import StockAlertService from "@/modules/inventory/services/stock.alert.services
 import NotificationRepository from "@/modules/notifications/repository/notification.repository";
 import NotificationService from "@/modules/notifications/services/notification.services";
 import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
+import { sseService } from "@/modules/notifications/config/sse.instance";
 
 // NEW: Import stock alert dependencies
 
@@ -72,7 +73,10 @@ const twoWeekForecastService = new TwoWeekForecastService(
   itemRepository
 );
 
-const notificationService = new NotificationService(notificationRepository);
+const notificationService = new NotificationService(
+  notificationRepository,
+  sseService
+);
 const stockNotificationHandler = new StockNotificationHandler(
   notificationService
 );
@@ -265,52 +269,6 @@ inventoryRouter.delete(
  * Stock Notifications Endpoints
  * For managing low-stock alerts
  */
-
-// GET /api/inventory/notifications - Get paginated notifications with filters
-inventoryRouter.get(
-  "/notifications",
-  stockAlertController.getPaginatedNotifications
-);
-
-// GET /api/inventory/notifications/unread - Get unread notifications (for badge count)
-inventoryRouter.get(
-  "/notifications/unread",
-  stockAlertController.getUnreadNotifications
-);
-
-// GET /api/inventory/notifications/active - Get active notifications (unread + read)
-inventoryRouter.get(
-  "/notifications/active",
-  stockAlertController.getActiveNotifications
-);
-
-// PATCH /api/inventory/notifications/:id/read - Mark notification as read
-inventoryRouter.patch(
-  "/notifications/:id/read",
-  validateRequest({
-    params: ParamsIdSchema,
-  }),
-  stockAlertController.markAsRead
-);
-
-// PATCH /api/inventory/notifications/:id/dismiss - Dismiss notification
-inventoryRouter.patch(
-  "/notifications/:id/dismiss",
-  validateRequest({
-    params: ParamsIdSchema,
-  }),
-  stockAlertController.dismissNotification
-);
-
-// POST /api/inventory/notifications/dismiss-item/:itemId - Dismiss all for item
-inventoryRouter.post(
-  "/notifications/dismiss-item/:itemId",
-  validateRequest({
-    params: ParamsIdSchema,
-  }),
-  stockAlertController.dismissAllForItem
-);
-
 // POST /api/inventory/notifications/check - Manually trigger stock check
 inventoryRouter.post(
   "/notifications/check",

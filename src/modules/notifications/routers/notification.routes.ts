@@ -1,5 +1,4 @@
 import { Router } from "express";
-import authenticate from "@/middleware/authenticate.middleware";
 import NotificationService from "../services/notification.services";
 import NotificationRepository from "../repository/notification.repository";
 import NotificationController from "@/modules/notifications/controllers/notification.controllers";
@@ -21,40 +20,33 @@ const notificationController = new NotificationController(
 // SSE stream endpoint (must be first to avoid conflicts)
 notificationRouter.get(
   "/stream",
-  authenticate,
-  notificationController.streamNotifications
+  notificationController.streamNotificationsController
 );
 
 // REST endpoints
 notificationRouter.get(
   "/",
-  authenticate,
-  notificationController.getNotifications
+  notificationController.getPaginatedNotificationsController
 );
 notificationRouter.get(
   "/unread-count",
-  authenticate,
-  notificationController.getUnreadCount
+  notificationController.getUnreadCountController
 );
 notificationRouter.patch(
   "/:id/read",
-  authenticate,
-  notificationController.markAsRead
+  notificationController.markAsReadController
 );
 notificationRouter.patch(
   "/mark-read",
-  authenticate,
-  notificationController.markManyAsRead
+  notificationController.markManyAsReadController
 );
 notificationRouter.patch(
   "/mark-all-read",
-  authenticate,
-  notificationController.markAllAsRead
+  notificationController.markAllAsReadController
 );
 notificationRouter.patch(
   "/:id/dismiss",
-  authenticate,
-  notificationController.dismissNotification
+  notificationController.dismissNotificationController
 );
 
 export default notificationRouter;

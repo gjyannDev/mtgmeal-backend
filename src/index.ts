@@ -79,7 +79,7 @@ app.use("/payment", paymentRouter);
 app.use("/sales", salesRouter);
 app.use("/order", ordersRouter);
 app.use("/inventory", inventoryRouter);
-app.use("/api/notifications", notificationRouter);
+app.use("/notifications", authenticate, notificationRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
