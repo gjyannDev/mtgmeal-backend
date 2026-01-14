@@ -21,6 +21,7 @@ import {
   FindOneAndUpdateParams,
   FindOneParams,
   FindPaginatedDataParams,
+  UpdateManyParams,
   UpdateOneParams,
 } from "./types/db-types";
 
@@ -124,12 +125,8 @@ class BaseRepository<T extends Document> {
     return this.model.deleteMany(filter, { session });
   };
 
-  updateMany = async (
-    filter: FilterQuery<T>,
-    update: UpdateQuery<T>,
-    session?: ClientSession
-  ) => {
-    return this.model.updateMany(filter, update, { session });
+  updateMany = async ({ filter, update, options }: UpdateManyParams<T>) => {
+    return this.model.updateMany(filter, update, options);
   };
 
   updateOne = async ({ filter, update, options }: UpdateOneParams<T>) => {

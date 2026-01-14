@@ -89,3 +89,11 @@ export type UpdateOneParams<T extends Document> = {
     session?: ClientSession;
   };
 };
+
+export type UpdateManyParams<T extends Document> = {
+  filter: FilterQuery<T>;
+  update: UpdateQuery<T>;
+  options?: {
+    session?: ClientSession;
+  };
+};

@@ -28,9 +28,16 @@ import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock
 import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
 import { KitchenStockController } from "@/modules/inventory/controllers/kitchen.stock.controller";
 import InventoryDeductionRepository from "@/modules/inventory/repository/inventory.deduction.repository";
+import StockNotificationRepository from "@/modules/inventory/repository/stock.notification.repository";
+import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
+import StockAlertController from "@/modules/inventory/controllers/stock.alert.controller";
+import StockAlertService from "@/modules/inventory/services/stock.alert.services";
+
+// NEW: Import stock alert dependencies
 
 const inventoryRouter = Router();
 
+// Existing repositories
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
 const mealCategoryRepository = new MealCategoryRepository();
@@ -39,6 +46,10 @@ const orderRepository = new OrderRepository();
 const kitchenStockRepository = new KitchenStockRepository();
 const inventoryDeductionRepository = new InventoryDeductionRepository();
 
+// NEW: Stock alert repositories
+const stockNotificationRepository = new StockNotificationRepository();
+
+// Existing services
 const inventoryService = new InventoryService(
   itemRepository,
   mealRepository,
@@ -53,11 +64,32 @@ const kitchenStockService = new KitchenStockService(
   inventoryDeductionRepository
 );
 
+// NEW: Stock alert services
+const twoWeekForecastService = new TwoWeekForecastService(
+  orderRepository,
+  itemRepository
+);
+
+const stockAlertService = new StockAlertService(
+  stockNotificationRepository,
+  twoWeekForecastService
+);
+
+// Existing controllers
 const inventoryController = new InventoryController(inventoryService);
 const kitchenStockController = new KitchenStockController(kitchenStockService);
 
+// NEW: Stock alert controller
+const stockAlertController = new StockAlertController(
+  stockAlertService,
+  twoWeekForecastService
+);
+
+// ============================================
+// EXISTING ROUTES (unchanged)
+// ============================================
+
 //Get
-//TODO: in paginated with query make sure it's strict on the query
 inventoryRouter.get(
   "/inventory-items/get",
   validateRequest({
@@ -216,5 +248,85 @@ inventoryRouter.delete(
   }),
   inventoryController.deleteMealCategoryController
 );
+
+// ============================================
+// NEW: STOCK ALERT & FORECAST ROUTES
+// ============================================
+
+/**
+ * Stock Notifications Endpoints
+ * For managing low-stock alerts
+ */
+
+// GET /api/inventory/notifications - Get paginated notifications with filters
+inventoryRouter.get(
+  "/notifications",
+  stockAlertController.getPaginatedNotifications
+);
+
+// GET /api/inventory/notifications/unread - Get unread notifications (for badge count)
+inventoryRouter.get(
+  "/notifications/unread",
+  stockAlertController.getUnreadNotifications
+);
+
+// GET /api/inventory/notifications/active - Get active notifications (unread + read)
+inventoryRouter.get(
+  "/notifications/active",
+  stockAlertController.getActiveNotifications
+);
+
+// PATCH /api/inventory/notifications/:id/read - Mark notification as read
+inventoryRouter.patch(
+  "/notifications/:id/read",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  stockAlertController.markAsRead
+);
+
+// PATCH /api/inventory/notifications/:id/dismiss - Dismiss notification
+inventoryRouter.patch(
+  "/notifications/:id/dismiss",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  stockAlertController.dismissNotification
+);
+
+// POST /api/inventory/notifications/dismiss-item/:itemId - Dismiss all for item
+inventoryRouter.post(
+  "/notifications/dismiss-item/:itemId",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  stockAlertController.dismissAllForItem
+);
+
+// POST /api/inventory/notifications/check - Manually trigger stock check
+inventoryRouter.post(
+  "/notifications/check",
+  stockAlertController.manualStockCheck
+);
+
+/**
+ * Two-Week Forecast Endpoints
+ * For viewing future demand and reorder recommendations
+ */
+
+// GET /api/inventory/forecast - Get forecast for all items
+inventoryRouter.get("/forecast", stockAlertController.getAllForecasts);
+
+// GET /api/inventory/forecast/:itemId - Get forecast for specific item
+inventoryRouter.get(
+  "/forecast/:itemId",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  stockAlertController.getItemForecast
+);
+
+// GET /api/inventory/low-stock - Get only items needing reorder
+inventoryRouter.get("/low-stock", stockAlertController.getLowStockItems);
 
 export default inventoryRouter;
