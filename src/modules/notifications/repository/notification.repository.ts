@@ -1,7 +1,7 @@
 import NotificationModel from "@/modules/notifications/models/notification.model";
 import { INotificationDocument } from "@/modules/notifications/types/notification.types";
 import BaseRepository from "@/shared/BaseRepository";
-import { ClientSession } from "mongoose";
+import mongoose, { ClientSession } from "mongoose";
 
 export default class NotificationRepository extends BaseRepository<INotificationDocument> {
   constructor() {
@@ -15,10 +15,12 @@ export default class NotificationRepository extends BaseRepository<INotification
     return this.create(data, session);
   };
 
-  findActiveNotificationForItem = async (itemId: string) => {
-    return this.model.findOne({
-      itemId,
-      status: { $in: ["unread", "read"] }, // Not dismissed
+  findActiveNotificationForItem = async (itemId: mongoose.Types.ObjectId) => {
+    return this.findOne({
+      filter: {
+        "metadata.itemId": itemId,
+        status: { $in: ["unread", "read"] }, // Not dismissed
+      },
     });
   };
 }

@@ -64,11 +64,9 @@ export default class StockAlertService {
     const newNotifications: INotificationDocument[] = [];
 
     for (const forecast of forecasts) {
-      const itemIdStr = String(forecast.itemId);
-
       const existingNotification =
         await this.notificationRepository.findActiveNotificationForItem(
-          itemIdStr
+          forecast.itemId
         );
 
       if (forecast.needsReorder) {
