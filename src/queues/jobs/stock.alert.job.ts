@@ -4,10 +4,12 @@ import agenda from "@/queues/agenda.client";
 // Import repositories
 import ItemRepository from "@/modules/inventory/repository/item.repository";
 import OrderRepository from "@/modules/orders/repository/order.repository";
-import StockNotificationRepository from "@/modules/inventory/repository/stock.notification.repository";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
 import StockAlertService from "@/modules/inventory/services/stock.alert.services";
 import { DateTime } from "luxon";
+import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import NotificationService from "@/modules/notifications/services/notification.services";
 
 /**
  * Stock Alert Job
@@ -33,7 +35,7 @@ import { DateTime } from "luxon";
 // Initialize repositories
 const itemRepository = new ItemRepository();
 const orderRepository = new OrderRepository();
-const stockNotificationRepository = new StockNotificationRepository();
+const notificationRepository = new NotificationRepository();
 
 // Initialize services
 const twoWeekForecastService = new TwoWeekForecastService(
@@ -41,9 +43,15 @@ const twoWeekForecastService = new TwoWeekForecastService(
   itemRepository
 );
 
+const notificationService = new NotificationService(notificationRepository);
+const stockNotificationHandler = new StockNotificationHandler(
+  notificationService
+);
+
 const stockAlertService = new StockAlertService(
-  stockNotificationRepository,
-  twoWeekForecastService
+  notificationRepository,
+  twoWeekForecastService,
+  stockNotificationHandler
 );
 
 /**

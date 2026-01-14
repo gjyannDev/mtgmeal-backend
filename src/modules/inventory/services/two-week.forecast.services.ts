@@ -5,13 +5,13 @@ import {
   IItemsDocument,
   TwoWeekForecastParams,
   TwoWeekForecastResult,
-  NotificationPriority,
 } from "../types/inventory.types";
 import OrderRepository from "@/modules/orders/repository/order.repository";
 import ItemRepository from "../repository/item.repository";
 import { convertQuantityStrict, normalizeUnit } from "../utils/inventory.utils";
 import appAssert from "@/utils/appAssert.utils";
 import { NOT_FOUND } from "@/constants/httpStatusCode";
+import { NotificationPriority } from "@/modules/notifications/types/notification.types";
 
 /**
  * Two-Week Forecast Service
@@ -56,28 +56,24 @@ export default class TwoWeekForecastService {
       safetyBufferPercent = 20, // 20% safety buffer by default
     } = params;
 
-    // Step 1: Get item details
     const item = await this.itemCrud.findById({ id: itemId });
 
     appAssert(item, NOT_FOUND, `Item not found: ${itemId}`);
 
-    // Step 2: Calculate date range for forecast
     const start = DateTime.fromISO(startDate!);
     const end = start.plus({ days: forecastDays });
 
-    // Step 3: Get all scheduled orders in this date range
     const orders = await this.orderCrud.findAllDataInCollection({
       filter: {
         deliveryDate: {
           $gte: start.toISODate(),
           $lte: end.toISODate(),
         },
-        orderStatus: "scheduled", // Only count orders that will be fulfilled
+        orderStatus: "scheduled",
       } as any,
       options: { lean: true } as any,
     });
 
-    // Step 4: Aggregate ingredient quantities from orders
     let totalDemand = 0;
     let ordersAffected = 0;
 
@@ -92,8 +88,6 @@ export default class TwoWeekForecastService {
           const itemIdStr = String(item._id);
 
           if (ingIdStr === itemIdStr) {
-            // Found our ingredient! Add to total demand
-            // Convert to item's unit if needed
             const normalizedUnit = normalizeUnit(ingredient.unit);
             const convertedQty = convertQuantityStrict(
               ingredient.quantity,
@@ -108,12 +102,10 @@ export default class TwoWeekForecastService {
       }
     }
 
-    // Step 5: Calculate safety buffer and total needed
     const safetyBuffer = (totalDemand * safetyBufferPercent) / 100;
     const totalNeeded = totalDemand + safetyBuffer;
     const shortage = totalNeeded - item.currentStock;
 
-    // Step 6: Calculate recommended order quantity
     // If short, order the shortage + some extra
     // If sufficient, no need to order
     const recommendedOrder =
@@ -121,27 +113,26 @@ export default class TwoWeekForecastService {
         ? Math.ceil(shortage + totalDemand * 0.1) // Add 10% extra cushion
         : 0;
 
-    // Step 7: Estimate days until stockout
-    // Based on average daily usage from forecast period
     const averageDailyUsage = totalDemand / forecastDays;
     const daysUntilStockout =
       averageDailyUsage > 0
         ? Math.floor(item.currentStock / averageDailyUsage)
         : 999; // Essentially infinite if not being used
 
-    // Step 8: Determine priority level
     let priority: NotificationPriority;
+
     if (daysUntilStockout <= 2) {
       priority = NotificationPriority.Critical; // Stock runs out in 2 days or less
     } else if (shortage > 0) {
       priority = NotificationPriority.High; // Won't cover two weeks
     } else if (shortage > -(safetyBuffer / 2)) {
       priority = NotificationPriority.Medium; // Barely covers two weeks
+    } else if (shortage > -safetyBuffer) {
+      priority = NotificationPriority.Low; // Has buffer but getting closer to threshold
     } else {
       priority = NotificationPriority.Good; // Sufficient stock
     }
 
-    // Step 9: Return comprehensive forecast result
     return {
       itemId: item._id,
       itemName: item.itemName,

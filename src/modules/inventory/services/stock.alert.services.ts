@@ -1,15 +1,18 @@
 import { DateTime } from "luxon";
 import BaseService from "@/shared/BaseService";
-import {
-  IStockNotificationDocument,
-  NotificationStatus,
-  NotificationType,
-  TwoWeekForecastParams,
-} from "../types/inventory.types";
+import { TwoWeekForecastParams } from "../types/inventory.types";
 import { NOT_FOUND } from "@/constants/httpStatusCode";
 import appAssert from "@/utils/appAssert.utils";
-import StockNotificationRepository from "@/modules/inventory/repository/stock.notification.repository";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
+import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
+import {
+  INotificationDocument,
+  NotificationRecipientType,
+  NotificationStatus,
+  NotificationType,
+} from "@/modules/notifications/types/notification.types";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import { generateAlertMessage } from "@/modules/inventory/utils/inventory.utils";
 
 /**
  * Stock Alert Service
@@ -25,14 +28,15 @@ import TwoWeekForecastService from "@/modules/inventory/services/two-week.foreca
  * This service is the "brain" that decides when to alert admins
  */
 export default class StockAlertService {
-  private readonly notificationCrud: BaseService<IStockNotificationDocument>;
+  private readonly notificationCrud: BaseService<INotificationDocument>;
 
   constructor(
-    private readonly stockNotificationRepository: StockNotificationRepository,
-    private readonly twoWeekForecastService: TwoWeekForecastService
+    private readonly notificationRepository: NotificationRepository,
+    private readonly twoWeekForecastService: TwoWeekForecastService,
+    private readonly stockNotificationHandler: StockNotificationHandler
   ) {
-    this.notificationCrud = new BaseService<IStockNotificationDocument>(
-      stockNotificationRepository
+    this.notificationCrud = new BaseService<INotificationDocument>(
+      notificationRepository
     );
   }
 
@@ -51,31 +55,25 @@ export default class StockAlertService {
   async checkAndCreateStockAlerts(params: TwoWeekForecastParams = {}) {
     console.log("Starting stock alert check...");
 
-    // Step 1: Get forecasts for all items
     const forecasts =
       await this.twoWeekForecastService.calculateAllItemsForecasts(params);
 
     let alertsCreated = 0;
     let alertsUpdated = 0;
     let alertsDismissed = 0;
-    const newNotifications: IStockNotificationDocument[] = [];
+    const newNotifications: INotificationDocument[] = [];
 
-    // Step 2: Process each item
     for (const forecast of forecasts) {
       const itemIdStr = String(forecast.itemId);
 
-      // Check if there's already an active notification for this item
       const existingNotification =
-        await this.stockNotificationRepository.findActiveNotificationForItem(
+        await this.notificationRepository.findActiveNotificationForItem(
           itemIdStr
         );
 
-      // Step 3a: If item needs reordering
       if (forecast.needsReorder) {
-        // Generate human-readable message
-        const message = this.generateAlertMessage(forecast);
+        const message = generateAlertMessage(forecast);
 
-        // Determine notification type
         const notificationType =
           forecast.priority === "critical"
             ? NotificationType.Critical
@@ -97,8 +95,7 @@ export default class StockAlertService {
                 daysUntilStockout: forecast.daysUntilStockout,
                 ordersAffected: forecast.ordersAffected,
                 message,
-                notificationType,
-                // Don't reset status - keep it as read if admin already viewed it
+                type: notificationType,
               },
             },
           });
@@ -107,7 +104,7 @@ export default class StockAlertService {
         } else {
           // Create new notification
           const notification =
-            await this.stockNotificationRepository.createNotification({
+            await this.stockNotificationHandler.createStockAlert({
               itemId: forecast.itemId,
               itemName: forecast.itemName,
               notificationType,
@@ -123,20 +120,15 @@ export default class StockAlertService {
               daysUntilStockout: forecast.daysUntilStockout,
               ordersAffected: forecast.ordersAffected,
               message,
-              readAt: null,
-              dismissedAt: null,
             });
 
           newNotifications.push(notification);
           alertsCreated++;
         }
-      }
-      // Step 3b: If item has sufficient stock
-      else if (
+      } else if (
         existingNotification &&
         existingNotification.status !== NotificationStatus.Dismissed
       ) {
-        // Auto-dismiss notification since stock is now sufficient
         await this.notificationCrud.updateOne({
           filter: { _id: existingNotification._id },
           update: {
@@ -162,48 +154,6 @@ export default class StockAlertService {
       alertsDismissed,
       notifications: newNotifications,
     };
-  }
-
-  /**
-   * Generate human-readable alert message
-   * Makes the notification actionable and clear
-   */
-  private generateAlertMessage(forecast: any): string {
-    const {
-      itemName,
-      currentStock,
-      twoWeekDemand,
-      totalNeeded,
-      shortage,
-      recommendedOrder,
-      unit,
-      daysUntilStockout,
-      ordersAffected,
-      priority,
-    } = forecast;
-
-    if (priority === "critical") {
-      return (
-        `🔴 CRITICAL: ${itemName} has only ${currentStock} ${unit} remaining (${daysUntilStockout} days left). ` +
-        `${ordersAffected} upcoming orders need this item. Order ${recommendedOrder} ${unit} immediately!`
-      );
-    } else if (priority === "high") {
-      return (
-        `🟠 ${itemName} stock (${currentStock} ${unit}) will not cover the next 2 weeks. ` +
-        `Need: ${totalNeeded} ${unit} for ${ordersAffected} orders. ` +
-        `Shortage: ${Math.abs(
-          shortage
-        )} ${unit}. Recommend ordering ${recommendedOrder} ${unit}.`
-      );
-    } else if (priority === "medium") {
-      return (
-        `🟡 ${itemName} stock is running low. Current: ${currentStock} ${unit}, ` +
-        `needed for 2 weeks: ${twoWeekDemand} ${unit}. ` +
-        `Consider ordering ${recommendedOrder} ${unit} to maintain safety buffer.`
-      );
-    } else {
-      return `✅ ${itemName} stock is sufficient (${currentStock} ${unit}) for the next 2 weeks.`;
-    }
   }
 
   /**

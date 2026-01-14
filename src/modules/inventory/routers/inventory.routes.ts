@@ -28,10 +28,12 @@ import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock
 import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
 import { KitchenStockController } from "@/modules/inventory/controllers/kitchen.stock.controller";
 import InventoryDeductionRepository from "@/modules/inventory/repository/inventory.deduction.repository";
-import StockNotificationRepository from "@/modules/inventory/repository/stock.notification.repository";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
 import StockAlertController from "@/modules/inventory/controllers/stock.alert.controller";
 import StockAlertService from "@/modules/inventory/services/stock.alert.services";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import NotificationService from "@/modules/notifications/services/notification.services";
+import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
 
 // NEW: Import stock alert dependencies
 
@@ -47,7 +49,7 @@ const kitchenStockRepository = new KitchenStockRepository();
 const inventoryDeductionRepository = new InventoryDeductionRepository();
 
 // NEW: Stock alert repositories
-const stockNotificationRepository = new StockNotificationRepository();
+const notificationRepository = new NotificationRepository();
 
 // Existing services
 const inventoryService = new InventoryService(
@@ -70,9 +72,15 @@ const twoWeekForecastService = new TwoWeekForecastService(
   itemRepository
 );
 
+const notificationService = new NotificationService(notificationRepository);
+const stockNotificationHandler = new StockNotificationHandler(
+  notificationService
+);
+
 const stockAlertService = new StockAlertService(
-  stockNotificationRepository,
-  twoWeekForecastService
+  notificationRepository,
+  twoWeekForecastService,
+  stockNotificationHandler
 );
 
 // Existing controllers

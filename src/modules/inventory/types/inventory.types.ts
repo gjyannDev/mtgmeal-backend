@@ -1,3 +1,4 @@
+import { NotificationPriority } from "@/modules/notifications/types/notification.types";
 import mongoose, { Document, Model, Types } from "mongoose";
 
 export enum UnitEnum {
@@ -85,81 +86,6 @@ export type AggregateIngredientParams = {
   deliveryArea?: string;
   deliveryWindow?: string;
 };
-
-//Notification Types
-
-/**
- * Notification types for different alert scenarios
- */
-
-export enum NotificationType {
-  TwoWeekForecast = "two_week_forecast", // Stock won't cover next 2 weeks
-  Critical = "critical", // Stock critically low (can't fulfill current orders)
-}
-
-/**
- * Priority levels for notifications
- * Determines urgency of action needed
- */
-export enum NotificationPriority {
-  Critical = "critical", // Immediate action needed (0-2 days stock)
-  High = "high", // Order this week (won't cover 2 weeks)
-  Medium = "medium", // Monitor closely (barely covers 2 weeks)
-  Good = "good", // Sufficient stock (no action needed)
-}
-
-/**
- * Notification status for tracking
- */
-export enum NotificationStatus {
-  Unread = "unread", // New notification
-  Read = "read", // Admin viewed but not acted on
-  Dismissed = "dismissed", // Admin took action (ordered stock)
-}
-
-/**
- * Stock notification interface
- * Stores alerts for low stock items
- */
-export interface IStockNotification {
-  itemId: mongoose.Types.ObjectId;
-  itemName: string;
-  notificationType: NotificationType;
-  status: NotificationStatus;
-  priority: NotificationPriority;
-
-  // Stock levels
-  currentStock: number;
-  twoWeekDemand: number; // How much needed for next 14 days
-  safetyBuffer: number; // Extra buffer (20% of demand)
-  totalNeeded: number; // twoWeekDemand + safetyBuffer
-  shortage: number; // How much short (0 if sufficient)
-  recommendedOrder: number; // Suggested order quantity
-
-  // Additional info
-  unit: string;
-  daysUntilStockout: number; // Estimated days until stock runs out
-  ordersAffected: number; // Number of upcoming orders needing this item
-  message: string; // Human-readable alert message
-
-  // Tracking
-  readAt: Date | null;
-  dismissedAt: Date | null;
-}
-
-export interface IStockNotificationMethods {}
-
-export interface IStockNotificationDocument
-  extends IStockNotification,
-    Document,
-    IStockNotificationMethods {
-  _id: mongoose.Types.ObjectId;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface IStockNotificationModel
-  extends Model<IStockNotificationDocument, {}, IStockNotificationMethods> {}
 
 /**
  * Two-week forecast result for a single item
