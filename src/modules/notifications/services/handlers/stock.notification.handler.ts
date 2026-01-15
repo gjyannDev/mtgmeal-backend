@@ -6,6 +6,7 @@ import {
   StockNotificationMetadata,
 } from "../../types/notification.types";
 import mongoose from "mongoose";
+import { generateAlertStockTitle } from "@/modules/inventory/utils/inventory.utils";
 
 export default class StockNotificationHandler {
   constructor(private readonly notificationService: NotificationService) {}
@@ -41,17 +42,12 @@ export default class StockNotificationHandler {
       ordersAffected,
     };
 
-    const title =
-      priority === "critical"
-        ? `🚨 Critical Stock Alert: ${itemName}`
-        : `⚠️ Low Stock Alert: ${itemName}`;
-
     return await this.notificationService.createNotification({
       category: NotificationCategory.Stock,
       type: notificationType,
       priority,
       recipientType: NotificationRecipientType.AllAdmins,
-      title,
+      title: generateAlertStockTitle(priority, itemName),
       message,
       metadata,
       actionUrl: `/inventory/items/${itemId}`,

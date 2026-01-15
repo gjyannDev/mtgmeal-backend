@@ -10,12 +10,11 @@ import TwoWeekForecastService from "@/modules/inventory/services/two-week.foreca
 import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
 import {
   INotificationDocument,
-  NotificationRecipientType,
   NotificationStatus,
   NotificationType,
 } from "@/modules/notifications/types/notification.types";
 import NotificationRepository from "@/modules/notifications/repository/notification.repository";
-import { generateAlertMessage } from "@/modules/inventory/utils/inventory.utils";
+import { generateStockAlertMessage } from "@/modules/inventory/utils/inventory.utils";
 
 /**
  * Stock Alert Service
@@ -61,7 +60,7 @@ export default class StockAlertService {
         );
 
       if (forecast.needsReorder) {
-        const message = generateAlertMessage(forecast);
+        const message = generateStockAlertMessage(forecast);
 
         const notificationType =
           forecast.priority === "critical"

@@ -149,7 +149,7 @@ export const unitMultiplier = (unit: string) => {
   }
 };
 
-export const generateAlertMessage = (forecast: any): string => {
+export const generateStockAlertMessage = (forecast: any): string => {
   const {
     itemName,
     currentStock,
@@ -165,12 +165,12 @@ export const generateAlertMessage = (forecast: any): string => {
 
   if (priority === "critical") {
     return (
-      `🔴 CRITICAL: ${itemName} has only ${currentStock} ${unit} remaining (${daysUntilStockout} days left). ` +
+      `${itemName} has only ${currentStock} ${unit} remaining (${daysUntilStockout} days left). ` +
       `${ordersAffected} upcoming orders need this item. Order ${recommendedOrder} ${unit} immediately!`
     );
   } else if (priority === "high") {
     return (
-      `🟠 ${itemName} stock (${currentStock} ${unit}) will not cover the next 2 weeks. ` +
+      `${itemName} stock (${currentStock} ${unit}) will not cover the next 2 weeks. ` +
       `Need: ${totalNeeded} ${unit} for ${ordersAffected} orders. ` +
       `Shortage: ${Math.abs(
         shortage
@@ -178,11 +178,29 @@ export const generateAlertMessage = (forecast: any): string => {
     );
   } else if (priority === "medium") {
     return (
-      `🟡 ${itemName} stock is running low. Current: ${currentStock} ${unit}, ` +
+      `${itemName} stock is running low. Current: ${currentStock} ${unit}, ` +
       `needed for 2 weeks: ${twoWeekDemand} ${unit}. ` +
       `Consider ordering ${recommendedOrder} ${unit} to maintain safety buffer.`
     );
   } else {
-    return `✅ ${itemName} stock is sufficient (${currentStock} ${unit}) for the next 2 weeks.`;
+    return `${itemName} stock is sufficient (${currentStock} ${unit}) for the next 2 weeks.`;
+  }
+};
+
+export const generateAlertStockTitle = (
+  priority: string,
+  itemName: string
+): string => {
+  switch (priority) {
+    case "critical":
+      return `Critical Stock Alert: ${itemName}`;
+    case "high":
+      return `High Stock Alert: ${itemName}`;
+    case "medium":
+      return `Medium Stock Alert: ${itemName}`;
+    case "low":
+      return `Low Stock Alert: ${itemName}`;
+    default:
+      return `Stock Alert: ${itemName}`;
   }
 };
