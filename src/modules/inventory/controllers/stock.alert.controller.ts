@@ -3,6 +3,8 @@ import response from "@/utils/response.utils";
 import { logger } from "@/utils/logs.utils";
 import StockAlertService from "@/modules/inventory/services/stock.alert.services";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
+import appAssert from "@/utils/appAssert.utils";
+import { BAD_REQUEST } from "@/constants/httpStatusCode";
 
 export default class StockAlertController {
   constructor(
@@ -10,10 +12,6 @@ export default class StockAlertController {
     private readonly twoWeekForecastService: TwoWeekForecastService
   ) {}
 
-  /**
-   * POST /api/inventory/notifications/check
-   * Manually trigger stock alert check (admin can force check)
-   */
   manualStockCheck = catchErrors(async (req, res) => {
     logger.info("Manual stock check triggered by admin");
 
@@ -29,10 +27,6 @@ export default class StockAlertController {
     return response.ok(res, result);
   });
 
-  /**
-   * GET /api/inventory/forecast
-   * Get two-week forecast for all items
-   */
   getAllForecasts = catchErrors(async (req, res) => {
     const forecastDays = Number(req.query.forecastDays ?? 14);
     const safetyBufferPercent = Number(req.query.safetyBufferPercent ?? 20);
@@ -51,10 +45,6 @@ export default class StockAlertController {
     });
   });
 
-  /**
-   * GET /api/inventory/forecast/:itemId
-   * Get two-week forecast for specific item
-   */
   getItemForecast = catchErrors(async (req, res) => {
     const { itemId } = req.params;
     const forecastDays = Number(req.query.forecastDays ?? 14);
@@ -73,10 +63,6 @@ export default class StockAlertController {
     return response.ok(res, forecast);
   });
 
-  /**
-   * GET /api/inventory/low-stock
-   * Get only items that need reordering (filtered view)
-   */
   getLowStockItems = catchErrors(async (req, res) => {
     const forecastDays = Number(req.query.forecastDays ?? 14);
     const safetyBufferPercent = Number(req.query.safetyBufferPercent ?? 20);
@@ -92,5 +78,20 @@ export default class StockAlertController {
       count: items.length,
       items,
     });
+  });
+
+  getStockAlertSummaryController = catchErrors(async (req, res) => {
+    const forecastDays = Number(req.query.forecastDays ?? 14);
+    const safetyBufferPercent = Number(req.query.safetyBufferPercent ?? 20);
+
+    const summary = await this.twoWeekForecastService.getStockAlertSummary({
+      forecastDays,
+      safetyBufferPercent,
+    });
+    appAssert(summary, BAD_REQUEST, "Failed to get stock alert summary");
+
+    logger.info("Retrieved stock alert summary");
+
+    return response.ok(res, summary);
   });
 }

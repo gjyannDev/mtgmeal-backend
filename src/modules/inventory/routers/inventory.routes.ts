@@ -283,6 +283,12 @@ inventoryRouter.post(
 // GET /api/inventory/forecast - Get forecast for all items
 inventoryRouter.get("/forecast", stockAlertController.getAllForecasts);
 
+// GET /api/inventory/forecast/stock-summary - Get stock alert summary (must be before :itemId route)
+inventoryRouter.get(
+  "/forecast/stock-summary",
+  stockAlertController.getStockAlertSummaryController
+);
+
 // GET /api/inventory/forecast/:itemId - Get forecast for specific item
 inventoryRouter.get(
   "/forecast/:itemId",

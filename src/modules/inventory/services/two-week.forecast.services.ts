@@ -39,13 +39,6 @@ export default class TwoWeekForecastService {
     this.itemCrud = new BaseService<IItemsDocument>(itemRepository);
   }
 
-  /**
-   * Calculate two-week forecast for a specific item
-   *
-   * @param itemId - The inventory item to forecast
-   * @param params - Optional parameters (date range, safety buffer %)
-   * @returns Forecast result with reorder recommendation
-   */
   async calculateItemForecast(
     itemId: string,
     params: TwoWeekForecastParams = {}
@@ -121,14 +114,26 @@ export default class TwoWeekForecastService {
 
     let priority: NotificationPriority;
 
-    if (daysUntilStockout <= 2) {
-      priority = NotificationPriority.Critical; // Stock runs out in 2 days or less
+    // Check reorder level first (static inventory management)
+    const belowReorderLevel =
+      item.reorderLevel && item.currentStock < item.reorderLevel;
+
+    if (item.currentStock <= 0) {
+      priority = NotificationPriority.Critical; // Out of stock (regardless of demand)
+    } else if (daysUntilStockout <= 2 && totalDemand > 0) {
+      priority = NotificationPriority.Critical; // Stock runs out in 2 days with active demand
     } else if (shortage > 0) {
       priority = NotificationPriority.High; // Won't cover two weeks
+    } else if (belowReorderLevel && totalDemand === 0) {
+      // Item below reorder level but not in any scheduled orders
+      priority = NotificationPriority.Medium; // Should reorder as precaution
     } else if (shortage > -(safetyBuffer / 2)) {
       priority = NotificationPriority.Medium; // Barely covers two weeks
     } else if (shortage > -safetyBuffer) {
       priority = NotificationPriority.Low; // Has buffer but getting closer to threshold
+    } else if (belowReorderLevel) {
+      // Below reorder level but has demand covered
+      priority = NotificationPriority.Low; // Monitor closely
     } else {
       priority = NotificationPriority.Good; // Sufficient stock
     }
@@ -150,12 +155,6 @@ export default class TwoWeekForecastService {
     };
   }
 
-  /**
-   * Calculate forecast for all active items
-   *
-   * @param params - Optional parameters for all items
-   * @returns Array of forecast results for all items
-   */
   async calculateAllItemsForecasts(
     params: TwoWeekForecastParams = {}
   ): Promise<TwoWeekForecastResult[]> {
@@ -180,7 +179,6 @@ export default class TwoWeekForecastService {
           `Failed to calculate forecast for ${item.itemName}:`,
           error
         );
-        // Continue with other items even if one fails
       }
     }
 
@@ -189,10 +187,6 @@ export default class TwoWeekForecastService {
     return forecasts;
   }
 
-  /**
-   * Get only items that need reordering
-   * Convenience method for dashboard/alerts
-   */
   async getItemsNeedingReorder(
     params: TwoWeekForecastParams = {}
   ): Promise<TwoWeekForecastResult[]> {
@@ -200,5 +194,68 @@ export default class TwoWeekForecastService {
 
     // Filter to only items that need reordering
     return allForecasts.filter((forecast) => forecast.needsReorder);
+  }
+
+  async getStockAlertSummary(params: TwoWeekForecastParams = {}) {
+    const allForecasts = await this.calculateAllItemsForecasts(params);
+
+    const categorizedItems = {
+      outOfStock: [] as Array<
+        TwoWeekForecastResult & { stockPercentage: number; remark: string }
+      >,
+      lowStock: [] as Array<
+        TwoWeekForecastResult & { stockPercentage: number; remark: string }
+      >,
+      reorderNeeded: [] as Array<
+        TwoWeekForecastResult & { stockPercentage: number; remark: string }
+      >,
+      adequate: [] as Array<
+        TwoWeekForecastResult & { stockPercentage: number; remark: string }
+      >,
+    };
+
+    for (const forecast of allForecasts) {
+      const stockPercentage =
+        forecast.totalNeeded > 0
+          ? Math.round((forecast.currentStock / forecast.totalNeeded) * 100)
+          : 100;
+
+      let remark: string;
+      let category: keyof typeof categorizedItems;
+
+      if (forecast.currentStock <= 0) {
+        remark = "Out of Stock";
+        category = "outOfStock";
+      } else if (forecast.daysUntilStockout <= 2) {
+        remark = "Critical - Reorder Immediately";
+        category = "lowStock";
+      } else if (forecast.priority === NotificationPriority.High) {
+        remark = "Reorder Needed";
+        category = "reorderNeeded";
+      } else if (forecast.priority === NotificationPriority.Medium) {
+        remark = "Low Stock";
+        category = "lowStock";
+      } else {
+        remark = "Adequate Stock";
+        category = "adequate";
+      }
+
+      categorizedItems[category].push({
+        ...forecast,
+        stockPercentage: Math.min(stockPercentage, 100),
+        remark,
+      });
+    }
+
+    return {
+      summary: {
+        outOfStockCount: categorizedItems.outOfStock.length,
+        lowStockCount: categorizedItems.lowStock.length,
+        reorderNeededCount: categorizedItems.reorderNeeded.length,
+        adequateCount: categorizedItems.adequate.length,
+        totalItems: allForecasts.length,
+      },
+      items: categorizedItems,
+    };
   }
 }
