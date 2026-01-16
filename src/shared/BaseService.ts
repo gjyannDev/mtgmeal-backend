@@ -17,6 +17,7 @@ import {
   FindOneAndUpdateParams,
   FindOneParams,
   FindPaginatedDataParams,
+  UpdateManyParams,
   UpdateOneParams,
 } from "./types/db-types";
 
@@ -73,12 +74,8 @@ class BaseService<T extends Document> {
     return this.repository.findByIdAndUpdate({ id, update, options });
   };
 
-  updateMany = async (
-    filter: FilterQuery<Document>,
-    update: UpdateQuery<Document>,
-    session?: ClientSession
-  ) => {
-    return this.repository.updateMany(filter, update, session);
+  updateMany = async ({ filter, update, options }: UpdateManyParams<T>) => {
+    return this.repository.updateMany({ filter, update, options });
   };
 
   async findPaginatedData({

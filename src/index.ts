@@ -25,6 +25,11 @@ import "./queues/jobs";
 import agenda from "./queues/agenda.client";
 import { customColoredFormat } from "./utils/logs.utils";
 import { registerSchedules } from "@/queues/schedules";
+import notificationRouter from "@/modules/notifications/routers/notification.routes";
+import {
+  cleanupSSE,
+  initializeSSE,
+} from "@/modules/notifications/config/sse.instance";
 
 const app = express();
 const SHUTDOWN_TIMEOUT_MS = 10000;
@@ -74,13 +79,13 @@ app.use("/payment", paymentRouter);
 app.use("/sales", salesRouter);
 app.use("/order", ordersRouter);
 app.use("/inventory", inventoryRouter);
+app.use("/notifications", authenticate, notificationRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
 app.use(errorHandler);
 
 // ------- Graceful startup & shutdown -------
-
 async function initMongo() {
   console.log("Connecting to MongoDB...");
   await connectToMongoDataBase();
@@ -90,10 +95,16 @@ async function initMongo() {
 
 async function initAgenda() {
   console.log("Starting Agenda...");
-  await agenda.start(); // assumes agenda already configured with Mongo + optional timezone
+  await agenda.start();
   await registerSchedules();
 
   console.log("Agenda scheduler started");
+}
+
+async function initSSE() {
+  console.log("Initializing SSE notifications...");
+  initializeSSE();
+  console.log("SSE notifications initialized");
 }
 
 async function startServer() {
@@ -123,6 +134,10 @@ async function shutdown(signal?: string) {
       });
     }
 
+    console.log("Cleaning up SSE connections...");
+    cleanupSSE();
+    console.log("SSE connections cleaned up");
+
     console.log("Stopping Agenda...");
     await agenda.stop();
     console.log("Agenda stopped");
@@ -132,7 +147,6 @@ async function shutdown(signal?: string) {
     console.log("MongoDB connection closed");
 
     clearTimeout(timeout);
-    // Let Node exit naturally when the event loop is empty
   } catch (err) {
     console.error("Error during shutdown:", err);
     clearTimeout(timeout);
@@ -146,6 +160,7 @@ async function bootstrap() {
     await initMongo();
     await initAgenda();
     await startServer();
+    await initSSE();
     console.log("Application started successfully");
   } catch (err) {
     console.error("Failed to start server:", err);

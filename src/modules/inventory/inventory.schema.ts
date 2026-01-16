@@ -236,3 +236,44 @@ export const DeductKitchenStockSchema = z.object({
 export const AggregatedIngredientSchema = z.object({
   kitchenDate: DateSchema,
 });
+
+//Stock Alert Zod Schema
+const NotificationFilterQuerySchema = z.object({
+  category: z.string().optional(),
+  priority: z.string().optional(),
+  status: z.string().optional(),
+});
+
+const NotificationSortQuerySchema = z.object({
+  sortBy: z
+    .enum(["createdAt", "priority", "category", "status"])
+    .default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const PaginatedNotificationQuerySchema = PaginationQuerySchema.and(
+  NotificationFilterQuerySchema
+)
+  .and(NotificationSortQuerySchema)
+  .transform((query) => {
+    const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
+
+    return {
+      pageIndex,
+      pageSize,
+      filter: Object.keys(filters).length ? filters : {},
+      sort: {
+        [sortBy]: sortOrder === "asc" ? 1 : -1,
+      } as Record<string, 1 | -1>,
+    };
+  });
+
+//Stock Alert
+export const StockAlertSummarySchema = PaginationQuerySchema.extend({
+  forecastDays: z.coerce.number().positive().optional().default(14),
+  safetyBufferPercent: z.coerce.number().positive().optional().default(20),
+  includeItems: z
+    .union([z.literal("true"), z.literal("false"), z.boolean()])
+    .transform((val) => val === "true" || val === true)
+    .optional(),
+});

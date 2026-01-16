@@ -42,6 +42,7 @@ export type FindAllDataInCollectionParams<T extends Document> = {
     lean?: boolean;
     select?: string | string[] | Record<string, 0 | 1>;
     populate?: PopulateOptions | PopulateOptions[] | string | string[];
+    limit?: number
   };
 };
 
@@ -83,6 +84,14 @@ export type BulkWriteParams<T extends Document> = {
 };
 
 export type UpdateOneParams<T extends Document> = {
+  filter: FilterQuery<T>;
+  update: UpdateQuery<T>;
+  options?: {
+    session?: ClientSession;
+  };
+};
+
+export type UpdateManyParams<T extends Document> = {
   filter: FilterQuery<T>;
   update: UpdateQuery<T>;
   options?: {

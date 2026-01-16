@@ -14,6 +14,7 @@ import {
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
   PaginatedMealQuerySchema,
+  StockAlertSummarySchema,
   UpdateItemSchema,
   UpdateMealCategorySchema,
   UpdateMealPlanMealSchema,
@@ -28,9 +29,19 @@ import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock
 import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
 import { KitchenStockController } from "@/modules/inventory/controllers/kitchen.stock.controller";
 import InventoryDeductionRepository from "@/modules/inventory/repository/inventory.deduction.repository";
+import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
+import StockAlertController from "@/modules/inventory/controllers/stock.alert.controller";
+import StockAlertService from "@/modules/inventory/services/stock.alert.services";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import NotificationService from "@/modules/notifications/services/notification.services";
+import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
+import { sseService } from "@/modules/notifications/config/sse.instance";
+
+// NEW: Import stock alert dependencies
 
 const inventoryRouter = Router();
 
+// Existing repositories
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
 const mealCategoryRepository = new MealCategoryRepository();
@@ -39,6 +50,10 @@ const orderRepository = new OrderRepository();
 const kitchenStockRepository = new KitchenStockRepository();
 const inventoryDeductionRepository = new InventoryDeductionRepository();
 
+// NEW: Stock alert repositories
+const notificationRepository = new NotificationRepository();
+
+// Existing services
 const inventoryService = new InventoryService(
   itemRepository,
   mealRepository,
@@ -53,11 +68,41 @@ const kitchenStockService = new KitchenStockService(
   inventoryDeductionRepository
 );
 
+// NEW: Stock alert services
+const twoWeekForecastService = new TwoWeekForecastService(
+  orderRepository,
+  itemRepository
+);
+
+const notificationService = new NotificationService(
+  notificationRepository,
+  sseService
+);
+const stockNotificationHandler = new StockNotificationHandler(
+  notificationService
+);
+
+const stockAlertService = new StockAlertService(
+  notificationRepository,
+  twoWeekForecastService,
+  stockNotificationHandler
+);
+
+// Existing controllers
 const inventoryController = new InventoryController(inventoryService);
 const kitchenStockController = new KitchenStockController(kitchenStockService);
 
+// NEW: Stock alert controller
+const stockAlertController = new StockAlertController(
+  stockAlertService,
+  twoWeekForecastService
+);
+
+// ============================================
+// EXISTING ROUTES (unchanged)
+// ============================================
+
 //Get
-//TODO: in paginated with query make sure it's strict on the query
 inventoryRouter.get(
   "/inventory-items/get",
   validateRequest({
@@ -216,5 +261,42 @@ inventoryRouter.delete(
   }),
   inventoryController.deleteMealCategoryController
 );
+
+// ============================================
+// NEW: STOCK ALERT & FORECAST ROUTES
+// ============================================
+
+/**
+ * Stock Notifications Endpoints
+ * For managing low-stock alerts
+ */
+inventoryRouter.post(
+  "/notifications/check",
+  stockAlertController.manualStockCheck
+);
+
+/**
+ * Two-Week Forecast Endpoints
+ * For viewing future demand and reorder recommendations
+ */
+inventoryRouter.get("/forecast", stockAlertController.getAllForecasts);
+
+inventoryRouter.get(
+  "/forecast/stock-summary",
+  validateRequest({
+    query: StockAlertSummarySchema,
+  }),
+  stockAlertController.getStockAlertSummaryController
+);
+
+inventoryRouter.get(
+  "/forecast/:itemId",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  stockAlertController.getItemForecast
+);
+
+inventoryRouter.get("/low-stock", stockAlertController.getLowStockItems);
 
 export default inventoryRouter;
