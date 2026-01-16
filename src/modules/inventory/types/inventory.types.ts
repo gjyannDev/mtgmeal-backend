@@ -9,6 +9,12 @@ export enum UnitEnum {
   Milliliter = "ml",
 }
 
+export enum StockAlertCategoryEnum {
+  OutOfStock = "outOfStock",
+  LowsStock = "lowStock",
+  ReorderNeeded = "reorderNeeded",
+}
+
 export interface IMealIngredient {
   ingredientId: Types.ObjectId;
   quantity: number;

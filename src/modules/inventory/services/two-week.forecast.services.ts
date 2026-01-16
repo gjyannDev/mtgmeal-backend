@@ -3,6 +3,7 @@ import BaseService from "@/shared/BaseService";
 import { IOrderDocument } from "@/modules/orders/types/orders.types";
 import {
   IItemsDocument,
+  StockAlertCategoryEnum,
   StockAlertSummaryParams,
   TwoWeekForecastParams,
   TwoWeekForecastResult,
@@ -212,7 +213,6 @@ export default class TwoWeekForecastService {
     let outOfStockCount = 0;
     let lowStockCount = 0;
     let reorderNeededCount = 0;
-    let adequateCount = 0;
 
     const categorizedItems = includeItems
       ? {
@@ -234,12 +234,6 @@ export default class TwoWeekForecastService {
               remark: string;
             }
           >,
-          adequate: [] as Array<
-            TwoWeekForecastResult & {
-              stockPercentage: number;
-              remark: string;
-            }
-          >,
         }
       : null;
 
@@ -248,31 +242,34 @@ export default class TwoWeekForecastService {
         forecast.totalNeeded > 0
           ? Math.round((forecast.currentStock / forecast.totalNeeded) * 100)
           : 100;
-
       let remark: string;
-      let category: "outOfStock" | "lowStock" | "reorderNeeded" | "adequate";
+      let category:
+        | StockAlertCategoryEnum.OutOfStock
+        | StockAlertCategoryEnum.LowsStock
+        | StockAlertCategoryEnum.ReorderNeeded
+        | null;
 
       if (forecast.currentStock <= 0) {
         remark = "Out of Stock";
-        category = "outOfStock";
+        category = StockAlertCategoryEnum.OutOfStock;
       } else if (forecast.daysUntilStockout <= 2) {
         remark = "Critical - Reorder Immediately";
-        category = "lowStock";
+        category = StockAlertCategoryEnum.LowsStock;
       } else if (forecast.priority === NotificationPriority.High) {
         remark = "Reorder Needed";
-        category = "reorderNeeded";
+        category = StockAlertCategoryEnum.ReorderNeeded;
       } else if (forecast.priority === NotificationPriority.Medium) {
         remark = "Low Stock";
-        category = "lowStock";
+        category = StockAlertCategoryEnum.LowsStock;
       } else {
-        remark = "Adequate Stock";
-        category = "adequate";
+        // Skip items with adequate stock
+        continue;
       }
 
-      if (category === "outOfStock") outOfStockCount++;
-      else if (category === "lowStock") lowStockCount++;
-      else if (category === "reorderNeeded") reorderNeededCount++;
-      else adequateCount++;
+      if (category === StockAlertCategoryEnum.OutOfStock) outOfStockCount++;
+      else if (category === StockAlertCategoryEnum.LowsStock) lowStockCount++;
+      else if (category === StockAlertCategoryEnum.ReorderNeeded)
+        reorderNeededCount++;
 
       if (includeItems && categorizedItems) {
         categorizedItems[category].push({
@@ -287,7 +284,6 @@ export default class TwoWeekForecastService {
       outOfStockCount,
       lowStockCount,
       reorderNeededCount,
-      adequateCount,
       totalItems: allForecasts.length,
     };
 
@@ -299,7 +295,6 @@ export default class TwoWeekForecastService {
       ...categorizedItems!.outOfStock,
       ...categorizedItems!.lowStock,
       ...categorizedItems!.reorderNeeded,
-      ...categorizedItems!.adequate,
     ];
 
     const skip = pageIndex * pageSize;
