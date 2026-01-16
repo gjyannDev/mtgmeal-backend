@@ -3,6 +3,7 @@ import BaseService from "@/shared/BaseService";
 import { IOrderDocument } from "@/modules/orders/types/orders.types";
 import {
   IItemsDocument,
+  StockAlertSummaryParams,
   TwoWeekForecastParams,
   TwoWeekForecastResult,
 } from "../types/inventory.types";
@@ -182,8 +183,6 @@ export default class TwoWeekForecastService {
       }
     }
 
-    console.log("FORECASTS: ", forecasts);
-
     return forecasts;
   }
 
@@ -196,23 +195,53 @@ export default class TwoWeekForecastService {
     return allForecasts.filter((forecast) => forecast.needsReorder);
   }
 
-  async getStockAlertSummary(params: TwoWeekForecastParams = {}) {
-    const allForecasts = await this.calculateAllItemsForecasts(params);
+  getStockAlertSummary = async ({
+    forecastDays = 14,
+    includeItems,
+    safetyBufferPercent = 20,
+    startDate,
+    pageSize = 10,
+    pageIndex = 0,
+  }: StockAlertSummaryParams) => {
+    const allForecasts = await this.calculateAllItemsForecasts({
+      forecastDays,
+      safetyBufferPercent,
+      startDate,
+    });
 
-    const categorizedItems = {
-      outOfStock: [] as Array<
-        TwoWeekForecastResult & { stockPercentage: number; remark: string }
-      >,
-      lowStock: [] as Array<
-        TwoWeekForecastResult & { stockPercentage: number; remark: string }
-      >,
-      reorderNeeded: [] as Array<
-        TwoWeekForecastResult & { stockPercentage: number; remark: string }
-      >,
-      adequate: [] as Array<
-        TwoWeekForecastResult & { stockPercentage: number; remark: string }
-      >,
-    };
+    let outOfStockCount = 0;
+    let lowStockCount = 0;
+    let reorderNeededCount = 0;
+    let adequateCount = 0;
+
+    const categorizedItems = includeItems
+      ? {
+          outOfStock: [] as Array<
+            TwoWeekForecastResult & {
+              stockPercentage: number;
+              remark: string;
+            }
+          >,
+          lowStock: [] as Array<
+            TwoWeekForecastResult & {
+              stockPercentage: number;
+              remark: string;
+            }
+          >,
+          reorderNeeded: [] as Array<
+            TwoWeekForecastResult & {
+              stockPercentage: number;
+              remark: string;
+            }
+          >,
+          adequate: [] as Array<
+            TwoWeekForecastResult & {
+              stockPercentage: number;
+              remark: string;
+            }
+          >,
+        }
+      : null;
 
     for (const forecast of allForecasts) {
       const stockPercentage =
@@ -221,7 +250,7 @@ export default class TwoWeekForecastService {
           : 100;
 
       let remark: string;
-      let category: keyof typeof categorizedItems;
+      let category: "outOfStock" | "lowStock" | "reorderNeeded" | "adequate";
 
       if (forecast.currentStock <= 0) {
         remark = "Out of Stock";
@@ -240,22 +269,45 @@ export default class TwoWeekForecastService {
         category = "adequate";
       }
 
-      categorizedItems[category].push({
-        ...forecast,
-        stockPercentage: Math.min(stockPercentage, 100),
-        remark,
-      });
+      if (category === "outOfStock") outOfStockCount++;
+      else if (category === "lowStock") lowStockCount++;
+      else if (category === "reorderNeeded") reorderNeededCount++;
+      else adequateCount++;
+
+      if (includeItems && categorizedItems) {
+        categorizedItems[category].push({
+          ...forecast,
+          stockPercentage: Math.min(stockPercentage, 100),
+          remark,
+        });
+      }
     }
 
-    return {
-      summary: {
-        outOfStockCount: categorizedItems.outOfStock.length,
-        lowStockCount: categorizedItems.lowStock.length,
-        reorderNeededCount: categorizedItems.reorderNeeded.length,
-        adequateCount: categorizedItems.adequate.length,
-        totalItems: allForecasts.length,
-      },
-      items: categorizedItems,
+    const summary = {
+      outOfStockCount,
+      lowStockCount,
+      reorderNeededCount,
+      adequateCount,
+      totalItems: allForecasts.length,
     };
-  }
+
+    if (!includeItems) {
+      return { summary };
+    }
+
+    const allItems = [
+      ...categorizedItems!.outOfStock,
+      ...categorizedItems!.lowStock,
+      ...categorizedItems!.reorderNeeded,
+      ...categorizedItems!.adequate,
+    ];
+
+    const skip = pageIndex * pageSize;
+    const paginatedItems = allItems.slice(skip, skip + pageSize);
+
+    return {
+      rows: paginatedItems,
+      totalCount: allItems.length,
+    };
+  };
 }

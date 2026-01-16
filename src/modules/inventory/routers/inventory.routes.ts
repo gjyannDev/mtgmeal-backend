@@ -14,6 +14,7 @@ import {
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
   PaginatedMealQuerySchema,
+  StockAlertSummarySchema,
   UpdateItemSchema,
   UpdateMealCategorySchema,
   UpdateMealPlanMealSchema,
@@ -269,7 +270,6 @@ inventoryRouter.delete(
  * Stock Notifications Endpoints
  * For managing low-stock alerts
  */
-// POST /api/inventory/notifications/check - Manually trigger stock check
 inventoryRouter.post(
   "/notifications/check",
   stockAlertController.manualStockCheck
@@ -279,17 +279,16 @@ inventoryRouter.post(
  * Two-Week Forecast Endpoints
  * For viewing future demand and reorder recommendations
  */
-
-// GET /api/inventory/forecast - Get forecast for all items
 inventoryRouter.get("/forecast", stockAlertController.getAllForecasts);
 
-// GET /api/inventory/forecast/stock-summary - Get stock alert summary (must be before :itemId route)
 inventoryRouter.get(
   "/forecast/stock-summary",
+  validateRequest({
+    query: StockAlertSummarySchema,
+  }),
   stockAlertController.getStockAlertSummaryController
 );
 
-// GET /api/inventory/forecast/:itemId - Get forecast for specific item
 inventoryRouter.get(
   "/forecast/:itemId",
   validateRequest({
@@ -298,7 +297,6 @@ inventoryRouter.get(
   stockAlertController.getItemForecast
 );
 
-// GET /api/inventory/low-stock - Get only items needing reorder
 inventoryRouter.get("/low-stock", stockAlertController.getLowStockItems);
 
 export default inventoryRouter;

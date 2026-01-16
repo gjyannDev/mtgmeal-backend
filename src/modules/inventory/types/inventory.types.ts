@@ -127,7 +127,6 @@ export interface TwoWeekForecastParams {
 }
 
 //Stock Alert Types
-
 export type NotificationPaginatedTableParams = {
   userId: mongoose.Types.ObjectId;
   userRole?: string;
@@ -136,4 +135,10 @@ export type NotificationPaginatedTableParams = {
   category?: string;
   pageIndex: number;
   pageSize: number;
+};
+
+export type StockAlertSummaryParams = TwoWeekForecastParams & {
+  includeItems?: boolean;
+  pageIndex?: number;
+  pageSize?: number;
 };

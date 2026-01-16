@@ -4,7 +4,8 @@ import { logger } from "@/utils/logs.utils";
 import StockAlertService from "@/modules/inventory/services/stock.alert.services";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
 import appAssert from "@/utils/appAssert.utils";
-import { BAD_REQUEST } from "@/constants/httpStatusCode";
+import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
+import { StockAlertSummarySchema } from "@/modules/inventory/inventory.schema";
 
 export default class StockAlertController {
   constructor(
@@ -81,16 +82,31 @@ export default class StockAlertController {
   });
 
   getStockAlertSummaryController = catchErrors(async (req, res) => {
-    const forecastDays = Number(req.query.forecastDays ?? 14);
-    const safetyBufferPercent = Number(req.query.safetyBufferPercent ?? 20);
+    const result = StockAlertSummarySchema.safeParse(req.query);
+    appAssert(result.success, NOT_FOUND, "Result failed.");
+
+    const {
+      forecastDays,
+      safetyBufferPercent,
+      includeItems,
+      pageSize,
+      pageIndex,
+    } = result.data;
 
     const summary = await this.twoWeekForecastService.getStockAlertSummary({
       forecastDays,
       safetyBufferPercent,
+      includeItems,
+      pageIndex,
+      pageSize,
     });
     appAssert(summary, BAD_REQUEST, "Failed to get stock alert summary");
 
-    logger.info("Retrieved stock alert summary");
+    logger.info(
+      "Retrieved stock alert summary includeItems=%s page=%d",
+      includeItems,
+      pageSize
+    );
 
     return response.ok(res, summary);
   });

@@ -265,3 +265,13 @@ export const PaginatedNotificationQuerySchema = PaginationQuerySchema.and(
       } as Record<string, 1 | -1>,
     };
   });
+
+//Stock Alert
+export const StockAlertSummarySchema = PaginationQuerySchema.extend({
+  forecastDays: z.coerce.number().positive().optional().default(14),
+  safetyBufferPercent: z.coerce.number().positive().optional().default(20),
+  includeItems: z
+    .union([z.literal("true"), z.literal("false"), z.boolean()])
+    .transform((val) => val === "true" || val === true)
+    .optional(),
+});

@@ -1,9 +1,6 @@
 import { DateTime } from "luxon";
 import BaseService from "@/shared/BaseService";
-import {
-  NotificationPaginatedTableParams,
-  TwoWeekForecastParams,
-} from "../types/inventory.types";
+import { TwoWeekForecastParams } from "../types/inventory.types";
 import { NOT_FOUND } from "@/constants/httpStatusCode";
 import appAssert from "@/utils/appAssert.utils";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
@@ -59,7 +56,10 @@ export default class StockAlertService {
           forecast.itemId
         );
 
-      if (forecast.needsReorder) {
+      // Create/update alerts for any priority except "good"
+      const shouldAlert = forecast.priority !== "good";
+
+      if (shouldAlert) {
         const message = generateStockAlertMessage(forecast);
 
         const notificationType =
