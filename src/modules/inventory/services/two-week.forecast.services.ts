@@ -213,6 +213,7 @@ export default class TwoWeekForecastService {
     let outOfStockCount = 0;
     let lowStockCount = 0;
     let reorderNeededCount = 0;
+    let adequateCount = 0;
 
     const categorizedItems = includeItems
       ? {
@@ -262,7 +263,7 @@ export default class TwoWeekForecastService {
         remark = "Low Stock";
         category = StockAlertCategoryEnum.LowsStock;
       } else {
-        // Skip items with adequate stock
+        adequateCount++;
         continue;
       }
 
@@ -280,15 +281,14 @@ export default class TwoWeekForecastService {
       }
     }
 
-    const summary = {
-      outOfStockCount,
-      lowStockCount,
-      reorderNeededCount,
-      totalItems: allForecasts.length,
-    };
-
     if (!includeItems) {
-      return { summary };
+      return {
+        outOfStockCount,
+        lowStockCount,
+        reorderNeededCount,
+        adequateCount,
+        totalItems: allForecasts.length,
+      };
     }
 
     const allItems = [
