@@ -245,7 +245,9 @@ const NotificationFilterQuerySchema = z.object({
 });
 
 const NotificationSortQuerySchema = z.object({
-  sortBy: z.enum(["createdAt", "customerName"]).default("createdAt"),
+  sortBy: z
+    .enum(["createdAt", "priority", "category", "status"])
+    .default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 

@@ -3,7 +3,6 @@ import NotificationRepository from "../repository/notification.repository";
 import {
   CreateNotificationParams,
   INotificationDocument,
-  NotificationCategory,
   NotificationRecipientType,
   NotificationStatus,
 } from "../types/notification.types";
@@ -83,7 +82,7 @@ export default class NotificationService {
 
     const options = {
       select:
-        "_id category priority status title message metadata actionaUrl actionLabel updatedAt createdAt",
+        "_id category priority status title message metadata actionUrl actionLabel updatedAt createdAt",
       lean: true,
     };
 
@@ -100,7 +99,10 @@ export default class NotificationService {
     };
   }
 
-  async getUnreadCount(userId: string | mongoose.Types.ObjectId, userRole?: string) {
+  async getUnreadCount(
+    userId: string | mongoose.Types.ObjectId,
+    userRole?: string
+  ) {
     const filter: any = {
       status: NotificationStatus.Unread,
     };
@@ -142,7 +144,10 @@ export default class NotificationService {
     });
   }
 
-  async markAllAsReadForUser(userId: string | mongoose.Types.ObjectId, userRole?: string) {
+  async markAllAsReadForUser(
+    userId: string | mongoose.Types.ObjectId,
+    userRole?: string
+  ) {
     const filter: any = {
       status: NotificationStatus.Unread,
     };
