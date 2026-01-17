@@ -21,11 +21,6 @@ export default class DeliveryBoardController {
   constructor(private readonly deliveryTaskService: DeliveryTaskService) {}
 
   // ============ Unassigned Orders Endpoints ============
-
-  /**
-   * !GET /delivery-board/unassigned-orders
-   * Get grouped unassigned delivery orders ready for task creation
-   */
   getGroupedUnassignedOrdersController = catchErrors(async (req, res) => {
     const result = GetUnassignedOrdersQuerySchema.safeParse(req.query);
     appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
@@ -43,10 +38,6 @@ export default class DeliveryBoardController {
     return response.ok(res, groupedOrders);
   });
 
-  /**
-   * !GET /delivery-board/unassigned-orders/list
-   * Get individual unassigned delivery orders (paginated)
-   */
   getUnassignedOrdersListController = catchErrors(async (req, res) => {
     const result = GetUnassignedOrdersQuerySchema.safeParse(req.query);
     appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
@@ -66,11 +57,6 @@ export default class DeliveryBoardController {
   });
 
   // ============ Delivery Tasks Endpoints ============
-
-  /**
-   * GET /delivery-board/tasks
-   * Get delivery tasks with filters
-   */
   getDeliveryTasksController = catchErrors(async (req, res) => {
     const result = GetDeliveryTasksQuerySchema.safeParse(req.query);
     appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
@@ -97,10 +83,6 @@ export default class DeliveryBoardController {
     return response.ok(res, data);
   });
 
-  /**
-   * GET /delivery-board/tasks/:taskId
-   * Get single delivery task by ID
-   */
   getDeliveryTaskByIdController = catchErrors(async (req, res) => {
     const paramsResult = TaskIdParamsSchema.safeParse(req.params);
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
@@ -112,10 +94,6 @@ export default class DeliveryBoardController {
     return response.ok(res, task);
   });
 
-  /**
-   * POST /delivery-board/tasks
-   * Create a single delivery task from specific order IDs
-   */
   createDeliveryTaskController = catchErrors(async (req, res) => {
     const result = CreateDeliveryTaskBodySchema.safeParse(req.body);
     appAssert(result.success, BAD_REQUEST, "Invalid request body");
@@ -127,10 +105,6 @@ export default class DeliveryBoardController {
     return response.created(res, task);
   });
 
-  /**
-   * POST /delivery-board/tasks/auto-create
-   * Auto-create delivery tasks from all grouped eligible orders
-   */
   createDeliveryTasksFromGroupingController = catchErrors(async (req, res) => {
     const result = CreateDeliveryTasksFromGroupingBodySchema.safeParse(
       req.body
@@ -151,11 +125,6 @@ export default class DeliveryBoardController {
   });
 
   // ============ Rider Assignment Endpoints ============
-
-  /**
-   * PATCH /delivery-board/tasks/:taskId/assign
-   * Assign a rider to a delivery task
-   */
   assignRiderController = catchErrors(async (req, res) => {
     const paramsResult = TaskIdParamsSchema.safeParse(req.params);
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
@@ -175,10 +144,6 @@ export default class DeliveryBoardController {
     return response.ok(res, task);
   });
 
-  /**
-   * PATCH /delivery-board/tasks/:taskId/unassign
-   * Unassign rider from a delivery task
-   */
   unassignRiderController = catchErrors(async (req, res) => {
     const paramsResult = TaskIdParamsSchema.safeParse(req.params);
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
@@ -191,11 +156,6 @@ export default class DeliveryBoardController {
   });
 
   // ============ Status Update Endpoints ============
-
-  /**
-   * PATCH /delivery-board/tasks/:taskId/status
-   * Update delivery task status
-   */
   updateTaskStatusController = catchErrors(async (req, res) => {
     const paramsResult = TaskIdParamsSchema.safeParse(req.params);
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
@@ -212,11 +172,6 @@ export default class DeliveryBoardController {
   });
 
   // ============ Pickup Order Endpoints ============
-
-  /**
-   * PATCH /delivery-board/orders/:orderId/pickup
-   * Mark a pickup order as picked up
-   */
   markOrderPickedUpController = catchErrors(async (req, res) => {
     const paramsResult = OrderIdParamsSchema.safeParse(req.params);
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid order ID");
@@ -229,11 +184,6 @@ export default class DeliveryBoardController {
   });
 
   // ============ Rider Management Endpoints ============
-
-  /**
-   * GET /delivery-board/riders
-   * Get available riders for assignment
-   */
   getAvailableRidersController = catchErrors(async (req, res) => {
     const result = GetRidersQuerySchema.safeParse(req.query);
     appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
@@ -264,10 +214,6 @@ export default class DeliveryBoardController {
     return response.ok(res, riders);
   });
 
-  /**
-   * POST /delivery-board/riders
-   * Create a new rider profile
-   */
   createRiderProfileController = catchErrors(async (req, res) => {
     const result = CreateRiderProfileBodySchema.safeParse(req.body);
     appAssert(result.success, BAD_REQUEST, "Invalid request body");
@@ -279,10 +225,6 @@ export default class DeliveryBoardController {
     return response.created(res, profile);
   });
 
-  /**
-   * PATCH /delivery-board/riders/:userId
-   * Update rider profile
-   */
   updateRiderProfileController = catchErrors(async (req, res) => {
     const { userId } = req.params;
     appAssert(userId, BAD_REQUEST, "User ID is required");
@@ -296,5 +238,14 @@ export default class DeliveryBoardController {
     );
 
     return response.ok(res, profile);
+  });
+
+  getRiderProfileByIdController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    appAssert(id, BAD_REQUEST, "User ID is required");
+
+    const rider = await this.deliveryTaskService.getRiderProfileById(id);
+
+    return response.ok(res, rider);
   });
 }

@@ -1,9 +1,4 @@
-import mongoose, {
-  ClientSession,
-  Document,
-  FilterQuery,
-  UpdateQuery,
-} from "mongoose";
+import mongoose, { ClientSession, Document } from "mongoose";
 import { logger } from "../utils/logs.utils";
 import BaseRepository from "./BaseRepository";
 import {

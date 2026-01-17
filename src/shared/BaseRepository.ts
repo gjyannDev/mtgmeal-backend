@@ -39,9 +39,12 @@ class BaseRepository<T extends Document> {
   };
 
   findById = async ({ id, options }: FindByIdParams<T>) => {
-    const { lean } = options ?? {};
+    const { lean, select, populate } = options ?? {};
 
     let query = this.model.findById(id);
+
+    if (select) query = query.select(select);
+    if (populate) query = query.populate(populate as any);
 
     return lean ? query.lean() : query;
   };

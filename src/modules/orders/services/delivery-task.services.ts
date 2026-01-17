@@ -5,7 +5,6 @@ import RiderProfileRepository from "../repository/rider-profile.repository";
 import OrderRepository from "../repository/order.repository";
 import {
   DeliveryTaskStatus,
-  GroupedOrderData,
   IDeliveryTaskDocument,
   IRiderProfileDocument,
   RiderFilterTypeParams,
@@ -34,10 +33,6 @@ export default class DeliveryTaskService {
   }
 
   // ============ Unassigned Orders Methods ============
-
-  /**
-   * Get grouped unassigned delivery orders ready for task creation
-   */
   getGroupedUnassignedOrders = async ({
     deliveryDate,
     deliveryArea,
@@ -174,9 +169,6 @@ export default class DeliveryTaskService {
     });
   };
 
-  /**
-   * Auto-create delivery tasks from all grouped eligible orders
-   */
   createDeliveryTasksFromGrouping = async ({
     deliveryDate,
     deliveryArea,
@@ -241,9 +233,6 @@ export default class DeliveryTaskService {
     });
   };
 
-  /**
-   * Get delivery tasks with filters
-   */
   getDeliveryTasks = async ({
     deliveryDate,
     deliveryArea,
@@ -292,10 +281,6 @@ export default class DeliveryTaskService {
   };
 
   // ============ Rider Assignment Methods ============
-
-  /**
-   * Assign a rider to a delivery task
-   */
   assignRiderToTask = async ({
     taskId,
     riderId,
@@ -362,9 +347,6 @@ export default class DeliveryTaskService {
     });
   };
 
-  /**
-   * Unassign rider from a delivery task
-   */
   unassignRiderFromTask = async (taskId: string) => {
     return this.deliveryTaskCrud.withTransaction(async (session) => {
       const task = await this.deliveryTaskCrud.findById({
@@ -405,10 +387,6 @@ export default class DeliveryTaskService {
   };
 
   // ============ Status Update Methods ============
-
-  /**
-   * Update delivery task status with order status sync
-   */
   updateTaskStatus = async ({
     taskId,
     status,
@@ -488,10 +466,6 @@ export default class DeliveryTaskService {
   };
 
   // ============ Pickup Order Methods ============
-
-  /**
-   * Mark a pickup order as picked up (completes the order directly)
-   */
   markOrderAsPickedUp = async (orderId: string) => {
     return this.deliveryTaskCrud.withTransaction(async (session) => {
       const order = await this.orderRepository.findById({
@@ -522,7 +496,6 @@ export default class DeliveryTaskService {
   };
 
   // ============ Rider Profile Methods ============
-
   getAvailableRiders = async ({
     deliveryArea,
     deliveryWindow,
@@ -564,9 +537,6 @@ export default class DeliveryTaskService {
     return riders;
   };
 
-  /**
-   * Create a new rider profile
-   */
   createRiderProfile = async (data: {
     userId: string;
     deliveryAreas: string[];
@@ -593,9 +563,6 @@ export default class DeliveryTaskService {
     });
   };
 
-  /**
-   * Update rider profile
-   */
   updateRiderProfile = async (
     userId: string,
     data: {
@@ -625,9 +592,6 @@ export default class DeliveryTaskService {
     });
   };
 
-  /**
-   * Get rider's assigned tasks
-   */
   getRiderTasks = async ({
     riderId,
     deliveryDate,
@@ -654,5 +618,18 @@ export default class DeliveryTaskService {
       pageSize,
       sort: { deliveryDate: 1, deliveryWindow: 1 },
     });
+  };
+
+  getRiderProfileById = async (id: string | mongoose.Types.ObjectId) => {
+    const rider = await this.riderProfileCrud.findById({
+      id,
+      options: {
+        lean: true,
+        select: "-__v -createdAt -updatedAt",
+      },
+    });
+    appAssert(rider, BAD_REQUEST, "Failed to get rider by id.");
+
+    return rider;
   };
 }

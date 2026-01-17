@@ -18,7 +18,10 @@ import {
   CreateRiderProfileBodySchema,
   UpdateRiderProfileBodySchema,
 } from "../delivery-task.schema";
-import { ParamsUserIdSchema } from "@/shared/schema/common.schema";
+import {
+  ParamsIdSchema,
+  ParamsUserIdSchema,
+} from "@/shared/schema/common.schema";
 
 const deliveryBoardRouter = Router();
 
@@ -169,20 +172,12 @@ deliveryBoardRouter.get(
   deliveryBoardController.getAvailableRidersForOptionsController
 );
 
-/**
- * POST /delivery-board/riders
- * Create a new rider profile
- */
 deliveryBoardRouter.post(
   "/riders",
   validateRequest({ body: CreateRiderProfileBodySchema }),
   deliveryBoardController.createRiderProfileController
 );
 
-/**
- * PATCH /delivery-board/riders/:userId
- * Update rider profile
- */
 deliveryBoardRouter.patch(
   "/riders/:userId",
   validateRequest({
@@ -190,6 +185,14 @@ deliveryBoardRouter.patch(
     body: UpdateRiderProfileBodySchema,
   }),
   deliveryBoardController.updateRiderProfileController
+);
+
+deliveryBoardRouter.get(
+  "/rider/:id",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  deliveryBoardController.getRiderProfileByIdController
 );
 
 export default deliveryBoardRouter;
