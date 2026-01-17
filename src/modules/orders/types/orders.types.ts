@@ -14,7 +14,12 @@ export enum SubscriptionStatus {
 
 export enum OrderStatus {
   Scheduled = "scheduled",
+  InKitchen = "in_kitchen",
+  Prepared = "prepared",
+  Assigned = "assigned",
+  OutForDelivery = "out_for_delivery",
   Delivered = "delivered",
+  PickedUp = "picked_up",
   Cancelled = "cancelled",
 }
 
@@ -87,6 +92,7 @@ export interface IOrder {
   paymentIntentId: string;
   kitchenDate: string;
   meals: IOrderMeal[];
+  deliveryTaskId: mongoose.Schema.Types.ObjectId | null;
 }
 
 export interface IOrderMethods {}
