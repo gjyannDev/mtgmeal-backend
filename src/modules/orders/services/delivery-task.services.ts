@@ -4,6 +4,9 @@ import DeliveryTaskRepository from "../repository/delivery-task.repository";
 import RiderProfileRepository from "../repository/rider-profile.repository";
 import OrderRepository from "../repository/order.repository";
 import {
+  AssignRiderToMultipleTaskParams,
+  AssignRiderToTaskParams,
+  CreateDeliveryTasksFromGroupingParams,
   DeliveryTaskStatus,
   IDeliveryTaskDocument,
   IRiderProfileDocument,
@@ -14,22 +17,27 @@ import { OrderStatus } from "../types/orders.types";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
+import { IAddressDocument } from "@/modules/user/types/user.types";
+import AddressRepository from "@/modules/user/repository/address.repository";
 
 export default class DeliveryTaskService {
   private readonly deliveryTaskCrud: BaseService<IDeliveryTaskDocument>;
   private readonly riderProfileCrud: BaseService<IRiderProfileDocument>;
+  private readonly addressCrud: BaseService<IAddressDocument>;
 
   constructor(
     private readonly deliveryTaskRepository: DeliveryTaskRepository,
     private readonly riderProfileRepository: RiderProfileRepository,
-    private readonly orderRepository: OrderRepository
+    private readonly orderRepository: OrderRepository,
+    private readonly addressRepository: AddressRepository,
   ) {
     this.deliveryTaskCrud = new BaseService<IDeliveryTaskDocument>(
-      deliveryTaskRepository
+      deliveryTaskRepository,
     );
     this.riderProfileCrud = new BaseService<IRiderProfileDocument>(
-      riderProfileRepository
+      riderProfileRepository,
     );
+    this.addressCrud = new BaseService<IAddressDocument>(addressRepository);
   }
 
   // ============ Unassigned Orders Methods ============
@@ -49,9 +57,6 @@ export default class DeliveryTaskService {
     });
   };
 
-  /**
-   * Get individual unassigned delivery orders (not grouped)
-   */
   getUnassignedDeliveryOrders = async ({
     deliveryDate,
     deliveryArea,
@@ -90,10 +95,6 @@ export default class DeliveryTaskService {
   };
 
   // ============ Delivery Task CRUD Methods ============
-
-  /**
-   * Create a single delivery task from specific order IDs
-   */
   createDeliveryTask = async ({ orderIds }: { orderIds: string[] }) => {
     return this.deliveryTaskCrud.withTransaction(async (session) => {
       // Validate orders exist and are eligible
@@ -110,7 +111,7 @@ export default class DeliveryTaskService {
         orders.length === orderIds.length,
         BAD_REQUEST,
         "Some orders are not eligible for delivery task creation",
-        AppErrorCode.ORDERS_ALREADY_IN_TASK
+        AppErrorCode.ORDERS_ALREADY_IN_TASK,
       );
 
       // Check all orders have same grouping key
@@ -120,13 +121,13 @@ export default class DeliveryTaskService {
           order.userId.toString() === firstOrder.userId.toString() &&
           order.deliveryArea === firstOrder.deliveryArea &&
           order.deliveryWindow === firstOrder.deliveryWindow &&
-          order.deliveryDate === firstOrder.deliveryDate
+          order.deliveryDate === firstOrder.deliveryDate,
       );
 
       appAssert(
         allSameGroup,
         BAD_REQUEST,
-        "All orders must have the same user, delivery area, window, and date"
+        "All orders must have the same user, delivery area, window, and date",
       );
 
       // Get address for the order (use first match by user + area)
@@ -153,7 +154,7 @@ export default class DeliveryTaskService {
           taskStatus: DeliveryTaskStatus.Pending,
           notes: "",
         },
-        session
+        session,
       );
 
       // Update orders with delivery task reference
@@ -173,17 +174,16 @@ export default class DeliveryTaskService {
     deliveryDate,
     deliveryArea,
     deliveryWindow,
-  }: {
-    deliveryDate: string;
-    deliveryArea: string;
-    deliveryWindow: string;
-  }) => {
+    riderId,
+  }: CreateDeliveryTasksFromGroupingParams) => {
     return this.deliveryTaskCrud.withTransaction(async (session) => {
       const { rows: groupedOrders } = await this.getGroupedUnassignedOrders({
         deliveryDate,
         deliveryArea,
         deliveryWindow,
       });
+
+      console.log(groupedOrders);
 
       if (groupedOrders.length === 0) {
         return { createdTasks: 0, tasks: [] };
@@ -193,13 +193,15 @@ export default class DeliveryTaskService {
 
       for (const group of groupedOrders) {
         // Get address
-        const addressResult = await mongoose
-          .model("Address")
-          .findOne({
+        const addressResult = await this.addressCrud.findOne({
+          filter: {
             userId: group.key.userId,
             city: group.key.deliveryArea,
-          })
-          .session(session);
+          },
+          options: {
+            session,
+          },
+        });
 
         // Create task
         const task = await this.deliveryTaskRepository.create(
@@ -216,7 +218,7 @@ export default class DeliveryTaskService {
             taskStatus: DeliveryTaskStatus.Pending,
             notes: "",
           },
-          session
+          session,
         );
 
         // Update orders
@@ -227,6 +229,17 @@ export default class DeliveryTaskService {
         });
 
         tasks.push(task);
+      }
+
+      console.log(tasks);
+
+      // If riderId provided, assign all created tasks to that rider
+      if (riderId) {
+        const taskIds = tasks.map((t) => t._id.toString());
+        await this.assignRiderToMultipleTask(
+          { taskIds, riderId, skipValidation: true },
+          session,
+        );
       }
 
       return { createdTasks: tasks.length, tasks };
@@ -274,7 +287,7 @@ export default class DeliveryTaskService {
       task,
       NOT_FOUND,
       "Delivery task not found",
-      AppErrorCode.DELIVERY_TASK_NOT_FOUND
+      AppErrorCode.DELIVERY_TASK_NOT_FOUND,
     );
 
     return task;
@@ -285,11 +298,7 @@ export default class DeliveryTaskService {
     taskId,
     riderId,
     skipValidation = false,
-  }: {
-    taskId: string;
-    riderId: string;
-    skipValidation?: boolean;
-  }) => {
+  }: AssignRiderToTaskParams) => {
     return this.deliveryTaskCrud.withTransaction(async (session) => {
       const task = await this.deliveryTaskCrud.findById({
         id: taskId,
@@ -300,13 +309,13 @@ export default class DeliveryTaskService {
         task,
         NOT_FOUND,
         "Delivery task not found",
-        AppErrorCode.DELIVERY_TASK_NOT_FOUND
+        AppErrorCode.DELIVERY_TASK_NOT_FOUND,
       );
       appAssert(
         task.taskStatus === DeliveryTaskStatus.Pending,
         BAD_REQUEST,
         "Task is already assigned or in progress",
-        AppErrorCode.DELIVERY_TASK_ALREADY_ASSIGNED
+        AppErrorCode.DELIVERY_TASK_ALREADY_ASSIGNED,
       );
 
       // Validate rider can handle this delivery
@@ -322,7 +331,7 @@ export default class DeliveryTaskService {
           canHandle,
           BAD_REQUEST,
           "Rider cannot handle deliveries in this area/window",
-          AppErrorCode.RIDER_CANNOT_HANDLE_DELIVERY
+          AppErrorCode.RIDER_CANNOT_HANDLE_DELIVERY,
         );
       }
 
@@ -347,6 +356,90 @@ export default class DeliveryTaskService {
     });
   };
 
+  assignRiderToMultipleTask = async (
+    { taskIds, riderId, skipValidation }: AssignRiderToMultipleTaskParams,
+    externalSession?: mongoose.ClientSession,
+  ) => {
+    const run = async (session: mongoose.ClientSession) => {
+      const objectIds = taskIds.map((id) => new mongoose.Types.ObjectId(id));
+
+      // Fetch tasks
+      const tasks = await this.deliveryTaskCrud.findAllDataInCollection({
+        filter: { _id: { $in: objectIds } },
+        options: { lean: false, session },
+      });
+
+      appAssert(
+        tasks.length === taskIds.length,
+        NOT_FOUND,
+        "Some delivery tasks were not found",
+        AppErrorCode.DELIVERY_TASK_NOT_FOUND,
+      );
+
+      // Ensure all tasks are pending
+      for (const task of tasks) {
+        appAssert(
+          task.taskStatus === DeliveryTaskStatus.Pending,
+          BAD_REQUEST,
+          "All tasks must be in Pending status to assign",
+          AppErrorCode.DELIVERY_TASK_ALREADY_ASSIGNED,
+        );
+      }
+
+      // Validate rider can handle each task (unless skipValidation)
+      if (!skipValidation) {
+        for (const task of tasks) {
+          const canHandle =
+            await this.riderProfileRepository.canRiderHandleDelivery({
+              riderId,
+              deliveryArea: task.deliveryArea,
+              deliveryWindow: task.deliveryWindow,
+            });
+
+          appAssert(
+            canHandle,
+            BAD_REQUEST,
+            "Rider cannot handle deliveries in one of the task's area/window",
+            AppErrorCode.RIDER_CANNOT_HANDLE_DELIVERY,
+          );
+        }
+      }
+
+      // Assign rider to tasks and update status
+      await this.deliveryTaskCrud.updateMany({
+        filter: { _id: { $in: objectIds } },
+        update: {
+          assignedRiderId: new mongoose.Types.ObjectId(riderId),
+          taskStatus: DeliveryTaskStatus.Assigned,
+        },
+        options: { session },
+      });
+
+      // Update all orders in these tasks to Assigned
+      const allOrderIds = tasks.flatMap((t) => t.orderIds || []);
+      if (allOrderIds.length > 0) {
+        await this.orderRepository.updateMany({
+          filter: { _id: { $in: allOrderIds } },
+          update: { $set: { orderStatus: OrderStatus.Assigned } },
+          options: { session },
+        });
+      }
+
+      // Return updated tasks
+      const updatedTask = this.deliveryTaskCrud.findAllDataInCollection({
+        filter: { _id: { $in: objectIds } },
+        options: { lean: true, session },
+      });
+
+      return updatedTask;
+    };
+
+    if (externalSession) return run(externalSession);
+    return this.deliveryTaskCrud.withTransaction(async (session) =>
+      run(session),
+    );
+  };
+
   unassignRiderFromTask = async (taskId: string) => {
     return this.deliveryTaskCrud.withTransaction(async (session) => {
       const task = await this.deliveryTaskCrud.findById({
@@ -358,12 +451,12 @@ export default class DeliveryTaskService {
         task,
         NOT_FOUND,
         "Delivery task not found",
-        AppErrorCode.DELIVERY_TASK_NOT_FOUND
+        AppErrorCode.DELIVERY_TASK_NOT_FOUND,
       );
       appAssert(
         task.taskStatus === DeliveryTaskStatus.Assigned,
         BAD_REQUEST,
-        "Can only unassign from assigned tasks"
+        "Can only unassign from assigned tasks",
       );
 
       const updatedTask = await this.deliveryTaskCrud.findByIdAndUpdate({
@@ -404,7 +497,7 @@ export default class DeliveryTaskService {
         task,
         NOT_FOUND,
         "Delivery task not found",
-        AppErrorCode.DELIVERY_TASK_NOT_FOUND
+        AppErrorCode.DELIVERY_TASK_NOT_FOUND,
       );
 
       // Validate status transitions
@@ -431,7 +524,7 @@ export default class DeliveryTaskService {
         validTransitions[task.taskStatus].includes(status),
         BAD_REQUEST,
         `Cannot transition from ${task.taskStatus} to ${status}`,
-        AppErrorCode.INVALID_STATUS_TRANSITION
+        AppErrorCode.INVALID_STATUS_TRANSITION,
       );
 
       // Map task status to order status
@@ -477,12 +570,12 @@ export default class DeliveryTaskService {
       appAssert(
         order.deliveryType === "pickup",
         BAD_REQUEST,
-        "Only pickup orders can be marked as picked up"
+        "Only pickup orders can be marked as picked up",
       );
       appAssert(
         order.orderStatus === OrderStatus.Prepared,
         BAD_REQUEST,
-        "Order must be in Prepared status to be picked up"
+        "Order must be in Prepared status to be picked up",
       );
 
       const updatedOrder = await this.orderRepository.findByIdAndUpdate({
@@ -572,7 +665,7 @@ export default class DeliveryTaskService {
       vehiclePlateNumber?: string;
       phoneNumber?: string;
       isActive?: boolean;
-    }
+    },
   ) => {
     const profile = await this.riderProfileCrud.findOne({
       filter: { userId: new mongoose.Types.ObjectId(userId) },
@@ -582,7 +675,7 @@ export default class DeliveryTaskService {
       profile,
       NOT_FOUND,
       "Rider profile not found",
-      AppErrorCode.RIDER_NOT_FOUND
+      AppErrorCode.RIDER_NOT_FOUND,
     );
 
     return this.riderProfileCrud.findByIdAndUpdate({

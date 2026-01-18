@@ -63,7 +63,7 @@ export type FindByIdParams<T extends Document> = {
 
 export type FindOneParams<T extends Document> = {
   filter: FilterQuery<T>;
-  options?: { lean?: boolean };
+  options?: { lean?: boolean; session?: ClientSession };
 };
 
 export type DeleteManyParams<T extends Document> = {

@@ -144,6 +144,24 @@ export default class DeliveryBoardController {
     return response.ok(res, task);
   });
 
+  assignRiderToMultipleTaskController = catchErrors(async (req, res) => {
+    const body = req.body;
+    appAssert(body, BAD_REQUEST, "Invalid request body");
+
+    const { deliveryDate, deliveryArea, deliveryWindow, riderId } = body;
+
+    const data = await this.deliveryTaskService.createDeliveryTasksFromGrouping(
+      {
+        deliveryDate,
+        deliveryArea,
+        deliveryWindow,
+        riderId,
+      }
+    );
+
+    return response.created(res, data);
+  });
+
   unassignRiderController = catchErrors(async (req, res) => {
     const paramsResult = TaskIdParamsSchema.safeParse(req.params);
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");

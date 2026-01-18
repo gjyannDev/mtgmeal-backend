@@ -17,11 +17,13 @@ import {
   GetRidersQuerySchema,
   CreateRiderProfileBodySchema,
   UpdateRiderProfileBodySchema,
+  CreateAssignedMultipleTaskSchema,
 } from "../delivery-task.schema";
 import {
   ParamsIdSchema,
   ParamsUserIdSchema,
 } from "@/shared/schema/common.schema";
+import AddressRepository from "@/modules/user/repository/address.repository";
 
 const deliveryBoardRouter = Router();
 
@@ -29,12 +31,14 @@ const deliveryBoardRouter = Router();
 const deliveryTaskRepository = new DeliveryTaskRepository();
 const riderProfileRepository = new RiderProfileRepository();
 const orderRepository = new OrderRepository();
+const addressRepository = new AddressRepository();
 
 // Initialize service
 const deliveryTaskService = new DeliveryTaskService(
   deliveryTaskRepository,
   riderProfileRepository,
-  orderRepository
+  orderRepository,
+  addressRepository
 );
 
 // Initialize controller
@@ -96,22 +100,19 @@ deliveryBoardRouter.post(
   deliveryBoardController.createDeliveryTaskController
 );
 
-/**
- * POST /delivery-board/tasks/auto-create
- * Auto-create delivery tasks from all grouped eligible orders
- */
 deliveryBoardRouter.post(
   "/tasks/auto-create",
   validateRequest({ body: CreateDeliveryTasksFromGroupingBodySchema }),
   deliveryBoardController.createDeliveryTasksFromGroupingController
 );
 
-// ============ Rider Assignment Routes ============
+deliveryBoardRouter.post(
+  "/tasks/create-assign",
+  validateRequest({ body: CreateAssignedMultipleTaskSchema }),
+  deliveryBoardController.assignRiderToMultipleTaskController
+);
 
-/**
- * PATCH /delivery-board/tasks/:taskId/assign
- * Assign a rider to a delivery task
- */
+// ============ Rider Assignment Routes ============
 deliveryBoardRouter.patch(
   "/tasks/:taskId/assign",
   validateRequest({
@@ -121,10 +122,6 @@ deliveryBoardRouter.patch(
   deliveryBoardController.assignRiderController
 );
 
-/**
- * PATCH /delivery-board/tasks/:taskId/unassign
- * Unassign rider from a delivery task
- */
 deliveryBoardRouter.patch(
   "/tasks/:taskId/unassign",
   validateRequest({ params: TaskIdParamsSchema }),
@@ -132,11 +129,6 @@ deliveryBoardRouter.patch(
 );
 
 // ============ Status Update Routes ============
-
-/**
- * PATCH /delivery-board/tasks/:taskId/status
- * Update delivery task status
- */
 deliveryBoardRouter.patch(
   "/tasks/:taskId/status",
   validateRequest({
@@ -147,11 +139,6 @@ deliveryBoardRouter.patch(
 );
 
 // ============ Pickup Order Routes ============
-
-/**
- * PATCH /delivery-board/orders/:orderId/pickup
- * Mark a pickup order as picked up
- */
 deliveryBoardRouter.patch(
   "/orders/:orderId/pickup",
   validateRequest({ params: OrderIdParamsSchema }),

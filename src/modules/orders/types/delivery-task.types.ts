@@ -138,3 +138,22 @@ export type RiderFilterTypeParams = {
   deliveryWindow?: string;
   isActive?: boolean;
 };
+
+export type AssignRiderToTaskParams = {
+  taskId: string;
+  riderId: string;
+  skipValidation?: boolean;
+};
+
+export type AssignRiderToMultipleTaskParams = {
+  taskIds: string[];
+  riderId: string;
+  skipValidation?: boolean;
+};
+
+export type CreateDeliveryTasksFromGroupingParams = {
+  deliveryDate: string;
+  deliveryArea: string;
+  deliveryWindow: string;
+  riderId?: string;
+};

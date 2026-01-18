@@ -8,6 +8,7 @@ import {
 } from "../types/delivery-task.types";
 import { buildMatchStage } from "@/utils/utils";
 import Order from "@/modules/orders/models/order.model";
+import SaleTransactions from "@/modules/sales/models/sale-transactions.model";
 
 export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTaskDocument> {
   constructor(model: Model<IDeliveryTaskDocument> = DeliveryTask) {
@@ -168,33 +169,18 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       { $unwind: { path: "$subscription", preserveNullAndEmptyArrays: true } },
       {
         $lookup: {
-          from: "addresses",
-          let: {
-            userId: "$userId",
-            deliveryArea: "$deliveryArea",
-          },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ["$userId", "$$userId"] },
-                    { $eq: ["$city", "$$deliveryArea"] },
-                  ],
-                },
-              },
-            },
-            { $limit: 1 },
-          ],
-          as: "address",
+          from: SaleTransactions.collection.name,
+          localField: "saleTransactionId",
+          foreignField: "_id",
+          as: "sale",
         },
       },
-      { $unwind: { path: "$address", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$sale", preserveNullAndEmptyArrays: true } },
       {
         $group: {
           _id: {
             userId: "$userId",
-            addressId: "$address._id",
+            addressId: "$sale.metadata.address._id",
             deliveryWindow: "$deliveryWindow",
             deliveryDate: "$deliveryDate",
             deliveryArea: "$deliveryArea",
@@ -202,9 +188,9 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
           orderIds: { $push: "$_id" },
           orderCount: { $sum: 1 },
           totalAmount: { $sum: "$amount" },
-          customerName: { $first: "$address.fullName" },
-          addressLine1: { $first: "$address.line1" },
-          city: { $first: "$address.city" },
+          customerName: { $first: "$sale.customerName" },
+          addressLine1: { $first: "$sale.metadata.address.line1" },
+          city: { $first: "$sale.metadata.address.city" },
         },
       },
       {
@@ -226,33 +212,18 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       { $match: matchStage },
       {
         $lookup: {
-          from: "addresses",
-          let: {
-            userId: "$userId",
-            deliveryArea: "$deliveryArea",
-          },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ["$userId", "$$userId"] },
-                    { $eq: ["$city", "$$deliveryArea"] },
-                  ],
-                },
-              },
-            },
-            { $limit: 1 },
-          ],
-          as: "address",
+          from: SaleTransactions.collection.name,
+          localField: "saleTransactionId",
+          foreignField: "_id",
+          as: "sale",
         },
       },
-      { $unwind: { path: "$address", preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: "$sale", preserveNullAndEmptyArrays: true } },
       {
         $group: {
           _id: {
             userId: "$userId",
-            addressId: "$address._id",
+            addressId: "$sale.metadata.address._id",
             deliveryWindow: "$deliveryWindow",
             deliveryDate: "$deliveryDate",
             deliveryArea: "$deliveryArea",

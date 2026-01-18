@@ -74,6 +74,9 @@ export const AssignRiderBodySchema = z.object({
   riderId: ObjectIdStringSchema,
 });
 
+export const CreateAssignedMultipleTaskSchema =
+  CreateDeliveryTasksFromGroupingBodySchema.and(AssignRiderBodySchema);
+
 export const UpdateTaskStatusBodySchema = z.object({
   status: z.nativeEnum(DeliveryTaskStatus),
 });
