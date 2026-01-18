@@ -38,12 +38,12 @@ const deliveryTaskService = new DeliveryTaskService(
   deliveryTaskRepository,
   riderProfileRepository,
   orderRepository,
-  addressRepository
+  addressRepository,
 );
 
 // Initialize controller
 const deliveryBoardController = new DeliveryBoardController(
-  deliveryTaskService
+  deliveryTaskService,
 );
 
 // ============ Unassigned Orders Routes ============
@@ -55,7 +55,7 @@ const deliveryBoardController = new DeliveryBoardController(
 deliveryBoardRouter.get(
   "/unassigned-orders",
   validateRequest({ query: GetUnassignedOrdersQuerySchema }),
-  deliveryBoardController.getGroupedUnassignedOrdersController
+  deliveryBoardController.getGroupedUnassignedOrdersController,
 );
 
 /**
@@ -65,51 +65,38 @@ deliveryBoardRouter.get(
 deliveryBoardRouter.get(
   "/unassigned-orders/list",
   validateRequest({ query: GetUnassignedOrdersQuerySchema }),
-  deliveryBoardController.getUnassignedOrdersListController
+  deliveryBoardController.getUnassignedOrdersListController,
 );
 
 // ============ Delivery Tasks Routes ============
-
-/**
- * GET /delivery-board/tasks
- * Get delivery tasks with filters
- */
 deliveryBoardRouter.get(
   "/tasks",
   validateRequest({ query: GetDeliveryTasksQuerySchema }),
-  deliveryBoardController.getDeliveryTasksController
+  deliveryBoardController.getDeliveryTasksController,
 );
 
-/**
- * GET /delivery-board/tasks/:taskId
- * Get single delivery task by ID
- */
 deliveryBoardRouter.get(
   "/tasks/:taskId",
   validateRequest({ params: TaskIdParamsSchema }),
-  deliveryBoardController.getDeliveryTaskByIdController
+  deliveryBoardController.getDeliveryTaskByIdController,
 );
 
-/**
- * POST /delivery-board/tasks
- * Create a single delivery task from specific order IDs
- */
 deliveryBoardRouter.post(
   "/tasks",
   validateRequest({ body: CreateDeliveryTaskBodySchema }),
-  deliveryBoardController.createDeliveryTaskController
+  deliveryBoardController.createDeliveryTaskController,
 );
 
 deliveryBoardRouter.post(
   "/tasks/auto-create",
   validateRequest({ body: CreateDeliveryTasksFromGroupingBodySchema }),
-  deliveryBoardController.createDeliveryTasksFromGroupingController
+  deliveryBoardController.createDeliveryTasksFromGroupingController,
 );
 
 deliveryBoardRouter.post(
   "/tasks/create-assign",
   validateRequest({ body: CreateAssignedMultipleTaskSchema }),
-  deliveryBoardController.assignRiderToMultipleTaskController
+  deliveryBoardController.assignRiderToMultipleTaskController,
 );
 
 // ============ Rider Assignment Routes ============
@@ -119,13 +106,13 @@ deliveryBoardRouter.patch(
     params: TaskIdParamsSchema,
     body: AssignRiderBodySchema,
   }),
-  deliveryBoardController.assignRiderController
+  deliveryBoardController.assignRiderController,
 );
 
 deliveryBoardRouter.patch(
   "/tasks/:taskId/unassign",
   validateRequest({ params: TaskIdParamsSchema }),
-  deliveryBoardController.unassignRiderController
+  deliveryBoardController.unassignRiderController,
 );
 
 // ============ Status Update Routes ============
@@ -135,14 +122,14 @@ deliveryBoardRouter.patch(
     params: TaskIdParamsSchema,
     body: UpdateTaskStatusBodySchema,
   }),
-  deliveryBoardController.updateTaskStatusController
+  deliveryBoardController.updateTaskStatusController,
 );
 
 // ============ Pickup Order Routes ============
 deliveryBoardRouter.patch(
   "/orders/:orderId/pickup",
   validateRequest({ params: OrderIdParamsSchema }),
-  deliveryBoardController.markOrderPickedUpController
+  deliveryBoardController.markOrderPickedUpController,
 );
 
 // ============ Rider Management Routes ============
@@ -150,19 +137,19 @@ deliveryBoardRouter.patch(
 deliveryBoardRouter.get(
   "/riders",
   validateRequest({ query: GetRidersQuerySchema }),
-  deliveryBoardController.getAvailableRidersController
+  deliveryBoardController.getAvailableRidersController,
 );
 
 deliveryBoardRouter.get(
   "/riders/options",
   validateRequest({ query: GetRidersQuerySchema }),
-  deliveryBoardController.getAvailableRidersForOptionsController
+  deliveryBoardController.getAvailableRidersForOptionsController,
 );
 
 deliveryBoardRouter.post(
   "/riders",
   validateRequest({ body: CreateRiderProfileBodySchema }),
-  deliveryBoardController.createRiderProfileController
+  deliveryBoardController.createRiderProfileController,
 );
 
 deliveryBoardRouter.patch(
@@ -171,7 +158,7 @@ deliveryBoardRouter.patch(
     params: ParamsUserIdSchema,
     body: UpdateRiderProfileBodySchema,
   }),
-  deliveryBoardController.updateRiderProfileController
+  deliveryBoardController.updateRiderProfileController,
 );
 
 deliveryBoardRouter.get(
@@ -179,7 +166,7 @@ deliveryBoardRouter.get(
   validateRequest({
     params: ParamsIdSchema,
   }),
-  deliveryBoardController.getRiderProfileByIdController
+  deliveryBoardController.getRiderProfileByIdController,
 );
 
 export default deliveryBoardRouter;

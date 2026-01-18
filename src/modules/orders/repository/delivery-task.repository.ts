@@ -152,7 +152,7 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       deliveryArea,
       deliveryWindow,
       deliveryType: "local_delivery",
-      deliveryTaskId: null,
+      deliveryTaskId: { $eq: null },
       orderStatus: { $nin: ["cancelled", "delivered", "picked_up"] },
     });
 

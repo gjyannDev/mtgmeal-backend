@@ -192,7 +192,40 @@ export default class DeliveryTaskService {
       const tasks = [];
 
       for (const group of groupedOrders) {
-        // Get address
+        // Attempt to reserve orders for this group using a temporary reservation id.
+        const reservationId = new mongoose.Types.ObjectId();
+
+        const candidateIds = (group.orderIds || []).map((id: any) =>
+          id instanceof mongoose.Types.ObjectId
+            ? id
+            : new mongoose.Types.ObjectId(id),
+        );
+
+        if (candidateIds.length === 0) continue;
+
+        // Atomically mark available orders with the reservationId (only those where deliveryTaskId is still null)
+        await this.orderRepository.updateMany({
+          filter: { _id: { $in: candidateIds }, deliveryTaskId: null },
+          update: { $set: { deliveryTaskId: reservationId } },
+          options: { session },
+        });
+
+        // Read back orders we actually reserved
+        const reservedOrders =
+          await this.orderRepository.findAllDataInCollection({
+            filter: {
+              _id: { $in: candidateIds },
+              deliveryTaskId: reservationId,
+            },
+            options: { session },
+          });
+
+        if (!reservedOrders || reservedOrders.length === 0) {
+          // Nothing reserved for this group (likely claimed by another process) — skip
+          continue;
+        }
+
+        // Get address for the reserved orders (use group's user + area)
         const addressResult = await this.addressCrud.findOne({
           filter: {
             userId: group.key.userId,
@@ -203,10 +236,12 @@ export default class DeliveryTaskService {
           },
         });
 
-        // Create task
+        // Create task using only the reserved orders
         const task = await this.deliveryTaskRepository.create(
           {
-            orderIds: group.orderIds,
+            orderIds: reservedOrders.map(
+              (o) => new mongoose.Types.ObjectId(o._id.toString()),
+            ),
             addressId: addressResult?._id
               ? new mongoose.Types.ObjectId(addressResult._id.toString())
               : new mongoose.Types.ObjectId(),
@@ -221,9 +256,16 @@ export default class DeliveryTaskService {
           session,
         );
 
-        // Update orders
+        // Finalize orders: replace reservationId with the actual task id for the orders we reserved
         await this.orderRepository.updateMany({
-          filter: { _id: { $in: group.orderIds } },
+          filter: {
+            _id: {
+              $in: reservedOrders.map(
+                (o) => new mongoose.Types.ObjectId(o._id.toString()),
+              ),
+            },
+            deliveryTaskId: reservationId,
+          },
           update: { $set: { deliveryTaskId: task._id } },
           options: { session },
         });

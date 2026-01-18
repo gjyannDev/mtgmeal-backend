@@ -23,13 +23,21 @@ const DeliveryTaskFilterSchema = z.object({
   deliveryDate: DateSchema,
   deliveryArea: z.string().optional(),
   deliveryWindow: DeliveryWindowSchema.optional(),
-  taskStatus: z.nativeEnum(DeliveryTaskStatus).optional(),
+  taskStatus: z
+    .enum([
+      DeliveryTaskStatus.Pending,
+      DeliveryTaskStatus.Assigned,
+      DeliveryTaskStatus.OutForDelivery,
+      DeliveryTaskStatus.Completed,
+      DeliveryTaskStatus.Cancelled,
+    ])
+    .optional(),
   assignedRiderId: ObjectIdStringSchema.optional(),
 });
 
 // ============ Query Schemas ============
 export const GetUnassignedOrdersQuerySchema = PaginationQuerySchema.and(
-  DeliveryBoardFilterSchema
+  DeliveryBoardFilterSchema,
 ).transform((query) => {
   const { pageIndex, pageSize, ...filters } = query;
   return {
@@ -40,7 +48,7 @@ export const GetUnassignedOrdersQuerySchema = PaginationQuerySchema.and(
 });
 
 export const GetDeliveryTasksQuerySchema = PaginationQuerySchema.and(
-  DeliveryTaskFilterSchema
+  DeliveryTaskFilterSchema,
 ).transform((query) => {
   const { pageIndex, pageSize, ...filters } = query;
   return {
