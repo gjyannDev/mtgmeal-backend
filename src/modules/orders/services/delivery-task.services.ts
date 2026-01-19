@@ -653,6 +653,48 @@ export default class DeliveryTaskService {
     });
   };
 
+  markMultipleOrdersAsPickedUp = async (orderIds: string[]) => {
+    return this.deliveryTaskCrud.withTransaction(async (session) => {
+      const orders = await this.orderRepository.findAllDataInCollection({
+        filter: { _id: { $in: orderIds } },
+        options: { lean: false, session },
+      });
+
+      appAssert(
+        orders.length === orderIds.length,
+        NOT_FOUND,
+        "Some orders were not found",
+      );
+
+      for (const order of orders) {
+        appAssert(
+          order.deliveryType === "store_pickup",
+          BAD_REQUEST,
+          `Order is not a pickup order`,
+        );
+
+        appAssert(
+          order.orderStatus === OrderStatus.Prepared,
+          BAD_REQUEST,
+          `Order must be in Prepared status`,
+        );
+      }
+
+      await this.orderRepository.updateMany({
+        filter: { _id: { $in: orderIds } },
+        update: { orderStatus: OrderStatus.PickedUp },
+        options: { session },
+      });
+
+      const updatedOrders = await this.orderRepository.findAllDataInCollection({
+        filter: { _id: { $in: orderIds } },
+        options: { session, lean: true },
+      });
+
+      return updatedOrders;
+    });
+  };
+
   getUnassignedPickUpOrders = async ({
     deliveryDate,
     deliveryArea,

@@ -14,6 +14,7 @@ import {
   CreateRiderProfileBodySchema,
   UpdateRiderProfileBodySchema,
   GetPickUpOrdersQuerySchema,
+  OrderIdsParamsSchema,
 } from "../delivery-task.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST } from "@/constants/httpStatusCode";
@@ -200,6 +201,16 @@ export default class DeliveryBoardController {
     );
 
     return response.ok(res, order);
+  });
+
+  markMultipleOrdersAsPickedUpController = catchErrors(async (req, res) => {
+    const { orderIds } = req.body;
+    appAssert(orderIds, BAD_REQUEST, "Invalid order ID's");
+
+    const orders =
+      await this.deliveryTaskService.markMultipleOrdersAsPickedUp(orderIds);
+
+    return response.ok(res, orders);
   });
 
   getUnassignedPickUpOrdersController = catchErrors(async (req, res) => {

@@ -119,6 +119,10 @@ export const OrderIdParamsSchema = z.object({
   orderId: ObjectIdStringSchema,
 });
 
+export const OrderIdsParamsSchema = z.object({
+  orderIds: z.array(ObjectIdStringSchema),
+});
+
 // ============ Rider Profile Schemas ============
 export const CreateRiderProfileBodySchema = z.object({
   userId: ObjectIdStringSchema,

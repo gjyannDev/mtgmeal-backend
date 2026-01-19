@@ -19,6 +19,7 @@ import {
   UpdateRiderProfileBodySchema,
   CreateAssignedMultipleTaskSchema,
   GetPickUpOrdersQuerySchema,
+  OrderIdsParamsSchema,
 } from "../delivery-task.schema";
 import {
   ParamsIdSchema,
@@ -131,6 +132,12 @@ deliveryBoardRouter.patch(
   "/orders/:orderId/pickup",
   validateRequest({ params: OrderIdParamsSchema }),
   deliveryBoardController.markOrderPickedUpController,
+);
+
+deliveryBoardRouter.patch(
+  "/orders/multiple-pickup",
+  validateRequest({ body: OrderIdsParamsSchema }),
+  deliveryBoardController.markMultipleOrdersAsPickedUpController,
 );
 
 deliveryBoardRouter.get(

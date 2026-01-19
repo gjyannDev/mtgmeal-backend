@@ -3,8 +3,6 @@ import { MetaDataValueTypes } from "../../payments/payment.schema";
 import { SessionData } from "../../payments/types/payment.types";
 import { ISaleTransactionDocument } from "../../sales/types/sales.types";
 import { MenuSlots } from "@/modules/meal-plans/types/meal.plan.types";
-import z from "zod";
-import { PaginatedDKVQuerySchema } from "@/modules/orders/order.schema";
 
 export enum SubscriptionStatus {
   Active = "active",
@@ -46,16 +44,17 @@ export interface ISubscription {
 export interface ISubscriptionMethods {}
 
 export interface ISubscriptionDocument
-  extends ISubscription,
-    Document,
-    ISubscriptionMethods {
+  extends ISubscription, Document, ISubscriptionMethods {
   _id: mongoose.Schema.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface ISubscriptionModel
-  extends Model<ISubscriptionDocument, {}, ISubscriptionMethods> {}
+export interface ISubscriptionModel extends Model<
+  ISubscriptionDocument,
+  {},
+  ISubscriptionMethods
+> {}
 
 export interface IOrderMealIngredient {
   ingredientId: mongoose.Types.ObjectId;
