@@ -13,6 +13,7 @@ import {
   GetRidersQuerySchema,
   CreateRiderProfileBodySchema,
   UpdateRiderProfileBodySchema,
+  GetPickUpOrdersQuerySchema,
 } from "../delivery-task.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST } from "@/constants/httpStatusCode";
@@ -88,7 +89,7 @@ export default class DeliveryBoardController {
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
 
     const task = await this.deliveryTaskService.getDeliveryTaskById(
-      paramsResult.data.taskId
+      paramsResult.data.taskId,
     );
 
     return response.ok(res, task);
@@ -107,7 +108,7 @@ export default class DeliveryBoardController {
 
   createDeliveryTasksFromGroupingController = catchErrors(async (req, res) => {
     const result = CreateDeliveryTasksFromGroupingBodySchema.safeParse(
-      req.body
+      req.body,
     );
     appAssert(result.success, BAD_REQUEST, "Invalid request body");
 
@@ -118,7 +119,7 @@ export default class DeliveryBoardController {
         deliveryDate,
         deliveryArea,
         deliveryWindow,
-      }
+      },
     );
 
     return response.created(res, data);
@@ -156,7 +157,7 @@ export default class DeliveryBoardController {
         deliveryArea,
         deliveryWindow,
         riderId,
-      }
+      },
     );
 
     return response.created(res, data);
@@ -167,7 +168,7 @@ export default class DeliveryBoardController {
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
 
     const task = await this.deliveryTaskService.unassignRiderFromTask(
-      paramsResult.data.taskId
+      paramsResult.data.taskId,
     );
 
     return response.ok(res, task);
@@ -195,10 +196,28 @@ export default class DeliveryBoardController {
     appAssert(paramsResult.success, BAD_REQUEST, "Invalid order ID");
 
     const order = await this.deliveryTaskService.markOrderAsPickedUp(
-      paramsResult.data.orderId
+      paramsResult.data.orderId,
     );
 
     return response.ok(res, order);
+  });
+
+  getUnassignedPickUpOrdersController = catchErrors(async (req, res) => {
+    const result = GetPickUpOrdersQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { pageIndex, pageSize, filter } = result.data;
+    const { deliveryDate, deliveryArea, deliveryWindow } = filter;
+
+    const data = await this.deliveryTaskService.getUnassignedPickUpOrders({
+      deliveryDate,
+      deliveryArea,
+      deliveryWindow,
+      pageIndex,
+      pageSize,
+    });
+
+    return response.ok(res, data);
   });
 
   // ============ Rider Management Endpoints ============
@@ -237,7 +256,7 @@ export default class DeliveryBoardController {
     appAssert(result.success, BAD_REQUEST, "Invalid request body");
 
     const profile = await this.deliveryTaskService.createRiderProfile(
-      result.data
+      result.data,
     );
 
     return response.created(res, profile);
@@ -252,7 +271,7 @@ export default class DeliveryBoardController {
 
     const profile = await this.deliveryTaskService.updateRiderProfile(
       userId,
-      result.data
+      result.data,
     );
 
     return response.ok(res, profile);

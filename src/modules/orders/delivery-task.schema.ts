@@ -19,6 +19,12 @@ const DeliveryBoardFilterSchema = z.object({
   deliveryWindow: DeliveryWindowSchema.optional(),
 });
 
+const PickUpFilterSchema = z.object({
+  deliveryDate: DateSchema,
+  deliveryArea: z.string().optional(),
+  deliveryWindow: DeliveryWindowSchema.optional(),
+});
+
 const DeliveryTaskFilterSchema = z.object({
   deliveryDate: DateSchema,
   deliveryArea: z.string().optional(),
@@ -38,6 +44,17 @@ const DeliveryTaskFilterSchema = z.object({
 // ============ Query Schemas ============
 export const GetUnassignedOrdersQuerySchema = PaginationQuerySchema.and(
   DeliveryBoardFilterSchema,
+).transform((query) => {
+  const { pageIndex, pageSize, ...filters } = query;
+  return {
+    pageIndex,
+    pageSize,
+    filter: filters,
+  };
+});
+
+export const GetPickUpOrdersQuerySchema = PaginationQuerySchema.and(
+  PickUpFilterSchema,
 ).transform((query) => {
   const { pageIndex, pageSize, ...filters } = query;
   return {
