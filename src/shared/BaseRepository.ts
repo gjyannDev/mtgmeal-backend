@@ -21,6 +21,7 @@ import {
   FindOneAndUpdateParams,
   FindOneParams,
   FindPaginatedDataParams,
+  UpdateByIdParams,
   UpdateManyParams,
   UpdateOneParams,
 } from "./types/db-types";
@@ -39,17 +40,45 @@ class BaseRepository<T extends Document> {
   };
 
   findById = async ({ id, options }: FindByIdParams<T>) => {
-    const { lean } = options ?? {};
+    const { lean, select, populate } = options ?? {};
 
     let query = this.model.findById(id);
+
+    if (select) query = query.select(select);
+    if (populate) query = query.populate(populate as any);
+
+    return lean ? query.lean() : query;
+  };
+
+  updateById = async ({ id, update, options }: UpdateByIdParams<T>) => {
+    const { lean, session } = options ?? {};
+
+    const setUpdate: any = {};
+    for (const key in update) {
+      const value = (update as any)[key];
+      if (value !== undefined) {
+        setUpdate[key] = value;
+      }
+    }
+
+    if (Object.keys(setUpdate).length === 0) return null;
+
+    const mongoUpdate = { $set: setUpdate } as any;
+
+    const query = this.model.findByIdAndUpdate(id, mongoUpdate, {
+      new: true,
+      session,
+    });
 
     return lean ? query.lean() : query;
   };
 
   findOne = async ({ filter, options }: FindOneParams<T>) => {
-    const { lean } = options ?? {};
+    const { lean, session } = options ?? {};
 
     let query = this.model.findOne(filter);
+
+    if (session) query = query.session(session);
 
     return lean ? query.lean() : query;
   };
@@ -64,7 +93,7 @@ class BaseRepository<T extends Document> {
     includeDeleted = false,
   }: CountDocParams<T>) => {
     const hasIsDeleted = Boolean(
-      (this.model as any).schema?.path?.("isDeleted")
+      (this.model as any).schema?.path?.("isDeleted"),
     );
     const finalFilter: FilterQuery<T> =
       includeDeleted || !hasIsDeleted

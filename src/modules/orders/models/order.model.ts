@@ -81,8 +81,13 @@ const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
     deliveryArea: String,
     orderStatus: {
       type: String,
-      enum: OrderStatus,
+      enum: Object.values(OrderStatus),
       default: OrderStatus.Scheduled,
+    },
+    deliveryTaskId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "DeliveryTask",
+      default: null,
     },
     amount: { type: Number, required: true },
     paymentIntentId: { type: String, required: true },

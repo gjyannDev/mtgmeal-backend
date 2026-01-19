@@ -42,7 +42,7 @@ export type FindAllDataInCollectionParams<T extends Document> = {
     lean?: boolean;
     select?: string | string[] | Record<string, 0 | 1>;
     populate?: PopulateOptions | PopulateOptions[] | string | string[];
-    limit?: number
+    limit?: number;
   };
 };
 
@@ -54,12 +54,16 @@ export type FindOneAndUpdateParams<T extends Document> = {
 
 export type FindByIdParams<T extends Document> = {
   id: string | T["_id"];
-  options?: { lean?: boolean };
+  options?: {
+    lean?: boolean;
+    populate?: PopulateOptions | PopulateOptions[] | string | string[];
+    select?: string | string[] | Record<string, 0 | 1>;
+  };
 };
 
 export type FindOneParams<T extends Document> = {
   filter: FilterQuery<T>;
-  options?: { lean?: boolean };
+  options?: { lean?: boolean; session?: ClientSession };
 };
 
 export type DeleteManyParams<T extends Document> = {
@@ -96,5 +100,14 @@ export type UpdateManyParams<T extends Document> = {
   update: UpdateQuery<T>;
   options?: {
     session?: ClientSession;
+  };
+};
+
+export type UpdateByIdParams<T extends Document> = {
+  id: string | T["_id"];
+  update: UpdateQuery<T>;
+  options?: {
+    session?: ClientSession;
+    lean?: boolean;
   };
 };

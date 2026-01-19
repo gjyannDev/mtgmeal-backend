@@ -16,6 +16,7 @@ import authRouter from "./modules/auth/routers/auth.routes";
 import inventoryRouter from "./modules/inventory/routers/inventory.routes";
 import mealPlanRouter from "./modules/meal-plans/routers/meal.plan.routes";
 import ordersRouter from "./modules/orders/routers/order.routes";
+import deliveryBoardRouter from "./modules/orders/routers/delivery-board.routes";
 import { paymentWebhookController } from "./modules/payments/controllers/payment-webhook.controller";
 import paymentRouter from "./modules/payments/routers/payment.routes";
 import salesRouter from "./modules/sales/routers/sales.routes";
@@ -78,6 +79,7 @@ app.use("/api/uploads", uploadRouter);
 app.use("/payment", paymentRouter);
 app.use("/sales", salesRouter);
 app.use("/order", ordersRouter);
+app.use("/delivery-board", authenticate, deliveryBoardRouter);
 app.use("/inventory", inventoryRouter);
 app.use("/notifications", authenticate, notificationRouter);
 

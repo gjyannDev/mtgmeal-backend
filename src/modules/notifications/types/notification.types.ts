@@ -6,6 +6,7 @@ export enum NotificationCategory {
   Order = "order",
   Payment = "payment",
   System = "system",
+  Delivery = "delivery",
 }
 
 export enum NotificationPriority {

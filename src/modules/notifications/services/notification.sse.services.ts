@@ -13,9 +13,20 @@ interface SSEClient {
   response: Response;
 }
 
+interface DeliveryTaskChangeData {
+  _id: mongoose.Types.ObjectId;
+  taskStatus: string;
+  assignedRiderId: mongoose.Types.ObjectId | null;
+  deliveryArea: string;
+  deliveryWindow: string;
+  deliveryDate: string;
+  orderCount?: number;
+}
+
 export default class NotificationSSEService {
   private eventEmitter = new EventEmitter();
   private changeStream: any;
+  private deliveryTaskChangeStream: any;
   private clients: Map<string, SSEClient[]> = new Map(); // userId -> clients[]
   private isInitialized = false;
 
@@ -80,11 +91,74 @@ export default class NotificationSSEService {
         this.isInitialized = false;
       });
 
+      // Initialize delivery task change stream
+      this.initializeDeliveryTaskChangeStream();
+
       this.isInitialized = true;
       console.log("Notification change stream initialized successfully");
     } catch (error) {
       console.error("Failed to initialize change stream:", error);
       this.isInitialized = false;
+    }
+  }
+
+  /**
+   * Initialize MongoDB Change Stream to watch for delivery task changes
+   */
+  private initializeDeliveryTaskChangeStream() {
+    try {
+      const DeliveryTaskModel = mongoose.model("DeliveryTask");
+
+      this.deliveryTaskChangeStream = DeliveryTaskModel.watch([
+        {
+          $match: {
+            operationType: { $in: ["insert", "update"] },
+          },
+        },
+      ]);
+
+      this.deliveryTaskChangeStream.on("change", (change: any) => {
+        try {
+          const task = change.fullDocument as DeliveryTaskChangeData;
+
+          if (!task) return;
+
+          console.log("Delivery task change detected:", {
+            type: change.operationType,
+            taskId: task._id,
+            status: task.taskStatus,
+            riderId: task.assignedRiderId,
+          });
+
+          // Send delivery task update to all admins
+          this.sendDeliveryTaskUpdateToAdmins(task, change.operationType);
+
+          // Send to assigned rider if applicable
+          if (task.assignedRiderId) {
+            this.sendDeliveryTaskUpdateToRider(
+              task.assignedRiderId.toString(),
+              task,
+              change.operationType
+            );
+          }
+        } catch (error) {
+          console.error("Error processing delivery task change:", error);
+        }
+      });
+
+      this.deliveryTaskChangeStream.on("error", (error: any) => {
+        console.error("Delivery task change stream error:", error);
+        // Attempt to reinitialize after delay
+        setTimeout(() => this.initializeDeliveryTaskChangeStream(), 5000);
+      });
+
+      this.deliveryTaskChangeStream.on("close", () => {
+        console.log("Delivery task change stream closed");
+      });
+
+      console.log("Delivery task change stream initialized successfully");
+    } catch (error) {
+      console.error("Failed to initialize delivery task change stream:", error);
     }
   }
 
@@ -203,6 +277,80 @@ export default class NotificationSSEService {
   }
 
   /**
+   * Send delivery task update to all admin clients
+   */
+  private sendDeliveryTaskUpdateToAdmins(
+    task: DeliveryTaskChangeData,
+    operationType: string
+  ) {
+    let adminCount = 0;
+
+    this.clients.forEach((userClients) => {
+      const adminClients = userClients.filter((c) => c.userRole === "admin");
+
+      if (adminClients.length > 0) {
+        adminCount += adminClients.length;
+
+        const data = {
+          type: "delivery_task_update",
+          operationType,
+          data: {
+            _id: task._id.toString(),
+            taskStatus: task.taskStatus,
+            assignedRiderId: task.assignedRiderId?.toString() ?? null,
+            deliveryArea: task.deliveryArea,
+            deliveryWindow: task.deliveryWindow,
+            deliveryDate: task.deliveryDate,
+          },
+        };
+
+        adminClients.forEach((client) => {
+          this.sendToClient(client.response, data);
+        });
+      }
+    });
+
+    console.log(`Delivery task update sent to ${adminCount} admin client(s)`);
+  }
+
+  /**
+   * Send delivery task update to assigned rider
+   */
+  private sendDeliveryTaskUpdateToRider(
+    riderId: string,
+    task: DeliveryTaskChangeData,
+    operationType: string
+  ) {
+    const riderClients = this.clients.get(riderId);
+
+    if (!riderClients || riderClients.length === 0) {
+      console.log(`No SSE clients connected for rider ${riderId}`);
+      return;
+    }
+
+    const data = {
+      type: "delivery_task_update",
+      operationType,
+      data: {
+        _id: task._id.toString(),
+        taskStatus: task.taskStatus,
+        assignedRiderId: task.assignedRiderId?.toString() ?? null,
+        deliveryArea: task.deliveryArea,
+        deliveryWindow: task.deliveryWindow,
+        deliveryDate: task.deliveryDate,
+      },
+    };
+
+    riderClients.forEach((client) => {
+      this.sendToClient(client.response, data);
+    });
+
+    console.log(
+      `Delivery task update sent to ${riderClients.length} rider client(s)`
+    );
+  }
+
+  /**
    * Send data to a single client
    */
   private sendToClient(response: Response, data: any) {
@@ -278,6 +426,10 @@ export default class NotificationSSEService {
 
     if (this.changeStream) {
       this.changeStream.close();
+    }
+
+    if (this.deliveryTaskChangeStream) {
+      this.deliveryTaskChangeStream.close();
     }
 
     // Close all client connections

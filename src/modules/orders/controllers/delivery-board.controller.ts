@@ -1,0 +1,299 @@
+import catchErrors from "@/utils/catchError.utils";
+import response from "@/utils/response.utils";
+import DeliveryTaskService from "../services/delivery-task.services";
+import {
+  GetUnassignedOrdersQuerySchema,
+  GetDeliveryTasksQuerySchema,
+  CreateDeliveryTaskBodySchema,
+  CreateDeliveryTasksFromGroupingBodySchema,
+  AssignRiderBodySchema,
+  UpdateTaskStatusBodySchema,
+  TaskIdParamsSchema,
+  OrderIdParamsSchema,
+  GetRidersQuerySchema,
+  CreateRiderProfileBodySchema,
+  UpdateRiderProfileBodySchema,
+  GetPickUpOrdersQuerySchema,
+  OrderIdsParamsSchema,
+} from "../delivery-task.schema";
+import appAssert from "@/utils/appAssert.utils";
+import { BAD_REQUEST } from "@/constants/httpStatusCode";
+
+export default class DeliveryBoardController {
+  constructor(private readonly deliveryTaskService: DeliveryTaskService) {}
+
+  // ============ Unassigned Orders Endpoints ============
+  getGroupedUnassignedOrdersController = catchErrors(async (req, res) => {
+    const result = GetUnassignedOrdersQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { filter } = result.data;
+    const { deliveryDate, deliveryArea, deliveryWindow } = filter;
+
+    const groupedOrders =
+      await this.deliveryTaskService.getGroupedUnassignedOrders({
+        deliveryDate,
+        deliveryArea,
+        deliveryWindow,
+      });
+
+    return response.ok(res, groupedOrders);
+  });
+
+  getUnassignedOrdersListController = catchErrors(async (req, res) => {
+    const result = GetUnassignedOrdersQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { pageIndex, pageSize, filter } = result.data;
+    const { deliveryDate, deliveryArea, deliveryWindow } = filter;
+
+    const data = await this.deliveryTaskService.getUnassignedDeliveryOrders({
+      deliveryDate,
+      deliveryArea,
+      deliveryWindow,
+      pageIndex,
+      pageSize,
+    });
+
+    return response.ok(res, data);
+  });
+
+  // ============ Delivery Tasks Endpoints ============
+  getDeliveryTasksController = catchErrors(async (req, res) => {
+    const result = GetDeliveryTasksQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { pageIndex, pageSize, filter } = result.data;
+    const {
+      deliveryDate,
+      deliveryArea,
+      deliveryWindow,
+      taskStatus,
+      assignedRiderId,
+    } = filter;
+
+    const data = await this.deliveryTaskService.getDeliveryTasks({
+      deliveryDate,
+      deliveryArea,
+      deliveryWindow,
+      taskStatus,
+      assignedRiderId,
+      pageIndex,
+      pageSize,
+    });
+
+    return response.ok(res, data);
+  });
+
+  getDeliveryTaskByIdController = catchErrors(async (req, res) => {
+    const paramsResult = TaskIdParamsSchema.safeParse(req.params);
+    appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
+
+    const task = await this.deliveryTaskService.getDeliveryTaskById(
+      paramsResult.data.taskId,
+    );
+
+    return response.ok(res, task);
+  });
+
+  createDeliveryTaskController = catchErrors(async (req, res) => {
+    const result = CreateDeliveryTaskBodySchema.safeParse(req.body);
+    appAssert(result.success, BAD_REQUEST, "Invalid request body");
+
+    const task = await this.deliveryTaskService.createDeliveryTask({
+      orderIds: result.data.orderIds,
+    });
+
+    return response.created(res, task);
+  });
+
+  createDeliveryTasksFromGroupingController = catchErrors(async (req, res) => {
+    const result = CreateDeliveryTasksFromGroupingBodySchema.safeParse(
+      req.body,
+    );
+    appAssert(result.success, BAD_REQUEST, "Invalid request body");
+
+    const { deliveryDate, deliveryArea, deliveryWindow } = result.data;
+
+    const data = await this.deliveryTaskService.createDeliveryTasksFromGrouping(
+      {
+        deliveryDate,
+        deliveryArea,
+        deliveryWindow,
+      },
+    );
+
+    return response.created(res, data);
+  });
+
+  // ============ Rider Assignment Endpoints ============
+  assignRiderController = catchErrors(async (req, res) => {
+    const paramsResult = TaskIdParamsSchema.safeParse(req.params);
+    appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
+
+    const bodyResult = AssignRiderBodySchema.safeParse(req.body);
+    appAssert(bodyResult.success, BAD_REQUEST, "Invalid request body");
+
+    // Check if skipValidation is requested (admin override)
+    const skipValidation = req.query.skipValidation === "true";
+
+    const task = await this.deliveryTaskService.assignRiderToTask({
+      taskId: paramsResult.data.taskId,
+      riderId: bodyResult.data.riderId,
+      skipValidation,
+    });
+
+    return response.ok(res, task);
+  });
+
+  assignRiderToMultipleTaskController = catchErrors(async (req, res) => {
+    const body = req.body;
+    appAssert(body, BAD_REQUEST, "Invalid request body");
+
+    const { deliveryDate, deliveryArea, deliveryWindow, riderId } = body;
+
+    const data = await this.deliveryTaskService.createDeliveryTasksFromGrouping(
+      {
+        deliveryDate,
+        deliveryArea,
+        deliveryWindow,
+        riderId,
+      },
+    );
+
+    return response.created(res, data);
+  });
+
+  unassignRiderController = catchErrors(async (req, res) => {
+    const paramsResult = TaskIdParamsSchema.safeParse(req.params);
+    appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
+
+    const task = await this.deliveryTaskService.unassignRiderFromTask(
+      paramsResult.data.taskId,
+    );
+
+    return response.ok(res, task);
+  });
+
+  // ============ Status Update Endpoints ============
+  updateTaskStatusController = catchErrors(async (req, res) => {
+    const paramsResult = TaskIdParamsSchema.safeParse(req.params);
+    appAssert(paramsResult.success, BAD_REQUEST, "Invalid task ID");
+
+    const bodyResult = UpdateTaskStatusBodySchema.safeParse(req.body);
+    appAssert(bodyResult.success, BAD_REQUEST, "Invalid request body");
+
+    const task = await this.deliveryTaskService.updateTaskStatus({
+      taskId: paramsResult.data.taskId,
+      status: bodyResult.data.status,
+    });
+
+    return response.ok(res, task);
+  });
+
+  // ============ Pickup Order Endpoints ============
+  markOrderPickedUpController = catchErrors(async (req, res) => {
+    const paramsResult = OrderIdParamsSchema.safeParse(req.params);
+    appAssert(paramsResult.success, BAD_REQUEST, "Invalid order ID");
+
+    const order = await this.deliveryTaskService.markOrderAsPickedUp(
+      paramsResult.data.orderId,
+    );
+
+    return response.ok(res, order);
+  });
+
+  markMultipleOrdersAsPickedUpController = catchErrors(async (req, res) => {
+    const { orderIds } = req.body;
+    appAssert(orderIds, BAD_REQUEST, "Invalid order ID's");
+
+    const orders =
+      await this.deliveryTaskService.markMultipleOrdersAsPickedUp(orderIds);
+
+    return response.ok(res, orders);
+  });
+
+  getUnassignedPickUpOrdersController = catchErrors(async (req, res) => {
+    const result = GetPickUpOrdersQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { pageIndex, pageSize, filter } = result.data;
+    const { deliveryDate, deliveryArea, deliveryWindow } = filter;
+
+    const data = await this.deliveryTaskService.getUnassignedPickUpOrders({
+      deliveryDate,
+      deliveryArea,
+      deliveryWindow,
+      pageIndex,
+      pageSize,
+    });
+
+    return response.ok(res, data);
+  });
+
+  // ============ Rider Management Endpoints ============
+  getAvailableRidersController = catchErrors(async (req, res) => {
+    const result = GetRidersQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { deliveryArea, deliveryWindow, isActive } = result.data;
+
+    const riders = await this.deliveryTaskService.getAvailableRiders({
+      deliveryArea,
+      deliveryWindow,
+      isActive: isActive ?? true,
+    });
+
+    return response.ok(res, { riders });
+  });
+
+  getAvailableRidersForOptionsController = catchErrors(async (req, res) => {
+    const result = GetRidersQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { deliveryArea, deliveryWindow, isActive } = result.data;
+
+    const riders = await this.deliveryTaskService.getAvailableRidersForOptions({
+      deliveryArea,
+      deliveryWindow,
+      isActive: isActive ?? true,
+    });
+
+    return response.ok(res, riders);
+  });
+
+  createRiderProfileController = catchErrors(async (req, res) => {
+    const result = CreateRiderProfileBodySchema.safeParse(req.body);
+    appAssert(result.success, BAD_REQUEST, "Invalid request body");
+
+    const profile = await this.deliveryTaskService.createRiderProfile(
+      result.data,
+    );
+
+    return response.created(res, profile);
+  });
+
+  updateRiderProfileController = catchErrors(async (req, res) => {
+    const { userId } = req.params;
+    appAssert(userId, BAD_REQUEST, "User ID is required");
+
+    const result = UpdateRiderProfileBodySchema.safeParse(req.body);
+    appAssert(result.success, BAD_REQUEST, "Invalid request body");
+
+    const profile = await this.deliveryTaskService.updateRiderProfile(
+      userId,
+      result.data,
+    );
+
+    return response.ok(res, profile);
+  });
+
+  getRiderProfileByIdController = catchErrors(async (req, res) => {
+    const { id } = req.params;
+    appAssert(id, BAD_REQUEST, "User ID is required");
+
+    const rider = await this.deliveryTaskService.getRiderProfileById(id);
+
+    return response.ok(res, rider);
+  });
+}
