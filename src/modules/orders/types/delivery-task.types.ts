@@ -18,7 +18,7 @@ export enum DeliveryType {
 // ============ Delivery Task Interface ============
 export interface IDeliveryTask {
   orderIds: mongoose.Types.ObjectId[];
-  addressId: mongoose.Types.ObjectId;
+  addressId: mongoose.Types.ObjectId | string;
   userId: mongoose.Types.ObjectId;
   deliveryArea: string;
   deliveryWindow: string;

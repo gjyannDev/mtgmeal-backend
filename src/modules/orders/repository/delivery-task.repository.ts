@@ -40,11 +40,14 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       deliveryArea,
       deliveryWindow,
       taskStatus,
-      assignedRiderId: assignedRiderId ? { $eq: assignedRiderId } : undefined,
+      assignedRiderId,
     });
 
     const pipeline: PipelineStage[] = [
+      // 1️⃣ Match stage
       { $match: matchStage },
+
+      // 2️⃣ Lookup orders
       {
         $lookup: {
           from: "orders",
@@ -53,6 +56,8 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
           as: "orders",
         },
       },
+
+      // 3️⃣ Lookup address
       {
         $lookup: {
           from: "addresses",
@@ -62,57 +67,79 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
         },
       },
       { $unwind: { path: "$address", preserveNullAndEmptyArrays: true } },
-      {
-        $lookup: {
-          from: "users",
-          localField: "assignedRiderId",
-          foreignField: "_id",
-          as: "rider",
-        },
-      },
-      { $unwind: { path: "$rider", preserveNullAndEmptyArrays: true } },
+      // 5️⃣ Lookup rider profile
       {
         $lookup: {
           from: "riderprofiles",
           localField: "assignedRiderId",
-          foreignField: "userId",
+          foreignField: "_id",
           as: "riderProfile",
         },
       },
       { $unwind: { path: "$riderProfile", preserveNullAndEmptyArrays: true } },
+
+      // 6️⃣ Add computed fields
       {
         $addFields: {
           orderCount: { $size: "$orderIds" },
-          totalAmount: { $sum: "$orders.amount" },
-          customerName: "$address.fullName",
+
+          customerName: { $ifNull: ["$address.fullName", ""] },
+
           addressLine: {
-            $concat: [
-              "$address.line1",
+            $ifNull: [
               {
-                $cond: [
+                $concat: [
+                  { $ifNull: ["$address.line1", ""] },
                   {
-                    $gt: [
-                      { $strLenCP: { $ifNull: ["$address.line2", ""] } },
-                      0,
+                    $cond: [
+                      {
+                        $gt: [
+                          { $strLenCP: { $ifNull: ["$address.line2", ""] } },
+                          0,
+                        ],
+                      },
+                      ", ",
+                      "",
                     ],
                   },
-                  ", ",
-                  "",
+                  { $ifNull: ["$address.line2", ""] },
                 ],
               },
-              { $ifNull: ["$address.line2", ""] },
+              "",
             ],
           },
-          riderName: "$rider.email",
-          riderPhone: "$riderProfile.phoneNumber",
+
+          riderName: { $ifNull: ["$riderProfile.riderName", "Unassigned"] },
+
+          riderPhone: { $ifNull: ["$riderProfile.phoneNumber", ""] },
         },
       },
+
+      // 7️⃣ Project only the fields you want
       {
         $project: {
-          orders: 0,
-          "rider.password": 0,
+          _id: 1,
+          orderIds: 1,
+          addressId: 1,
+          userId: 1,
+          assignedRiderId: 1,
+          deliveryArea: 1,
+          deliveryWindow: 1,
+          deliveryDate: 1,
+          taskStatus: 1,
+          notes: 1,
+          completedAt: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          orderCount: 1,
+          customerName: 1,
+          addressLine: 1,
+          riderName: 1,
+          riderPhone: 1,
         },
       },
+
+      // 8️⃣ Sort & paginate
       { $sort: { createdAt: -1 } },
       { $skip: pageIndex * pageSize },
       { $limit: pageSize },

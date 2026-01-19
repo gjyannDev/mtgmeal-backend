@@ -77,8 +77,6 @@ export default class DeliveryTaskService {
       },
     };
 
-    console.log(deliveryDate);
-
     if (deliveryArea) filter.deliveryArea = deliveryArea;
     if (deliveryWindow) filter.deliveryWindow = deliveryWindow;
 
@@ -131,21 +129,19 @@ export default class DeliveryTaskService {
       );
 
       // Get address for the order (use first match by user + area)
-      const addressResult = await mongoose
-        .model("Address")
-        .findOne({
+      const addressResult = await this.addressCrud.findOne({
+        filter: {
           userId: firstOrder.userId,
-          city: firstOrder.deliveryArea,
-        })
-        .session(session);
+          city: { $regex: `^${firstOrder.deliveryArea}`, $options: "i" },
+        },
+        options: { session },
+      });
 
       // Create delivery task
       const deliveryTask = await this.deliveryTaskRepository.create(
         {
           orderIds: orderIds.map((id) => new mongoose.Types.ObjectId(id)),
-          addressId: addressResult?._id
-            ? new mongoose.Types.ObjectId(addressResult._id.toString())
-            : new mongoose.Types.ObjectId(),
+          addressId: (addressResult as any)._id,
           userId: new mongoose.Types.ObjectId(firstOrder.userId.toString()),
           deliveryArea: firstOrder.deliveryArea,
           deliveryWindow: firstOrder.deliveryWindow,
@@ -183,7 +179,7 @@ export default class DeliveryTaskService {
         deliveryWindow,
       });
 
-      console.log(groupedOrders);
+      console.log("groupedOrders", groupedOrders);
 
       if (groupedOrders.length === 0) {
         return { createdTasks: 0, tasks: [] };
@@ -192,9 +188,6 @@ export default class DeliveryTaskService {
       const tasks = [];
 
       for (const group of groupedOrders) {
-        // Attempt to reserve orders for this group using a temporary reservation id.
-        const reservationId = new mongoose.Types.ObjectId();
-
         const candidateIds = (group.orderIds || []).map((id: any) =>
           id instanceof mongoose.Types.ObjectId
             ? id
@@ -203,86 +196,116 @@ export default class DeliveryTaskService {
 
         if (candidateIds.length === 0) continue;
 
-        // Atomically mark available orders with the reservationId (only those where deliveryTaskId is still null)
-        await this.orderRepository.updateMany({
-          filter: { _id: { $in: candidateIds }, deliveryTaskId: null },
-          update: { $set: { deliveryTaskId: reservationId } },
-          options: { session },
-        });
-
-        // Read back orders we actually reserved
-        const reservedOrders =
-          await this.orderRepository.findAllDataInCollection({
-            filter: {
-              _id: { $in: candidateIds },
-              deliveryTaskId: reservationId,
-            },
-            options: { session },
-          });
-
-        if (!reservedOrders || reservedOrders.length === 0) {
-          // Nothing reserved for this group (likely claimed by another process) — skip
-          continue;
-        }
-
-        // Get address for the reserved orders (use group's user + area)
+        // Get address for the task
         const addressResult = await this.addressCrud.findOne({
           filter: {
             userId: group.key.userId,
-            city: group.key.deliveryArea,
+            city: { $regex: `^${group.key.deliveryArea}`, $options: "i" },
           },
-          options: {
-            session,
-          },
-        });
-
-        // Create task using only the reserved orders
-        const task = await this.deliveryTaskRepository.create(
-          {
-            orderIds: reservedOrders.map(
-              (o) => new mongoose.Types.ObjectId(o._id.toString()),
-            ),
-            addressId: addressResult?._id
-              ? new mongoose.Types.ObjectId(addressResult._id.toString())
-              : new mongoose.Types.ObjectId(),
-            userId: new mongoose.Types.ObjectId(group.key.userId),
-            deliveryArea: group.key.deliveryArea,
-            deliveryWindow: group.key.deliveryWindow,
-            deliveryDate: group.key.deliveryDate,
-            assignedRiderId: null,
-            taskStatus: DeliveryTaskStatus.Pending,
-            notes: "",
-          },
-          session,
-        );
-
-        // Finalize orders: replace reservationId with the actual task id for the orders we reserved
-        await this.orderRepository.updateMany({
-          filter: {
-            _id: {
-              $in: reservedOrders.map(
-                (o) => new mongoose.Types.ObjectId(o._id.toString()),
-              ),
-            },
-            deliveryTaskId: reservationId,
-          },
-          update: { $set: { deliveryTaskId: task._id } },
           options: { session },
         });
 
-        tasks.push(task);
+        const userId = new mongoose.Types.ObjectId(group.key.userId);
+        const assignedRiderId = riderId
+          ? new mongoose.Types.ObjectId(riderId)
+          : null;
+
+        try {
+          // Try to create the task - will fail if duplicate exists
+          const task = await this.deliveryTaskRepository.create(
+            {
+              orderIds: candidateIds,
+              addressId: (addressResult as any)._id,
+              userId,
+              deliveryArea: group.key.deliveryArea,
+              deliveryWindow: group.key.deliveryWindow,
+              deliveryDate: group.key.deliveryDate,
+              assignedRiderId,
+              taskStatus: DeliveryTaskStatus.Pending,
+              notes: "",
+            },
+            session,
+          );
+
+          // Link orders to this task atomically
+          const updateResult = await this.orderRepository.updateMany({
+            filter: {
+              _id: { $in: candidateIds },
+              deliveryTaskId: null,
+            },
+            update: { $set: { deliveryTaskId: task._id } },
+            options: { session },
+          });
+
+          console.log(
+            `Task ${task._id}: claimed ${updateResult?.modifiedCount || 0} orders`,
+          );
+
+          // include the newly created task in the tasks list before assigning rider
+          tasks.push(task);
+
+          if (riderId) {
+            const taskIds = tasks.map((t) => t._id.toString());
+            await this.assignRiderToMultipleTask(
+              { taskIds, riderId, skipValidation: true },
+              session,
+            );
+          }
+        } catch (error: any) {
+          // Duplicate key error (code 11000) - task already exists
+          if (error.code === 11000) {
+            console.log(
+              `Task already exists for user ${userId}, area ${group.key.deliveryArea}, window ${group.key.deliveryWindow}`,
+            );
+
+            // Find the existing task
+            const existingTask = await this.deliveryTaskRepository.findOne({
+              filter: {
+                userId,
+                deliveryArea: group.key.deliveryArea,
+                deliveryWindow: group.key.deliveryWindow,
+                deliveryDate: group.key.deliveryDate,
+                taskStatus: {
+                  $nin: [
+                    DeliveryTaskStatus.Completed,
+                    DeliveryTaskStatus.Cancelled,
+                  ],
+                },
+              },
+              options: { session },
+            });
+
+            if (existingTask) {
+              // Try to claim any unclaimed orders for this existing task
+              await this.orderRepository.updateMany({
+                filter: {
+                  _id: { $in: candidateIds },
+                  deliveryTaskId: null,
+                },
+                update: { $set: { deliveryTaskId: existingTask._id } },
+                options: { session },
+              });
+
+              // Update rider assignment if needed
+              if (riderId && !existingTask.assignedRiderId) {
+                existingTask.assignedRiderId = assignedRiderId;
+                await this.addressCrud.findByIdAndUpdate({
+                  id: existingTask._id.toString(),
+                  update: { assignedRiderId },
+                  options: { session },
+                });
+              }
+
+              tasks.push(existingTask);
+            }
+          } else {
+            // Re-throw unexpected errors
+            throw error;
+          }
+        }
       }
 
-      console.log(tasks);
-
-      // If riderId provided, assign all created tasks to that rider
-      if (riderId) {
-        const taskIds = tasks.map((t) => t._id.toString());
-        await this.assignRiderToMultipleTask(
-          { taskIds, riderId, skipValidation: true },
-          session,
-        );
-      }
+      console.log(`Created/found ${tasks.length} tasks`);
 
       return { createdTasks: tasks.length, tasks };
     });
@@ -627,6 +650,41 @@ export default class DeliveryTaskService {
       });
 
       return updatedOrder;
+    });
+  };
+
+  getUnassignedPickUpOrders = async ({
+    deliveryDate,
+    deliveryArea,
+    deliveryWindow,
+    pageIndex,
+    pageSize,
+  }: UnassignedDeliveryOrdersParams) => {
+    const filter: Record<string, unknown> = {
+      deliveryDate,
+      deliveryType: "store_pickup",
+      deliveryTaskId: null,
+      orderStatus: {
+        $nin: [
+          OrderStatus.Cancelled,
+          OrderStatus.Delivered,
+          OrderStatus.PickedUp,
+        ],
+      },
+    };
+
+    if (deliveryArea) filter.deliveryArea = deliveryArea;
+    if (deliveryWindow) filter.deliveryWindow = deliveryWindow;
+
+    return this.orderRepository.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      sort: { createdAt: -1 },
+      options: {
+        select: "-meals -__v -updatedAt -paymentIntentId",
+        populate: [{ path: "saleTransactionId", select: "customerName" }],
+      },
     });
   };
 

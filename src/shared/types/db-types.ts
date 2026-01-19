@@ -102,3 +102,12 @@ export type UpdateManyParams<T extends Document> = {
     session?: ClientSession;
   };
 };
+
+export type UpdateByIdParams<T extends Document> = {
+  id: string | T["_id"];
+  update: UpdateQuery<T>;
+  options?: {
+    session?: ClientSession;
+    lean?: boolean;
+  };
+};

@@ -29,7 +29,7 @@ const DeliveryTaskSchema = new mongoose.Schema<
     },
     assignedRiderId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "RiderProfile",
       default: null,
     },
     deliveryArea: { type: String, required: true },
@@ -43,21 +43,25 @@ const DeliveryTaskSchema = new mongoose.Schema<
     notes: { type: String, default: "" },
     completedAt: { type: Date, default: null },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Compound index for efficient querying
-DeliveryTaskSchema.index({
-  deliveryDate: 1,
-  deliveryArea: 1,
-  deliveryWindow: 1,
-});
+DeliveryTaskSchema.index(
+  { userId: 1, deliveryArea: 1, deliveryWindow: 1, deliveryDate: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      taskStatus: { $nin: ["completed", "cancelled"] },
+    },
+  },
+);
 DeliveryTaskSchema.index({ assignedRiderId: 1, taskStatus: 1 });
 DeliveryTaskSchema.index({ userId: 1, addressId: 1, deliveryDate: 1 });
 
 const DeliveryTask = mongoose.model<IDeliveryTaskDocument, IDeliveryTaskModel>(
   "DeliveryTask",
-  DeliveryTaskSchema
+  DeliveryTaskSchema,
 );
 
 export default DeliveryTask;
