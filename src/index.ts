@@ -17,6 +17,7 @@ import inventoryRouter from "./modules/inventory/routers/inventory.routes";
 import mealPlanRouter from "./modules/meal-plans/routers/meal.plan.routes";
 import ordersRouter from "./modules/orders/routers/order.routes";
 import deliveryBoardRouter from "./modules/orders/routers/delivery-board.routes";
+import deliveryLabelRouter from "./modules/orders/routers/delivery-label.routes";
 import { paymentWebhookController } from "./modules/payments/controllers/payment-webhook.controller";
 import paymentRouter from "./modules/payments/routers/payment.routes";
 import salesRouter from "./modules/sales/routers/sales.routes";
@@ -41,7 +42,7 @@ let server: ReturnType<typeof app.listen> | undefined;
 app.post(
   "/payment/webhooks/paymongo",
   express.raw({ type: "application/json" }),
-  paymentWebhookController
+  paymentWebhookController,
 );
 
 app.use(express.json());
@@ -51,7 +52,7 @@ app.use(
   cors({
     origin: APP_ORIGIN,
     credentials: true,
-  })
+  }),
 );
 
 app.get("/", (req, res) => {
@@ -80,6 +81,7 @@ app.use("/payment", paymentRouter);
 app.use("/sales", salesRouter);
 app.use("/order", ordersRouter);
 app.use("/delivery-board", authenticate, deliveryBoardRouter);
+app.use("/delivery-labels", deliveryLabelRouter);
 app.use("/inventory", inventoryRouter);
 app.use("/notifications", authenticate, notificationRouter);
 

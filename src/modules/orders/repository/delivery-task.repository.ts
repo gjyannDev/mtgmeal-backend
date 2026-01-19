@@ -57,7 +57,25 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
         },
       },
 
-      // 3️⃣ Lookup address
+      // 3️⃣ Get saleTransactionId from first order
+      {
+        $addFields: {
+          saleTransactionId: { $arrayElemAt: ["$orders.saleTransactionId", 0] },
+        },
+      },
+
+      // 4️⃣ Lookup sales
+      {
+        $lookup: {
+          from: SaleTransactions.collection.name,
+          localField: "saleTransactionId",
+          foreignField: "_id",
+          as: "sales",
+        },
+      },
+      { $unwind: { path: "$sales", preserveNullAndEmptyArrays: true } },
+
+      // 5️⃣ Lookup address
       {
         $lookup: {
           from: "addresses",
@@ -67,7 +85,8 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
         },
       },
       { $unwind: { path: "$address", preserveNullAndEmptyArrays: true } },
-      // 5️⃣ Lookup rider profile
+
+      // 6️⃣ Lookup rider profile
       {
         $lookup: {
           from: "riderprofiles",
@@ -78,12 +97,12 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       },
       { $unwind: { path: "$riderProfile", preserveNullAndEmptyArrays: true } },
 
-      // 6️⃣ Add computed fields
+      // 7️⃣ Add computed fields
       {
         $addFields: {
           orderCount: { $size: "$orderIds" },
 
-          customerName: { $ifNull: ["$address.fullName", ""] },
+          customerName: { $ifNull: ["$sales.customerName", ""] },
 
           addressLine: {
             $ifNull: [
@@ -94,7 +113,11 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
                     $cond: [
                       {
                         $gt: [
-                          { $strLenCP: { $ifNull: ["$address.line2", ""] } },
+                          {
+                            $strLenCP: {
+                              $ifNull: ["$address.line2", ""],
+                            },
+                          },
                           0,
                         ],
                       },
@@ -115,7 +138,7 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
         },
       },
 
-      // 7️⃣ Project only the fields you want
+      // 8️⃣ Project only the fields you want
       {
         $project: {
           _id: 1,
@@ -139,7 +162,7 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
         },
       },
 
-      // 8️⃣ Sort & paginate
+      // 9️⃣ Sort & paginate
       { $sort: { createdAt: -1 } },
       { $skip: pageIndex * pageSize },
       { $limit: pageSize },

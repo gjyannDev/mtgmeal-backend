@@ -23,16 +23,14 @@ const RiderProfileSchema = new mongoose.Schema<
     phoneNumber: { type: String, default: "" },
     riderName: { type: String, default: null },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-// Index for efficient querying by delivery area
 RiderProfileSchema.index({ deliveryAreas: 1, isActive: 1 });
-RiderProfileSchema.index({ userId: 1 });
 
 const RiderProfile = mongoose.model<IRiderProfileDocument, IRiderProfileModel>(
   "RiderProfile",
-  RiderProfileSchema
+  RiderProfileSchema,
 );
 
 export default RiderProfile;
