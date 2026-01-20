@@ -230,7 +230,7 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
         $group: {
           _id: {
             userId: "$userId",
-            addressId: "$sale.metadata.address._id",
+            addressId: "$sale.addressId",
             deliveryWindow: "$deliveryWindow",
             deliveryDate: "$deliveryDate",
             deliveryArea: "$deliveryArea",
@@ -252,6 +252,7 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
           totalAmount: 1,
           customerName: 1,
           addressLine1: 1,
+          addressId: 1,
           city: 1,
         },
       },

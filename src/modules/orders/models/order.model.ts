@@ -17,7 +17,7 @@ const OrderMealIngredientSchema = new mongoose.Schema(
     quantity: { type: Number, required: true },
     unit: { type: String, required: true },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const OrderMealSnapshotSchema = new mongoose.Schema(
@@ -41,7 +41,7 @@ const OrderMealSnapshotSchema = new mongoose.Schema(
     },
     ingredients: { type: [OrderMealIngredientSchema], default: [] },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const OrderMealSchema = new mongoose.Schema(
@@ -54,7 +54,7 @@ const OrderMealSchema = new mongoose.Schema(
     snapshot: { type: OrderMealSnapshotSchema, required: true },
     // servings: { type: Number, default: 1 }, // optional
   },
-  { _id: false }
+  { _id: false },
 );
 
 const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
@@ -72,6 +72,11 @@ const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
     saleTransactionId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Sale Transactions",
+      required: true,
+    },
+    addressId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Address",
       required: true,
     },
     mealPlanName: { type: String, required: true },
@@ -94,12 +99,12 @@ const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
     kitchenDate: { type: String, required: true },
     meals: { type: [OrderMealSchema], default: [] },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Order = mongoose.model<IOrderDocument, IOrderModel>(
   "Orders",
-  OrderSchema
+  OrderSchema,
 );
 
 export default Order;

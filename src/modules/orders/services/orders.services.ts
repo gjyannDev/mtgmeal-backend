@@ -48,7 +48,7 @@ const kitchenStockService = new KitchenStockService(
   kitchenStockRepository,
   itemRepository,
   orderRepository,
-  inventoryDeductionRepository
+  inventoryDeductionRepository,
 );
 
 export default class OrderService {
@@ -60,14 +60,14 @@ export default class OrderService {
     private readonly orderRepository: OrderRepository,
     private readonly subscriptionRepository: SubscriptionRepository,
     private readonly mealPlanService: MealPlanService,
-    private readonly kitchenStockRepository: KitchenStockRepository
+    private readonly kitchenStockRepository: KitchenStockRepository,
   ) {
     this.orderCrud = new BaseService<IOrderDocument>(orderRepository);
     this.subscriptionCrud = new BaseService<ISubscriptionDocument>(
-      subscriptionRepository
+      subscriptionRepository,
     );
     this.kitchenStockCrud = new BaseService<IInventoryDeductionRunDocument>(
-      kitchenStockRepository
+      kitchenStockRepository,
     );
   }
 
@@ -82,7 +82,7 @@ export default class OrderService {
       itemRepository,
       mealRepository,
       mealCategoryRepository,
-      mealPlanMealRepository
+      mealPlanMealRepository,
     );
 
     const orders: any[] = [];
@@ -92,7 +92,7 @@ export default class OrderService {
     const kitchenDates: string[] = subscriptionData.kitchenDates;
 
     const mealsPerDay = Number(
-      metaData.mealsPerDay ?? subscriptionData.mealsPerday ?? 1
+      metaData.mealsPerDay ?? subscriptionData.mealsPerday ?? 1,
     );
 
     for (let i = 0; i < deliveryDates.length; i++) {
@@ -110,7 +110,7 @@ export default class OrderService {
 
       const daySlots = await this.mealPlanService.getPublishedDaySlots(
         String(subscriptionData.mealPlanId),
-        menuDate ?? ""
+        menuDate ?? "",
       );
 
       if (!daySlots || daySlots.length === 0) {
@@ -120,12 +120,12 @@ export default class OrderService {
       if (subscriptionData.mealPlanName === "High Protein Plan") {
         selectedMealsPerDay = pickSlotsForMealsPerDayHighProteinPlan(
           daySlots,
-          mealsPerDay
+          mealsPerDay,
         );
       } else if (subscriptionData.mealPlanName === "Life Style Plan") {
         selectedMealsPerDay = pickSlotsForMealsPerDayLifeStylePlan(
           daySlots,
-          mealsPerDay
+          mealsPerDay,
         );
       }
 
@@ -134,9 +134,9 @@ export default class OrderService {
           slot: s.slot,
           snapshot: await inventoryService.buildMealSnapShot(
             String(s.mealId),
-            String(subscriptionData.mealPlanId)
+            String(subscriptionData.mealPlanId),
           ),
-        }))
+        })),
       );
 
       const filter = { subscriptionId: subscriptionData._id, deliveryDate };
@@ -146,6 +146,7 @@ export default class OrderService {
           userId: subscriptionData.userId,
           subscriptionId: subscriptionData._id,
           saleTransactionId: saleTransactionData._id,
+          addressId: saleTransactionData.addressId,
           mealPlanName: subscriptionData.mealPlanName,
           deliveryDate,
           deliveryWindow: subscriptionData.deliveryWindow,
@@ -243,7 +244,7 @@ export default class OrderService {
     const deliveryKitchenDates = computeDeliveryDatesWithKitchen(
       startDate,
       metaData.deliveryWindow,
-      endDate
+      endDate,
     );
 
     const deliveryDates = deliveryKitchenDates.map((d) => d.deliveryDate);
@@ -302,7 +303,7 @@ export default class OrderService {
     appAssert(
       subscriptions !== null && subscriptions !== undefined,
       NOT_FOUND,
-      "Failed to get all of the subscriptions."
+      "Failed to get all of the subscriptions.",
     );
 
     return {
@@ -325,7 +326,7 @@ export default class OrderService {
     appAssert(
       orders !== null && orders !== undefined,
       NOT_FOUND,
-      "Failed to get all of the orders."
+      "Failed to get all of the orders.",
     );
 
     return {

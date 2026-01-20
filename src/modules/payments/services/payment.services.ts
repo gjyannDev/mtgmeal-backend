@@ -9,7 +9,7 @@ const cancelUrl = `${APP_ORIGIN}/checkout/cancel`;
 const successUrl = `${APP_ORIGIN}/checkout/success`;
 
 export const createPaymongoCheckoutSessionService = async (
-  paymentData: CreateSessionValueTypes
+  paymentData: CreateSessionValueTypes,
 ) => {
   const { billing, lineItems, metaData } = paymentData;
 
@@ -42,10 +42,11 @@ export const createPaymongoCheckoutSessionService = async (
         send_email_receipt: false, //When in production make sure it's true
         show_description: true,
         show_line_items: true,
-        cancel_url: cancelUrl, //Add path for cancel page
+        cancel_url: cancelUrl,
         description: "MTG Meal Plan Checkout",
-        success_url: successUrl, //Add paht for successfull page
+        success_url: successUrl,
         metadata: {
+          addressId: metaData.addressId,
           userId: metaData.userId,
           mealPlanId: metaData.mealPlanId,
           mealPlanName: metaData.mealPlanName,
@@ -67,7 +68,7 @@ export const createPaymongoCheckoutSessionService = async (
 
   const create_checkout_session = await paymongoClient.post(
     "/checkout_sessions",
-    attributes_data
+    attributes_data,
   );
 
   return create_checkout_session.data;

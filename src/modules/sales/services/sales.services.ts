@@ -9,7 +9,7 @@ import {
 
 export default class SalesService {
   private readonly userBaseService = new BaseService<ISaleTransactionDocument>(
-    new SalesRepository()
+    new SalesRepository(),
   );
 
   constructor(private readonly salesRepository = new SalesRepository()) {}
@@ -34,6 +34,7 @@ export default class SalesService {
         paymentMethodTypes: checkoutData.payment_method_types ?? [],
         paymentMethodUsed: checkoutData.payment_method_used ?? null,
         mealPlanName: checkoutData.metadata.mealPlanName,
+        addressId: checkoutData.metadata.addressId,
         metadata: {
           unitPrice: checkoutData.metadata.unitPrice,
           mealsPerDay: checkoutData.metadata.mealsPerDay,

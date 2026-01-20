@@ -9,21 +9,6 @@ const LABEL_HEIGHT = 4 * POINTS_PER_INCH;
 const MARGIN = 0.25 * POINTS_PER_INCH;
 const LABELS_PER_PAGE = 3;
 
-/**
- * Generates a PDF document containing delivery labels.
- * Layout: Letter size paper (8.5" x 11") with 3 labels per page (each 4" x 6").
- * Labels are arranged vertically, centered horizontally on the page.
- *
- * Each label contains:
- * - QR code (top-left) for rider scanning
- * - Delivery date and window (top-right)
- * - Customer name and phone
- * - Full delivery address
- * - Order count and special instructions
- * - Task ID (bottom, small text for reference)
- *
- * Returns a PDF buffer that can be sent as response or saved to file.
- */
 export const generateLabelsPdf = async (
   labels: LabelData[],
 ): Promise<Buffer> => {
@@ -62,10 +47,6 @@ export const generateLabelsPdf = async (
   });
 };
 
-/**
- * Draws a single delivery label at the specified position.
- * Includes border, QR code, customer info, address, and order details.
- */
 const drawLabel = (
   doc: PDFKit.PDFDocument,
   label: LabelData,
@@ -87,7 +68,7 @@ const drawLabel = (
     .stroke("#eeeeee");
   doc.undash();
 
-  const qrSize = 120;
+  const qrSize = 56;
   const qrX = innerX + 10;
   const qrY = innerY + 10;
 

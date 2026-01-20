@@ -81,6 +81,7 @@ export interface IOrder {
   userId: mongoose.Schema.Types.ObjectId;
   subscriptionId: mongoose.Schema.Types.ObjectId;
   saleTransactionId: mongoose.Schema.Types.ObjectId;
+  addressId: mongoose.Schema.Types.ObjectId;
   mealPlanName: string;
   deliveryDate: string;
   deliveryWindow: string;
