@@ -140,8 +140,6 @@ export default class DeliveryLabelService {
 
     const labels: LabelData[] = [];
 
-    console.log(tasks);
-
     for (const task of tasks) {
       const existingLabel = await this.deliveryLabelCrud.findOne({
         filter: { deliveryTaskId: task._id },

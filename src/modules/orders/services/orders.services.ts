@@ -156,6 +156,7 @@ export default class OrderService {
           paymentIntentId: saleTransactionData.paymentIntentId,
           kitchenDate,
           meals,
+          customerNotes: metaData.customerNotes,
         },
         $setOnInsert: {
           createdFrom: "checkout_webhook",

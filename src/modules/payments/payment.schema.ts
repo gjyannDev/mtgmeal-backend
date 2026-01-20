@@ -60,6 +60,7 @@ export const MetaDataSchema = z.object({
   address: PaymentAddressSchema,
   deliveryArea: z.string().min(1, "Delivery area name is required"),
   addressId: z.string().min(1, "Address id is required"),
+  customerNotes: z.string().optional().default(""),
 });
 
 export const CreateSessionSchema = z.object({

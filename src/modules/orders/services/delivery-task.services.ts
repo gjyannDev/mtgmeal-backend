@@ -180,13 +180,13 @@ export default class DeliveryTaskService {
         deliveryWindow,
       });
 
-      console.log("groupedOrders", groupedOrders);
-
       if (groupedOrders.length === 0) {
         return { createdTasks: 0, tasks: [] };
       }
 
       const tasks = [];
+
+      console.log(groupedOrders);
 
       for (const group of groupedOrders) {
         const candidateIds = (group.orderIds || []).map((id: any) =>
@@ -214,7 +214,7 @@ export default class DeliveryTaskService {
               deliveryDate: group.key.deliveryDate,
               assignedRiderId,
               taskStatus: DeliveryTaskStatus.Pending,
-              notes: "",
+              notes: group.customerNotes,
             },
             session,
           );

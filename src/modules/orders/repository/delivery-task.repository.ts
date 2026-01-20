@@ -241,6 +241,8 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
           customerName: { $first: "$sale.customerName" },
           addressLine1: { $first: "$sale.metadata.address.line1" },
           city: { $first: "$sale.metadata.address.city" },
+          mealPlanName: { $first: "$mealPlanName" },
+          customerNotes: { $first: "$customerNotes" },
         },
       },
       {
@@ -254,6 +256,8 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
           addressLine1: 1,
           addressId: 1,
           city: 1,
+          mealPlanName: 1,
+          customerNotes: 1,
         },
       },
       { $sort: { customerName: 1 } },

@@ -61,6 +61,7 @@ export const createPaymongoCheckoutSessionService = async (
           startDate: metaData.startDate,
           address: address_data,
           deliveryArea: metaData.deliveryArea,
+          customerNotes: metaData.customerNotes,
         },
       },
     },

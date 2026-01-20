@@ -93,6 +93,7 @@ export interface IOrder {
   kitchenDate: string;
   meals: IOrderMeal[];
   deliveryTaskId: mongoose.Schema.Types.ObjectId | null;
+  customerNotes?: string;
 }
 
 export interface IOrderMethods {}

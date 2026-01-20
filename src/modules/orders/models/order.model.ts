@@ -98,6 +98,7 @@ const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
     paymentIntentId: { type: String, required: true },
     kitchenDate: { type: String, required: true },
     meals: { type: [OrderMealSchema], default: [] },
+    customerNotes: { type: String, default: "" },
   },
   { timestamps: true },
 );
