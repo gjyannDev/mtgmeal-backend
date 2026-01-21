@@ -71,24 +71,16 @@ const drawLabel = (
     .stroke("#eeeeee");
   doc.undash();
 
-  const qrSize = 56;
+  const qrSize = 80;
   const qrX = innerX;
   const qrY = innerY;
 
-  // if (label.qrCodeDataUrl) {
-  //   const base64Data = label.qrCodeDataUrl.replace(
-  //     /^data:image\/png;base64,/,
-  //     "",
-  //   );
-  //   doc.image(Buffer.from(base64Data, "base64"), qrX, qrY, {
-  //     width: qrSize,
-  //     height: qrSize,
-  //   });
-  // }
-
   try {
     if (fs.existsSync(imagePath)) {
-      doc.image(imagePath, qrX, qrY, { width: qrSize + 50, height: qrSize });
+      doc.image(imagePath, qrX, qrY, {
+        width: qrSize + 50,
+        height: qrSize - 20,
+      });
     } else {
       doc.rect(qrX, qrY, qrSize, qrSize).lineWidth(1).stroke("#cccccc");
       doc
@@ -138,20 +130,6 @@ const drawLabel = (
       align: "right",
     });
 
-  // doc
-  //   .font("Helvetica-Bold")
-  //   .fontSize(9)
-  //   .fillColor("#888888")
-  //   .text(
-  //     `${label.orderCount} ORDER${label.orderCount > 1 ? "S" : ""}`,
-  //     textX,
-  //     qrY + 70,
-  //     {
-  //       width: textWidth,
-  //       align: "right",
-  //     },
-  //   );
-
   if (label.qrCodeDataUrl) {
     const base64Data = label.qrCodeDataUrl.replace(
       /^data:image\/png;base64,/,
@@ -169,7 +147,7 @@ const drawLabel = (
     }
   }
 
-  const customerSectionY = qrY + qrSize + 15;
+  const customerSectionY = qrY + qrSize - 10;
 
   doc
     .font("Helvetica-Bold")
@@ -266,10 +244,6 @@ const drawLabel = (
     );
 };
 
-/**
- * Formats a YYYY-MM-DD date string to a human-readable format.
- * Example: "2026-01-19" -> "January 19, 2026"
- */
 const formatDate = (dateStr: string): string => {
   const date = new Date(dateStr + "T00:00:00");
   return date.toLocaleDateString("en-US", {
