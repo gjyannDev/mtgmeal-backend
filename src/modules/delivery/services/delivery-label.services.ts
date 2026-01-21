@@ -448,10 +448,6 @@ export default class DeliveryLabelService {
     });
   };
 
-  /**
-   * Expires all labels for a given date that are still active.
-   * Should be called by a scheduled job at end of day to clean up unused tokens.
-   */
   expireLabelsForDate = async (date: string) => {
     return this.deliveryLabelRepository.updateMany({
       filter: {
@@ -464,9 +460,6 @@ export default class DeliveryLabelService {
     });
   };
 
-  /**
-   * Gets label by delivery task ID (admin utility).
-   */
   getLabelByTaskId = async (taskId: string) => {
     return this.deliveryLabelCrud.findOne({
       filter: { deliveryTaskId: new mongoose.Types.ObjectId(taskId) },

@@ -30,10 +30,7 @@ export default class RiderProfileRepository extends BaseRepository<IRiderProfile
       filter.availableWindows = { $in: [deliveryWindow] };
     }
 
-    return this.model
-      .find(filter)
-      .populate("userId", "email")
-      .lean();
+    return this.model.find(filter).populate("userId", "email").lean();
   }
 
   /**

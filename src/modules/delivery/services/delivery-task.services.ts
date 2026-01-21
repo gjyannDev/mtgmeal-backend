@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import BaseService from "@/shared/BaseService";
 import DeliveryTaskRepository from "../repository/delivery-task.repository";
 import RiderProfileRepository from "../repository/rider-profile.repository";
-import OrderRepository from "../repository/order.repository";
+import OrderRepository from "@/modules/orders/repository/order.repository";
 import {
   AssignRiderToMultipleTaskParams,
   AssignRiderToTaskParams,
@@ -13,7 +13,7 @@ import {
   RiderFilterTypeParams,
   UnassignedDeliveryOrdersParams,
 } from "../types/delivery-task.types";
-import { OrderStatus } from "../types/orders.types";
+import { OrderStatus } from "@/modules/orders/types/orders.types";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
