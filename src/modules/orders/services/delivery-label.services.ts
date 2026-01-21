@@ -124,7 +124,7 @@ export default class DeliveryLabelService {
         populate: [
           {
             path: "orderIds",
-            select: "mealPlanName amount meals",
+            select: "mealPlanName amount meals customerNotes",
           },
           {
             path: "addressId",
@@ -204,6 +204,7 @@ export default class DeliveryLabelService {
         deliveryWindow: task.deliveryWindow,
         deliveryArea: task.deliveryArea,
         specialInstructions: task.notes || undefined,
+        mealPlanName: task.mealPlanName || "",
         qrCodeDataUrl,
       });
     }

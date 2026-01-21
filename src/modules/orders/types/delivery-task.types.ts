@@ -26,6 +26,7 @@ export interface IDeliveryTask {
   assignedRiderId: mongoose.Types.ObjectId | null;
   taskStatus: DeliveryTaskStatus;
   notes: string;
+  mealPlanName: string;
   completedAt: Date | null;
 }
 

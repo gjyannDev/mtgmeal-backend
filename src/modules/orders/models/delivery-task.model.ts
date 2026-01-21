@@ -41,6 +41,7 @@ const DeliveryTaskSchema = new mongoose.Schema<
       default: DeliveryTaskStatus.Pending,
     },
     notes: { type: String, default: "" },
+    mealPlanName: { type: String, default: "" },
     completedAt: { type: Date, default: null },
   },
   { timestamps: true },

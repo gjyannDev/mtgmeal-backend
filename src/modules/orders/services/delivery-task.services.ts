@@ -186,8 +186,6 @@ export default class DeliveryTaskService {
 
       const tasks = [];
 
-      console.log(groupedOrders);
-
       for (const group of groupedOrders) {
         const candidateIds = (group.orderIds || []).map((id: any) =>
           id instanceof mongoose.Types.ObjectId
@@ -215,6 +213,7 @@ export default class DeliveryTaskService {
               assignedRiderId,
               taskStatus: DeliveryTaskStatus.Pending,
               notes: group.customerNotes,
+              mealPlanName: group.mealPlanName,
             },
             session,
           );

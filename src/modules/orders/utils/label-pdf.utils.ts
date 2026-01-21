@@ -1,5 +1,7 @@
 import PDFDocument from "pdfkit";
 import { LabelData } from "../types/delivery-label.types";
+import path from "node:path";
+import fs from "node:fs";
 
 const POINTS_PER_INCH = 72;
 const PAGE_WIDTH = 8.5 * POINTS_PER_INCH;
@@ -56,6 +58,7 @@ const drawLabel = (
   const innerWidth = LABEL_WIDTH - MARGIN * 2;
   const innerX = x + MARGIN;
   const innerY = y + MARGIN;
+  const imagePath = path.join(__dirname, "../../../assets", "mtgmeal-logo.png");
 
   doc
     .rect(x, y, LABEL_WIDTH, LABEL_HEIGHT - MARGIN)
@@ -69,21 +72,43 @@ const drawLabel = (
   doc.undash();
 
   const qrSize = 56;
-  const qrX = innerX + 10;
-  const qrY = innerY + 10;
+  const qrX = innerX;
+  const qrY = innerY;
 
-  if (label.qrCodeDataUrl) {
-    const base64Data = label.qrCodeDataUrl.replace(
-      /^data:image\/png;base64,/,
-      "",
-    );
-    doc.image(Buffer.from(base64Data, "base64"), qrX, qrY, {
-      width: qrSize,
-      height: qrSize,
-    });
+  // if (label.qrCodeDataUrl) {
+  //   const base64Data = label.qrCodeDataUrl.replace(
+  //     /^data:image\/png;base64,/,
+  //     "",
+  //   );
+  //   doc.image(Buffer.from(base64Data, "base64"), qrX, qrY, {
+  //     width: qrSize,
+  //     height: qrSize,
+  //   });
+  // }
+
+  try {
+    if (fs.existsSync(imagePath)) {
+      doc.image(imagePath, qrX, qrY, { width: qrSize + 50, height: qrSize });
+    } else {
+      doc.rect(qrX, qrY, qrSize, qrSize).lineWidth(1).stroke("#cccccc");
+      doc
+        .font("Helvetica")
+        .fontSize(10)
+        .fillColor("#999999")
+        .text("LOGO", qrX + 8, qrY + qrSize / 2 - 5);
+    }
+  } catch (err) {
+    try {
+      doc.rect(qrX, qrY, qrSize, qrSize).lineWidth(1).stroke("#cccccc");
+      doc
+        .font("Helvetica")
+        .fontSize(10)
+        .fillColor("#999999")
+        .text("LOGO", qrX + 8, qrY + qrSize / 2 - 5);
+    } catch {}
   }
 
-  const textX = qrX + qrSize + 15;
+  const textX = qrX + qrSize + 30;
   const textWidth = innerWidth - qrSize - 35;
 
   doc
@@ -113,27 +138,38 @@ const drawLabel = (
       align: "right",
     });
 
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(9)
-    .fillColor("#888888")
-    .text(
-      `${label.orderCount} ORDER${label.orderCount > 1 ? "S" : ""}`,
-      textX,
-      qrY + 70,
-      {
-        width: textWidth,
-        align: "right",
-      },
+  // doc
+  //   .font("Helvetica-Bold")
+  //   .fontSize(9)
+  //   .fillColor("#888888")
+  //   .text(
+  //     `${label.orderCount} ORDER${label.orderCount > 1 ? "S" : ""}`,
+  //     textX,
+  //     qrY + 70,
+  //     {
+  //       width: textWidth,
+  //       align: "right",
+  //     },
+  //   );
+
+  if (label.qrCodeDataUrl) {
+    const base64Data = label.qrCodeDataUrl.replace(
+      /^data:image\/png;base64,/,
+      "",
     );
+    const qrBuffer = Buffer.from(base64Data, "base64");
+    const desiredQrTop = qrY + 80;
+    const maxQrTop = y + LABEL_HEIGHT - MARGIN - qrSize - 10;
+    const qrPosY = Math.min(desiredQrTop, maxQrTop);
+    const qrPosX = innerX + innerWidth - qrSize - 5;
+    try {
+      doc.image(qrBuffer, qrPosX, qrPosY, { width: qrSize, height: qrSize });
+    } catch (err) {
+      // ignore image errors
+    }
+  }
 
-  const customerSectionY = qrY + qrSize + 20;
-
-  doc
-    .moveTo(innerX, customerSectionY - 10)
-    .lineTo(innerX + innerWidth, customerSectionY - 10)
-    .lineWidth(0.5)
-    .stroke("#dddddd");
+  const customerSectionY = qrY + qrSize + 15;
 
   doc
     .font("Helvetica-Bold")
@@ -145,9 +181,9 @@ const drawLabel = (
 
   doc
     .font("Helvetica")
-    .fontSize(12)
-    .fillColor("#444444")
-    .text(label.customerPhone, innerX, customerSectionY + 22, {
+    .fontSize(16)
+    .fillColor("#000000")
+    .text(label?.mealPlanName ?? "", innerX, customerSectionY + 20, {
       width: innerWidth,
     });
 
@@ -160,7 +196,7 @@ const drawLabel = (
     .text("DELIVERY ADDRESS", innerX, addressY, { width: innerWidth });
 
   doc
-    .font("Helvetica")
+    .font("Helvetica-Bold")
     .fontSize(12)
     .fillColor("#000000")
     .text(label.deliveryAddress.line1, innerX, addressY + 15, {
@@ -216,19 +252,18 @@ const drawLabel = (
   const footerY = y + LABEL_HEIGHT - MARGIN - 30;
 
   doc
-    .moveTo(innerX, footerY - 5)
-    .lineTo(innerX + innerWidth, footerY - 5)
-    .lineWidth(0.5)
-    .stroke("#dddddd");
-
-  doc
     .font("Helvetica")
     .fontSize(8)
     .fillColor("#999999")
-    .text(`Task: ${label.taskId.slice(-8).toUpperCase()}`, innerX, footerY, {
-      width: innerWidth,
-      align: "center",
-    });
+    .text(
+      `Task: ${label.taskId.slice(-8).toUpperCase()}`,
+      innerX,
+      footerY + 10,
+      {
+        width: innerWidth,
+        align: "left",
+      },
+    );
 };
 
 /**

@@ -28,25 +28,12 @@ const deliveryLabelController = new DeliveryLabelController(
 );
 
 // ============ Admin Endpoints (Label Generation) ============
-
-/**
- * !POST /delivery-labels/generate
- * Generate labels with QR codes for delivery tasks.
- * Returns JSON with label data including base64 QR code images.
- * Filters: deliveryDate (required), deliveryWindow (optional), deliveryArea (optional)
- */
 deliveryLabelRouter.post(
   "/generate",
   validateRequest({ query: GenerateLabelsQuerySchema }),
   deliveryLabelController.generateLabelsController,
 );
 
-/**
- * !GET /delivery-labels/download
- * Download PDF containing delivery labels.
- * PDF format: 3 labels per page (4" x 6" each) on letter-size paper.
- * Filters: deliveryDate (required), deliveryWindow (optional), deliveryArea (optional)
- */
 deliveryLabelRouter.get(
   "/download",
   validateRequest({ query: GenerateLabelsQuerySchema }),
@@ -54,25 +41,12 @@ deliveryLabelRouter.get(
 );
 
 // ============ Rider Endpoints (QR Code Scanning) ============
-
-/**
- * !GET /delivery-labels/scan/:token
- * Get delivery details by QR code token.
- * Token is validated for date and status.
- * Returns isReadOnly: true if delivery already completed.
- */
 deliveryLabelRouter.get(
   "/scan/:token",
   validateRequest({ params: TokenParamsSchema }),
   deliveryLabelController.getDeliveryByTokenController,
 );
 
-/**
- * !PATCH /delivery-labels/scan/:token/status
- * Update delivery status via QR code.
- * One-time write: status to "completed" invalidates token for future writes.
- * Token can still be scanned for viewing after completion.
- */
 deliveryLabelRouter.patch(
   "/scan/:token/status",
   validateRequest({

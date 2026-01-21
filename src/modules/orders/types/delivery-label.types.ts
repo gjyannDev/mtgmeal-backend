@@ -92,6 +92,7 @@ export type LabelData = {
   deliveryWindow: string;
   deliveryArea: string;
   specialInstructions?: string;
+  mealPlanName?: string;
   qrCodeDataUrl: string;
 };
 
