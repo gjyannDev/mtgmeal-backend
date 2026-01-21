@@ -3,7 +3,7 @@ import DeliveryBoardController from "../controllers/delivery-board.controller";
 import DeliveryTaskService from "../services/delivery-task.services";
 import DeliveryTaskRepository from "../repository/delivery-task.repository";
 import RiderProfileRepository from "../repository/rider-profile.repository";
-import OrderRepository from "../repository/order.repository";
+import OrderRepository from "@/modules/orders/repository/order.repository";
 import { validateRequest } from "@/middleware/validate-request.middleware";
 import {
   GetUnassignedOrdersQuerySchema,

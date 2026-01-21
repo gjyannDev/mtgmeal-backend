@@ -34,13 +34,18 @@ const saleTransactionSchema = new mongoose.Schema<
     paymentMethodTypes: { type: [String], required: true },
     paymentMethodUsed: { type: String, required: true },
     mealPlanName: { type: String, required: true },
+    addressId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Address",
+      required: true,
+    },
     metadata: {
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
     transactionDate: { type: String, required: true },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const SaleTransactions = mongoose.model<

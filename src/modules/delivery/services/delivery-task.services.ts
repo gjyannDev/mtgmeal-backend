@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import BaseService from "@/shared/BaseService";
 import DeliveryTaskRepository from "../repository/delivery-task.repository";
 import RiderProfileRepository from "../repository/rider-profile.repository";
-import OrderRepository from "../repository/order.repository";
+import OrderRepository from "@/modules/orders/repository/order.repository";
 import {
   AssignRiderToMultipleTaskParams,
   AssignRiderToTaskParams,
@@ -13,7 +13,7 @@ import {
   RiderFilterTypeParams,
   UnassignedDeliveryOrdersParams,
 } from "../types/delivery-task.types";
-import { OrderStatus } from "../types/orders.types";
+import { OrderStatus } from "@/modules/orders/types/orders.types";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
@@ -166,6 +166,7 @@ export default class DeliveryTaskService {
     });
   };
 
+  //TODO: Pending error fix this
   createDeliveryTasksFromGrouping = async ({
     deliveryDate,
     deliveryArea,
@@ -178,8 +179,6 @@ export default class DeliveryTaskService {
         deliveryArea,
         deliveryWindow,
       });
-
-      console.log("groupedOrders", groupedOrders);
 
       if (groupedOrders.length === 0) {
         return { createdTasks: 0, tasks: [] };
@@ -196,15 +195,6 @@ export default class DeliveryTaskService {
 
         if (candidateIds.length === 0) continue;
 
-        // Get address for the task
-        const addressResult = await this.addressCrud.findOne({
-          filter: {
-            userId: group.key.userId,
-            city: { $regex: `^${group.key.deliveryArea}`, $options: "i" },
-          },
-          options: { session },
-        });
-
         const userId = new mongoose.Types.ObjectId(group.key.userId);
         const assignedRiderId = riderId
           ? new mongoose.Types.ObjectId(riderId)
@@ -215,14 +205,15 @@ export default class DeliveryTaskService {
           const task = await this.deliveryTaskRepository.create(
             {
               orderIds: candidateIds,
-              addressId: (addressResult as any)._id,
               userId,
+              addressId: group.key.addressId,
               deliveryArea: group.key.deliveryArea,
               deliveryWindow: group.key.deliveryWindow,
               deliveryDate: group.key.deliveryDate,
               assignedRiderId,
               taskStatus: DeliveryTaskStatus.Pending,
-              notes: "",
+              notes: group.customerNotes,
+              mealPlanName: group.mealPlanName,
             },
             session,
           );
@@ -241,16 +232,8 @@ export default class DeliveryTaskService {
             `Task ${task._id}: claimed ${updateResult?.modifiedCount || 0} orders`,
           );
 
-          // include the newly created task in the tasks list before assigning rider
+          // include the newly created task in the tasks list
           tasks.push(task);
-
-          if (riderId) {
-            const taskIds = tasks.map((t) => t._id.toString());
-            await this.assignRiderToMultipleTask(
-              { taskIds, riderId, skipValidation: true },
-              session,
-            );
-          }
         } catch (error: any) {
           // Duplicate key error (code 11000) - task already exists
           if (error.code === 11000) {
@@ -306,6 +289,23 @@ export default class DeliveryTaskService {
       }
 
       console.log(`Created/found ${tasks.length} tasks`);
+
+      // If riderId is provided, assign only to tasks that are in Pending status
+      if (riderId && tasks.length > 0) {
+        const pendingTaskIds = tasks
+          .filter((t) => t.taskStatus === DeliveryTaskStatus.Pending)
+          .map((t) => t._id.toString());
+
+        if (pendingTaskIds.length > 0) {
+          console.log(
+            `Assigning rider to ${pendingTaskIds.length} pending tasks`,
+          );
+          await this.assignRiderToMultipleTask(
+            { taskIds: pendingTaskIds, riderId, skipValidation: true },
+            session,
+          );
+        }
+      }
 
       return { createdTasks: tasks.length, tasks };
     });
@@ -433,6 +433,8 @@ export default class DeliveryTaskService {
         filter: { _id: { $in: objectIds } },
         options: { lean: false, session },
       });
+
+      console.log("TASK", tasks);
 
       appAssert(
         tasks.length === taskIds.length,
