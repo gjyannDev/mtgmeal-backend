@@ -27,6 +27,8 @@ export interface IDeliveryTask {
   taskStatus: DeliveryTaskStatus;
   notes: string;
   mealPlanName: string;
+  mealsPerDay: number;
+  calories: number;
   completedAt: Date | null;
 }
 

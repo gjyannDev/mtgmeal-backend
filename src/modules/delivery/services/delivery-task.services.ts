@@ -167,7 +167,6 @@ export default class DeliveryTaskService {
     });
   };
 
-  //TODO: Pending error fix this
   createDeliveryTasksFromGrouping = async ({
     deliveryDate,
     deliveryArea,
@@ -215,6 +214,8 @@ export default class DeliveryTaskService {
               taskStatus: DeliveryTaskStatus.Pending,
               notes: group.customerNotes,
               mealPlanName: group.mealPlanName,
+              mealsPerDay: group.mealsPerDay,
+              calories: group.calories,
             },
             session,
           );
@@ -340,13 +341,19 @@ export default class DeliveryTaskService {
     });
   };
 
-  /**
-   * Get single delivery task by ID
-   */
   getDeliveryTaskById = async (taskId: string) => {
     const task = await this.deliveryTaskCrud.findById({
       id: taskId,
-      options: { lean: true },
+      options: {
+        lean: true,
+        select: "-__v -updatedAt -createdAt",
+        populate: [
+          {
+            path: "addressId",
+            select: "fullName line1 city state postalCode email phone",
+          },
+        ],
+      },
     });
 
     appAssert(
@@ -759,7 +766,7 @@ export default class DeliveryTaskService {
     isActive = true,
   }: RiderFilterTypeParams) => {
     const options = {
-      select: "_id riderName",
+      select: "userId riderName",
       lean: true,
     };
 

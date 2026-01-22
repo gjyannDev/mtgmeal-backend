@@ -157,6 +157,8 @@ export default class OrderService {
           kitchenDate,
           meals,
           customerNotes: metaData.customerNotes,
+          numberOfMeals: metaData.mealsPerDay,
+          calories: metaData.calories,
         },
         $setOnInsert: {
           createdFrom: "checkout_webhook",
