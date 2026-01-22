@@ -19,6 +19,7 @@ import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
 import { IAddressDocument } from "@/modules/user/types/user.types";
 import AddressRepository from "@/modules/user/repository/address.repository";
+import { populate } from "dotenv";
 
 export default class DeliveryTaskService {
   private readonly deliveryTaskCrud: BaseService<IDeliveryTaskDocument>;
@@ -849,10 +850,20 @@ export default class DeliveryTaskService {
     if (deliveryDate) filter.deliveryDate = deliveryDate;
     if (taskStatus) filter.taskStatus = taskStatus;
 
+    const options = {
+      populate: [
+        {
+          path: "addressId",
+          select: "fullName line1 city state postalCode email phone",
+        },
+      ],
+    };
+
     return this.deliveryTaskCrud.findPaginatedData({
       filter,
       pageIndex,
       pageSize,
+      options,
       sort: { deliveryDate: 1, deliveryWindow: 1 },
     });
   };
