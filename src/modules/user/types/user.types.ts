@@ -1,4 +1,5 @@
 import { AddressSchema } from "@/modules/user/user.schema";
+import { IHealthProfile } from "@/modules/ai-recommendation/types/ai-recommendation.types";
 import mongoose, { Document, Model } from "mongoose";
 import z from "zod";
 
@@ -15,6 +16,8 @@ export interface IUser {
   password: string;
   verified: boolean;
   role: string;
+  healthProfile?: IHealthProfile | null;
+  onboardingCompleted: boolean;
 }
 
 export interface IUserMethods {
@@ -69,8 +72,11 @@ export interface IAddressMethods {}
 
 export interface IAddressDocument extends IAddress, Document, IAddressMethods {}
 
-export interface IAddressModel
-  extends Model<IAddressDocument, {}, IAddressMethods> {}
+export interface IAddressModel extends Model<
+  IAddressDocument,
+  {},
+  IAddressMethods
+> {}
 
 export type AddressValueType = z.infer<typeof AddressSchema>;
 
@@ -85,9 +91,10 @@ export interface IDeliveryArea {
 export interface IDelieryAreaMethods {}
 
 export interface IDeliveryAreaDocument
-  extends IDeliveryArea,
-    Document,
-    IDelieryAreaMethods {}
+  extends IDeliveryArea, Document, IDelieryAreaMethods {}
 
-export interface IDeliveryAreaModel
-  extends Model<IDeliveryAreaDocument, {}, IDelieryAreaMethods> {}
+export interface IDeliveryAreaModel extends Model<
+  IDeliveryAreaDocument,
+  {},
+  IDelieryAreaMethods
+> {}
