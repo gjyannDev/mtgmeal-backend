@@ -49,6 +49,17 @@ export interface IDeliveryLabelModel extends Model<
   IDeliveryLabelMethods
 > {}
 
+// ============ QR Token Payload (decoded JWT) ============
+export type QrTokenPayload = {
+  labelId: string;
+  assignedRiderId: string;
+  purpose: string;
+  deliveryArea: string;
+  deliveryWindow: string;
+  role: string;
+  iat?: number;
+};
+
 // ============ Service Params Types ============
 export type GenerateLabelsParams = {
   deliveryDate: string;
@@ -62,6 +73,7 @@ export type ValidateTokenResult = {
   errorMessage?: string;
   label?: IDeliveryLabelDocument | any;
   deliveryTask?: any;
+  decodedPayload?: QrTokenPayload;
 };
 
 export type UpdateStatusViaQrParams = {
