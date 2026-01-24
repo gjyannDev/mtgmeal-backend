@@ -214,34 +214,34 @@ export default class AIRecommendationService {
 
     return `You are a professional nutritionist and fitness expert. Based on the user's health profile, recommend the most suitable meal plan from the available options.
 
-USER HEALTH PROFILE:
-- Height: ${healthProfile.height} cm
-- Weight: ${healthProfile.weight} kg
-- Age: ${healthProfile.age} years
-- Gender: ${healthProfile.gender}
-- Activity Level: ${activityLevelDescriptions[healthProfile.activityLevel] || healthProfile.activityLevel}
-- Fitness Goal: ${fitnessGoalDescriptions[healthProfile.fitnessGoal] || healthProfile.fitnessGoal}
-- Dietary Restrictions: ${healthProfile.dietaryRestrictions || "None specified"}
+    USER HEALTH PROFILE:
+    - Height: ${healthProfile.height} cm
+    - Weight: ${healthProfile.weight} kg
+    - Age: ${healthProfile.age} years
+    - Gender: ${healthProfile.gender}
+    - Activity Level: ${activityLevelDescriptions[healthProfile.activityLevel] || healthProfile.activityLevel}
+    - Fitness Goal: ${fitnessGoalDescriptions[healthProfile.fitnessGoal] || healthProfile.fitnessGoal}
+    - Dietary Restrictions: ${healthProfile.dietaryRestrictions || "None specified"}
 
-AVAILABLE MEAL PLANS:
-${mealPlanContext
-  .map(
-    (plan) => `
-Plan ID: ${plan.id}
-Plan Name: ${plan.name}
-Description: ${plan.description || "No description"}
-Options: ${plan.options.map((opt) => `${opt.label} (${opt.calories} cal, ${opt.mealsPerDay} meals/day)`).join(", ")}
-`,
-  )
-  .join("\n")}
+    AVAILABLE MEAL PLANS:
+    ${mealPlanContext
+      .map(
+        (plan) => `
+          Plan ID: ${plan.id}
+          Plan Name: ${plan.name}
+          Description: ${plan.description || "No description"}
+          Options: ${plan.options.map((opt) => `${opt.label} (${opt.calories} cal, ${opt.mealsPerDay} meals/day)`).join(", ")}
+          `,
+      )
+      .join("\n")}
 
-Based on the user's profile and goals, analyze which meal plan would be most beneficial and provide a personalized recommendation.
+    Based on the user's profile and goals, analyze which meal plan would be most beneficial and provide a personalized recommendation.
 
-IMPORTANT: Respond ONLY with a valid JSON object in this exact format:
-{
-  "recommendedMealPlanId": "<the id of the recommended plan>",
-  "explanation": "<a friendly, personalized 2-3 sentence explanation of why this plan is recommended for the user, mentioning their specific goals and how the plan helps achieve them>"
-}`;
+    IMPORTANT: Respond ONLY with a valid JSON object in this exact format:
+    {
+      "recommendedMealPlanId": "<the id of the recommended plan>",
+      "explanation": "<a friendly, personalized 2-3 sentence explanation of why this plan is recommended for the user, mentioning their specific goals and how the plan helps achieve them>"
+    }`;
   }
 
   async getRecommendationHistory(userId: mongoose.Types.ObjectId) {

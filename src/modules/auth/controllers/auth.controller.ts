@@ -95,11 +95,22 @@ export default class AuthController {
   });
 
   verifyEmailController = catchErrors(async (req, res) => {
-    await this.authService.verifyEmail(req.params.code as string);
+    const request_data = {
+      code: req.params.code as string,
+      userAgent: req.headers["user-agent"],
+    };
+
+    const { user, access_token, refresh_token } =
+      await this.authService.verifyEmail(
+        request_data.code,
+        request_data.userAgent,
+      );
+
+    logger.info("Email verified and user signed in. user=%s", user.userId);
 
     return response.ok(
-      res,
-      { verified: true },
+      setAuthCookies({ res, access_token, refresh_token }),
+      user,
       "Email was successfully verified",
     );
   });
