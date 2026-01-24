@@ -17,7 +17,6 @@ import {
   IHealthProfile,
   RecommendationResult,
   SaveHealthProfileParams,
-  IUserRecommendationDocument,
 } from "../types/ai-recommendation.types";
 import mongoose from "mongoose";
 
@@ -117,37 +116,50 @@ export default class AIRecommendationService {
     const prompt = this.buildPrompt(healthProfile, mealPlanContext);
 
     try {
-      const result = await this.genAI.models.generateContent({
-        model: "gemini-2.5-flash", // choose a valid model
+      // Request with JSON mode enabled
+      const response = await this.genAI.models.generateContent({
+        model: "gemini-2.5-flash-lite",
         contents: prompt,
         config: {
           temperature: 0.7,
           maxOutputTokens: 512,
+          responseMimeType: "application/json", // Force JSON output
         },
       });
 
-      // Correct way to get the generated text:
-      const text = result.text;
-      appAssert(text, INTERNAL_SERVER_ERROR, "AI returned empty response");
+      const text = response?.text;
 
-      // Parse JSON embedded in the response
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      appAssert(text, NOT_FOUND, "Empty response from AI");
+
+      // Log the raw response for debugging
+      console.log("Raw Gemini Response:", text);
+
+      // Try to extract JSON from different formats
+      let jsonMatch = text?.match(/```(?:json)?\s*([\s\S]*?)```/i); // JSON in code fence
+      if (!jsonMatch) {
+        jsonMatch = text?.match(/\{[\s\S]*\}/); // Plain JSON
+      }
+
       appAssert(
         jsonMatch,
         INTERNAL_SERVER_ERROR,
-        "Failed to parse AI response",
+        `Failed to parse AI response. Raw text: ${text?.substring(0, 200)}...`,
       );
 
-      const parsed = JSON.parse(jsonMatch[0]);
+      // Parse the extracted JSON (use [1] for code fence match, [0] for plain)
+      const jsonString = jsonMatch[1] || jsonMatch[0];
+      const parsed = JSON.parse(jsonString);
 
-      // Validate recommended plan exists
+      // Validate that the recommended plan exists
       const validPlan = mealPlanContext.find(
         (plan) => plan.id === parsed.recommendedMealPlanId,
       );
+
+      const availablePlanIds = mealPlanContext.map((p) => p.id).join(", ");
       appAssert(
         validPlan,
         INTERNAL_SERVER_ERROR,
-        "AI recommended an invalid meal plan",
+        `AI recommended an invalid meal plan: ${parsed.recommendedMealPlanId}. Available plans: ${availablePlanIds}`,
       );
 
       return {
@@ -158,12 +170,15 @@ export default class AIRecommendationService {
     } catch (error: any) {
       console.error("Gemini API Error:", error?.message || error);
 
-      // Fallback plan if AI fails
+      // Fallback: Return the first meal plan if AI fails
       const fallbackPlan = mealPlanContext[0];
       return {
         recommendedMealPlanId: fallbackPlan.id,
         recommendedMealPlanName: fallbackPlan.name,
-        explanation: `Based on your profile, we recommend starting with our ${fallbackPlan.name} plan. This plan offers a balanced approach to nutrition that can be adjusted based on your progress.`,
+        explanation:
+          "Based on your profile, we recommend starting with our " +
+          fallbackPlan.name +
+          " plan. This plan offers a balanced approach to nutrition that can be adjusted based on your progress.",
       };
     }
   }
