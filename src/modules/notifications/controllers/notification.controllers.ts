@@ -10,7 +10,7 @@ import response from "@/utils/response.utils";
 export default class NotificationController {
   constructor(
     private readonly notificationService: NotificationService,
-    private readonly sseService: NotificationSSEService
+    private readonly sseService: NotificationSSEService,
   ) {}
 
   /**
@@ -58,7 +58,7 @@ export default class NotificationController {
     logger.info(
       "Fetched notifications page=%d size=%d total=%d",
       pageIndex,
-      pageSize
+      pageSize,
     );
 
     return response.ok(res, notifications);
@@ -73,7 +73,7 @@ export default class NotificationController {
     const userRole = req.role || "customer";
     const count = await this.notificationService.getUnreadCount(
       userId,
-      userRole
+      userRole,
     );
 
     return response.ok(res, { count }, "Unread count retrieved successfully");
@@ -84,7 +84,7 @@ export default class NotificationController {
    * PATCH /api/notifications/:id/read
    */
   markAsReadController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     await this.notificationService.markAsRead(id);
 
     return response.ok(res, null, "Notification marked as read");
@@ -118,7 +118,7 @@ export default class NotificationController {
    * PATCH /api/notifications/:id/dismiss
    */
   dismissNotificationController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     await this.notificationService.dismissNotification(id);
 
     return response.ok(res, null, "Notification dismissed");

@@ -36,7 +36,7 @@ export default class OrderController {
   });
 
   getAllCustomerSubscriptionsController = catchErrors(async (req, res) => {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     appAssert(userId, NOT_FOUND, "User ID is Missing.");
 
     const { subscriptions } =
@@ -46,12 +46,11 @@ export default class OrderController {
   });
 
   getOrdersSubscriptionController = catchErrors(async (req, res) => {
-    const { subscriptionId } = req.params;
+    const { subscriptionId } = req.params as { subscriptionId: string };
     appAssert(subscriptionId, NOT_FOUND, "Subscription ID is Missing.");
 
-    const { orders } = await this.orderService.getOrdersSubscription(
-      subscriptionId
-    );
+    const { orders } =
+      await this.orderService.getOrdersSubscription(subscriptionId);
 
     return response.ok(res, orders);
   });

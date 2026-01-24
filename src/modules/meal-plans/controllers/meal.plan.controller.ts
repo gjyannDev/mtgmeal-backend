@@ -15,7 +15,7 @@ export default class MealPlanController {
     logger.info(
       "Processed meal plan category creation mealPlan=%s created=%d",
       mealPlan?.id,
-      created
+      created,
     );
 
     return response.ok(res, mealPlan);
@@ -35,7 +35,7 @@ export default class MealPlanController {
   });
 
   getMealPlanCategoryByIdController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     appAssert(id, NOT_FOUND, "Meal Plan ID is Required.");
 
     const options = {
@@ -50,7 +50,7 @@ export default class MealPlanController {
       meal_plan,
       NOT_FOUND,
       "Meal plan category not found",
-      AppErrorCode.MealPlanDoesNotExist
+      AppErrorCode.MealPlanDoesNotExist,
     );
 
     return response.ok(res, meal_plan);
@@ -68,7 +68,7 @@ export default class MealPlanController {
     appAssert(
       category_options,
       NOT_FOUND,
-      "Meal plan category options not found"
+      "Meal plan category options not found",
     );
 
     return response.ok(res, category_options);
@@ -84,7 +84,7 @@ export default class MealPlanController {
   });
 
   updateWeeklyMenuController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     const { date, slots, status } = req.body;
 
     appAssert(id, NOT_FOUND, "Missing ID.");
@@ -93,7 +93,7 @@ export default class MealPlanController {
     appAssert(
       isStatusUpdate || isDayUpdate,
       BAD_REQUEST,
-      "Provide either status or date+slots"
+      "Provide either status or date+slots",
     );
 
     const updatedWeeklyMenu = await this.mealPlanService.updateWeeklyMenu({
@@ -107,15 +107,14 @@ export default class MealPlanController {
   });
 
   deleteWeeklyMenuController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     appAssert(id, NOT_FOUND, "Missing ID.");
 
-    const { deletedWeeklyMenu } = await this.mealPlanService.deleteWeeklyMenu(
-      id
-    );
+    const { deletedWeeklyMenu } =
+      await this.mealPlanService.deleteWeeklyMenu(id);
     logger.info(
       "Delete weekly menu successfull weeklyMenu=%s",
-      deletedWeeklyMenu
+      deletedWeeklyMenu,
     );
 
     return response.ok(res, deletedWeeklyMenu);
@@ -127,7 +126,7 @@ export default class MealPlanController {
 
     const weeklyMenu = await this.mealPlanService.getWeeklyMenuTableData(
       pageIndex,
-      pageSize
+      pageSize,
     );
 
     return response.ok(res, weeklyMenu);
@@ -138,12 +137,12 @@ export default class MealPlanController {
     appAssert(
       mealPlanId && dateISO,
       BAD_REQUEST,
-      "Missing mealPlanId or dateISO"
+      "Missing mealPlanId or dateISO",
     );
 
     const slots = await this.mealPlanService.getPublishedDaySlots(
       mealPlanId as string,
-      dateISO as string
+      dateISO as string,
     );
 
     return response.ok(res, slots);

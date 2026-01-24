@@ -59,26 +59,26 @@ export default class UserController {
 
     const { address, created } = await this.userService.createAddress(
       request_body,
-      user_id
+      user_id,
     );
     logger.info(
       "Processed address creation address=%s created=%d",
       address?.id,
-      created
+      created,
     );
 
     return response.created(res, address);
   });
 
   setDefaultAddressController = catchErrors(async (req, res) => {
-    const { addressId } = req.params;
+    const { addressId } = req.params as { addressId: string };
     appAssert(addressId, NOT_FOUND, "Address ID not found.");
 
     appAssert(req.userId, NOT_FOUND, "User ID is required.");
 
     const { set_default } = await this.userService.setDefaultAddress(
       req.userId,
-      addressId
+      addressId,
     );
 
     return response.ok(res, set_default);
@@ -103,13 +103,13 @@ export default class UserController {
   });
 
   updateAddressController = catchErrors(async (req, res) => {
-    const { addressId } = req.params;
+    const { addressId } = req.params as { addressId: string };
     const data = req.body;
     appAssert(addressId, NOT_FOUND, "Address ID is Missing.");
 
     const udpatedAddresss = await this.userService.updateAddress(
       addressId,
-      data
+      data,
     );
 
     return response.ok(res, udpatedAddresss);

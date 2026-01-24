@@ -45,7 +45,7 @@ export interface ISubscriptionMethods {}
 
 export interface ISubscriptionDocument
   extends ISubscription, Document, ISubscriptionMethods {
-  _id: mongoose.Schema.Types.ObjectId;
+  _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -78,10 +78,10 @@ export interface IOrderMeal {
 }
 
 export interface IOrder {
-  userId: mongoose.Schema.Types.ObjectId;
-  subscriptionId: mongoose.Schema.Types.ObjectId;
-  saleTransactionId: mongoose.Schema.Types.ObjectId;
-  addressId: mongoose.Schema.Types.ObjectId;
+  userId: mongoose.Types.ObjectId;
+  subscriptionId: mongoose.Types.ObjectId;
+  saleTransactionId: mongoose.Types.ObjectId;
+  addressId: mongoose.Types.ObjectId;
   mealPlanName: string;
   deliveryDate: string;
   deliveryWindow: string;
@@ -92,14 +92,14 @@ export interface IOrder {
   paymentIntentId: string;
   kitchenDate: string;
   meals: IOrderMeal[];
-  deliveryTaskId: mongoose.Schema.Types.ObjectId | null;
+  deliveryTaskId: mongoose.Types.ObjectId | null;
   customerNotes?: string;
 }
 
 export interface IOrderMethods {}
 
 export interface IOrderDocument extends IOrder, Document, IOrderMethods {
-  _id: mongoose.Schema.Types.ObjectId;
+  _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
