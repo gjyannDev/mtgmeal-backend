@@ -339,13 +339,18 @@ export default class DeliveryTaskService {
     });
   };
 
-  /**
-   * Get single delivery task by ID
-   */
   getDeliveryTaskById = async (taskId: string) => {
     const task = await this.deliveryTaskCrud.findById({
       id: taskId,
-      options: { lean: true },
+      options: {
+        lean: true,
+        populate: [
+          {
+            path: "addressId",
+            select: "fullName line1 city state postalCode email phone",
+          },
+        ],
+      },
     });
 
     appAssert(
@@ -849,10 +854,20 @@ export default class DeliveryTaskService {
     if (deliveryDate) filter.deliveryDate = deliveryDate;
     if (taskStatus) filter.taskStatus = taskStatus;
 
+    const options = {
+      populate: [
+        {
+          path: "addressId",
+          select: "fullName line1 city state postalCode email phone",
+        },
+      ],
+    };
+
     return this.deliveryTaskCrud.findPaginatedData({
       filter,
       pageIndex,
       pageSize,
+      options,
       sort: { deliveryDate: 1, deliveryWindow: 1 },
     });
   };

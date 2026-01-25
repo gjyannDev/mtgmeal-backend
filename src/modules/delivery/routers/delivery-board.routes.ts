@@ -20,6 +20,7 @@ import {
   CreateAssignedMultipleTaskSchema,
   GetPickUpOrdersQuerySchema,
   OrderIdsParamsSchema,
+  GetRiderTasksQuerySchema,
 } from "../delivery-task.schema";
 import {
   ParamsIdSchema,
@@ -49,21 +50,12 @@ const deliveryBoardController = new DeliveryBoardController(
 );
 
 // ============ Unassigned Orders Routes ============
-
-/**
- * !GET /delivery-board/unassigned-orders
- * Get grouped unassigned delivery orders ready for task creation
- */
 deliveryBoardRouter.get(
   "/unassigned-orders",
   validateRequest({ query: GetUnassignedOrdersQuerySchema }),
   deliveryBoardController.getGroupedUnassignedOrdersController,
 );
 
-/**
- * !GET /delivery-board/unassigned-orders/list
- * Get individual unassigned delivery orders (paginated)
- */
 deliveryBoardRouter.get(
   "/unassigned-orders/list",
   validateRequest({ query: GetUnassignedOrdersQuerySchema }),
@@ -173,6 +165,12 @@ deliveryBoardRouter.patch(
     body: UpdateRiderProfileBodySchema,
   }),
   deliveryBoardController.updateRiderProfileController,
+);
+
+deliveryBoardRouter.get(
+  "/rider/tasks",
+  validateRequest({ query: GetRiderTasksQuerySchema }),
+  deliveryBoardController.getRiderTasksController,
 );
 
 deliveryBoardRouter.get(

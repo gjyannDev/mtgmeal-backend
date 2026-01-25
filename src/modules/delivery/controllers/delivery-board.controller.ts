@@ -15,6 +15,7 @@ import {
   UpdateRiderProfileBodySchema,
   GetPickUpOrdersQuerySchema,
   OrderIdsParamsSchema,
+  GetRiderTasksQuerySchema,
 } from "../delivery-task.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST } from "@/constants/httpStatusCode";
@@ -286,6 +287,24 @@ export default class DeliveryBoardController {
     );
 
     return response.ok(res, profile);
+  });
+
+  getRiderTasksController = catchErrors(async (req, res) => {
+    const result = GetRiderTasksQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { riderId, deliveryDate, taskStatus, pageIndex, pageSize } =
+      result.data;
+
+    const data = await this.deliveryTaskService.getRiderTasks({
+      riderId,
+      deliveryDate,
+      taskStatus,
+      pageIndex,
+      pageSize,
+    });
+
+    return response.ok(res, data);
   });
 
   getRiderProfileByIdController = catchErrors(async (req, res) => {

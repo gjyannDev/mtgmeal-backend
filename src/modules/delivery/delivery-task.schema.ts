@@ -84,6 +84,31 @@ export const GetRidersQuerySchema = z.object({
     .optional(),
 });
 
+export const GetRiderTasksQuerySchema = PaginationQuerySchema.and(
+  z.object({
+    riderId: ObjectIdStringSchema,
+    deliveryDate: DateSchema.optional(),
+    taskStatus: z
+      .enum([
+        DeliveryTaskStatus.Pending,
+        DeliveryTaskStatus.Assigned,
+        DeliveryTaskStatus.OutForDelivery,
+        DeliveryTaskStatus.Completed,
+        DeliveryTaskStatus.Cancelled,
+      ])
+      .optional(),
+  }),
+).transform((query) => {
+  const { pageIndex, pageSize, riderId, deliveryDate, taskStatus } = query;
+  return {
+    pageIndex,
+    pageSize,
+    riderId,
+    deliveryDate,
+    taskStatus,
+  };
+});
+
 // ============ Body Schemas ============
 export const CreateDeliveryTaskBodySchema = z.object({
   orderIds: z.array(ObjectIdStringSchema).min(1, "At least one order required"),
