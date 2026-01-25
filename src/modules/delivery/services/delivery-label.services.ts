@@ -59,10 +59,6 @@ export default class DeliveryLabelService {
     return jwt.sign(payload, QR_CODE_JWT_SECRET);
   };
 
-  /**
-   * Verifies a JWT token and returns the decoded payload.
-   * Returns null if verification fails.
-   */
   private verifyJsonWebToken = (token: string): QrTokenPayload | null => {
     try {
       const decoded = jwt.verify(token, QR_CODE_JWT_SECRET) as QrTokenPayload;
@@ -72,11 +68,6 @@ export default class DeliveryLabelService {
     }
   };
 
-  /**
-   * Generates QR code as a data URL (base64 PNG).
-   * The QR encodes a URL that riders scan to access delivery details.
-   * URL format: {APP_ORIGIN}/rider/delivery/{token}
-   */
   private generateQrCodeDataUrl = async (token: string): Promise<string> => {
     return await QRCode.toDataURL(token, {
       errorCorrectionLevel: "H",
@@ -86,18 +77,10 @@ export default class DeliveryLabelService {
     });
   };
 
-  /**
-   * Returns today's date in YYYY-MM-DD format for validation comparisons.
-   */
   private getTodayDate = (): string => {
     return new Date().toISOString().split("T")[0];
   };
 
-  /**
-   * Validates status transitions for delivery tasks when updating via QR.
-   * Riders can only transition through: assigned -> out_for_delivery -> completed.
-   * Returns true if the transition is allowed.
-   */
   private isValidRiderStatusTransition = (
     currentStatus: DeliveryTaskStatus,
     newStatus: DeliveryTaskStatus,
@@ -310,14 +293,17 @@ export default class DeliveryLabelService {
       };
     }
 
-    // Step 4: Check valid date
-    const today = this.getTodayDate();
+    // Step 4: Check if token is within 72 hours from creation
+    const VALID_HOURS = 72;
+    const createdAt = new Date(label.createdAt);
+    const now = new Date();
+    const hoursDiff = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
 
-    if (label.validDate !== today) {
+    if (hoursDiff > VALID_HOURS) {
       return {
         isValid: false,
         isReadOnly: true,
-        errorMessage: `QR code is only valid for ${label.validDate}. Today is ${today}.`,
+        errorMessage: `QR code has expired. Valid for ${VALID_HOURS} hours from creation.`,
       };
     }
 
@@ -330,32 +316,10 @@ export default class DeliveryLabelService {
       };
     }
 
-    // Step 6: Fetch delivery task with populated relations
-    const deliveryTask = await this.deliveryTaskRepository.findById({
-      id: label.deliveryTaskId.toString(),
-      options: {
-        populate: [
-          {
-            path: "orderIds",
-            select: "mealPlanName amount meals deliveryDate",
-          },
-          {
-            path: "addressId",
-            select: "fullName phone email line1 line2 city state postalCode",
-          },
-          {
-            path: "assignedRiderId",
-            select: "riderName phoneNumber",
-          },
-        ],
-      },
-    });
-
     return {
       isValid: true,
       isReadOnly: label.tokenStatus === LabelTokenStatus.Used,
       label,
-      deliveryTask,
       decodedPayload: decoded,
     };
   };
@@ -401,7 +365,7 @@ export default class DeliveryLabelService {
 
     return {
       isReadOnly: validation.isReadOnly,
-      deliveryTask: validation.deliveryTask,
+      deliveryTaskId: validation.label.deliveryTaskId,
       tokenStatus: validation.label!.tokenStatus,
     };
   };
