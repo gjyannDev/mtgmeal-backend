@@ -22,6 +22,7 @@
   },
   "homepage": "https://github.com/gjyannDev/mtgmeal-backend#readme",
   "dependencies": {
+    "@google/genai": "^1.38.0",
     "agenda": "^5.0.0",
     "axios": "^1.13.2",
     "bcrypt": "^6.0.0",

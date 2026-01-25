@@ -49,26 +49,26 @@ import {
 
 export default class AuthService {
   private readonly userBaseService = new BaseService<IUserDocument>(
-    new UserRepository()
+    new UserRepository(),
   );
 
   constructor(
     private readonly userRepository = new UserRepository(),
     private readonly verificationCodeRepository = new VerificationCodeRepository(),
-    private readonly sessionRepository = new SessionRepository()
+    private readonly sessionRepository = new SessionRepository(),
   ) {}
 
   async createCustomerAccount(userData: CreateAccountParams) {
     return this.userBaseService.withTransaction(
       async (session, registerPostCommit) => {
         const is_existing_user = await this.userRepository.checkIfUserExist(
-          userData.email
+          userData.email,
         );
         appAssert(
           !is_existing_user,
           CONFLICT,
           "Email already in use!",
-          AppErrorCode.EmailAlreadyInUse
+          AppErrorCode.EmailAlreadyInUse,
         );
 
         const user = await this.userRepository.createUser(
@@ -77,7 +77,7 @@ export default class AuthService {
             password: userData.password,
             role: UserRole.Customer,
           },
-          session
+          session,
         );
         const user_id = user._id;
 
@@ -88,7 +88,7 @@ export default class AuthService {
               type: VerificationCodeType.EmailVerification,
               expiresAt: fifteenMinutesFromNow(),
             },
-            session
+            session,
           );
 
         const user_session = await this.sessionRepository.createSession({
@@ -128,13 +128,13 @@ export default class AuthService {
           refresh_token,
           created,
         };
-      }
+      },
     );
   }
 
   signInAccount = async (
     userData: SignInAccountParams,
-    options: SignInAccountOpts = {}
+    options: SignInAccountOpts = {},
   ) => {
     const filter = {
       email: userData.email,
@@ -145,20 +145,20 @@ export default class AuthService {
       user,
       UNAUTHORIZED,
       "Invalid Email",
-      AppErrorCode.InvalidEmailPassword
+      AppErrorCode.InvalidEmailPassword,
     );
     const user_id = user._id;
 
     if (options.allowedRoles && options.allowedRoles.length > 0) {
       const is_role_allowed = options.allowedRoles.includes(
-        user.role as UserRole
+        user.role as UserRole,
       );
 
       appAssert(
         is_role_allowed,
         UNAUTHORIZED,
         "Invalid email or password",
-        AppErrorCode.InvalidEmailPassword
+        AppErrorCode.InvalidEmailPassword,
       );
     }
 
@@ -167,7 +167,7 @@ export default class AuthService {
       isPasswordMatch,
       UNAUTHORIZED,
       "Invalid email or password",
-      AppErrorCode.InvalidEmailPassword
+      AppErrorCode.InvalidEmailPassword,
     );
 
     const user_session = await this.sessionRepository.createSession({
@@ -196,7 +196,7 @@ export default class AuthService {
   refreshAccessToken = async (refreshToken: string) => {
     const { payload } = verifyToken(
       refreshToken,
-      refreshTokenSignOptions.secret
+      refreshTokenSignOptions.secret,
     );
     const now_date = Date.now();
 
@@ -204,7 +204,7 @@ export default class AuthService {
       payload,
       UNAUTHORIZED,
       "Invalid Refresh Token",
-      AppErrorCode.InvalidRefreshToken
+      AppErrorCode.InvalidRefreshToken,
     );
 
     const session = await this.sessionRepository.findById({
@@ -214,7 +214,7 @@ export default class AuthService {
       session && session.expiresAt.getTime() > now_date,
       UNAUTHORIZED,
       "Session Expired",
-      AppErrorCode.ExpiredToken
+      AppErrorCode.ExpiredToken,
     );
 
     const user_id = session.userId;
@@ -223,7 +223,7 @@ export default class AuthService {
       user,
       UNAUTHORIZED,
       "User Not Found for Session",
-      AppErrorCode.UserNotFound
+      AppErrorCode.UserNotFound,
     );
 
     const session_need_refresh =
@@ -251,7 +251,7 @@ export default class AuthService {
     };
   };
 
-  verifyEmail = async (code: string) => {
+  verifyEmail = async (code: string, userAgent?: string) => {
     const filter = {
       _id: code,
       type: VerificationCodeType.EmailVerification,
@@ -265,7 +265,7 @@ export default class AuthService {
       valid_code,
       NOT_FOUND,
       "Invalid or Expired Verification Code",
-      AppErrorCode.INVALIDVERIFICATIONCODE
+      AppErrorCode.INVALIDVERIFICATIONCODE,
     );
 
     const update_verified = await UserModel.findByIdAndUpdate(
@@ -273,19 +273,38 @@ export default class AuthService {
       {
         verified: true,
       },
-      { new: true }
+      { new: true },
     );
     appAssert(
       update_verified,
       INTERNAL_SERVER_ERROR,
       "Failed to Verify Email",
-      AppErrorCode.FAILEDEMAILVERIFICATION
+      AppErrorCode.FAILEDEMAILVERIFICATION,
     );
 
     await this.verificationCodeRepository.deleteById({ id: valid_code._id });
 
+    // Create session and generate tokens to automatically sign in the user
+    const user_session = await this.sessionRepository.createSession({
+      userId: update_verified._id,
+      userAgent: userAgent || "unknown",
+    });
+    const session_id = user_session._id;
+
+    const refresh_token = signRefreshToken({
+      sessionId: session_id,
+    });
+
+    const access_token = signAccessToken({
+      userId: update_verified._id,
+      sessionId: session_id,
+      role: update_verified.role,
+    });
+
     return {
       user: update_verified.omitPassword(),
+      access_token,
+      refresh_token,
     };
   };
 
@@ -304,7 +323,7 @@ export default class AuthService {
       appAssert(
         count <= 1,
         TOO_MANY_REQUESTS,
-        "Too many requests, please try again later"
+        "Too many requests, please try again later",
       );
 
       const expiresAt = oneHourFromNow();
@@ -326,7 +345,7 @@ export default class AuthService {
       appAssert(
         data?.id,
         INTERNAL_SERVER_ERROR,
-        `${error?.name} - ${error?.message}`
+        `${error?.name} - ${error?.message}`,
       );
 
       return {
@@ -363,7 +382,7 @@ export default class AuthService {
       update_password,
       INTERNAL_SERVER_ERROR,
       "Failed to reset password",
-      AppErrorCode.FAILEDRESETPASSWORD
+      AppErrorCode.FAILEDRESETPASSWORD,
     );
 
     await this.verificationCodeRepository.deleteById({ id: valid_code._id });
@@ -382,7 +401,7 @@ export default class AuthService {
   async logOut(accessToken: string | undefined) {
     const { payload } = verifyToken(
       accessToken as string,
-      accessTokenSignOptions.secret
+      accessTokenSignOptions.secret,
     );
 
     if (payload?.sessionId) {
@@ -408,7 +427,7 @@ export default class AuthService {
       update_password,
       INTERNAL_SERVER_ERROR,
       "Failed to reset password",
-      AppErrorCode.FAILEDRESETPASSWORD
+      AppErrorCode.FAILEDRESETPASSWORD,
     );
 
     // Invalidate all active sessions for this user (logout everywhere)
@@ -433,7 +452,7 @@ export default class AuthService {
       isMatch,
       UNAUTHORIZED,
       "Invalid current password",
-      AppErrorCode.InvalidEmailPassword
+      AppErrorCode.InvalidEmailPassword,
     );
 
     const update = { password: await hashValue(newPassword) };
@@ -448,7 +467,7 @@ export default class AuthService {
       update_password,
       INTERNAL_SERVER_ERROR,
       "Failed to reset password",
-      AppErrorCode.FAILEDRESETPASSWORD
+      AppErrorCode.FAILEDRESETPASSWORD,
     );
 
     await this.sessionRepository.deleteMany({ filter: { userId } });

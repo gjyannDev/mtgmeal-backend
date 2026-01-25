@@ -5,11 +5,7 @@ import mongoose, {
   Model,
   UpdateQuery,
 } from "mongoose";
-import {
-  AnyBulkWriteOperation,
-  BulkWriteOptions,
-  BulkWriteResult,
-} from "mongodb";
+import { AnyBulkWriteOperation, BulkWriteOptions } from "mongodb";
 import {
   BulkWriteParams,
   CountDocParams,
@@ -165,7 +161,7 @@ class BaseRepository<T extends Document> {
   bulkWrite = async ({
     operations,
     options,
-  }: BulkWriteParams<T>): Promise<BulkWriteResult> => {
+  }: BulkWriteParams<T>): Promise<mongoose.mongo.BulkWriteResult> => {
     return this.model.bulkWrite(operations as any, options);
   };
 

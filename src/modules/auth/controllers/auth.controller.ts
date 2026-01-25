@@ -29,7 +29,7 @@ export default class AuthController {
 
     return response.created(
       setAuthCookies({ res, access_token, refresh_token }),
-      user
+      user,
     );
   });
 
@@ -48,7 +48,7 @@ export default class AuthController {
     return response.ok(
       setAuthCookies({ res, access_token, refresh_token }),
       user,
-      "Sign in successful"
+      "Sign in successful",
     );
   });
 
@@ -64,21 +64,21 @@ export default class AuthController {
       refresh_token,
       UNAUTHORIZED,
       "Missing Refresh Token",
-      AppErrorCode.MissingRefreshToken
+      AppErrorCode.MissingRefreshToken,
     );
 
     const { access_token, new_refresh_token } =
       await this.authService.refreshAccessToken(refresh_token);
     logger.info(
       "Processed new refresh token. refresh_token=%s",
-      new_refresh_token
+      new_refresh_token,
     );
 
     if (new_refresh_token) {
       res.cookie(
         "refreshToken",
         new_refresh_token,
-        getRefreshTokenCookieOptions()
+        getRefreshTokenCookieOptions(),
       );
     }
 
@@ -90,17 +90,28 @@ export default class AuthController {
         accessToken: access_token,
         refreshToken: new_refresh_token || undefined,
       },
-      "Access Token Refreshed"
+      "Access Token Refreshed",
     );
   });
 
   verifyEmailController = catchErrors(async (req, res) => {
-    await this.authService.verifyEmail(req.params.code);
+    const request_data = {
+      code: req.params.code as string,
+      userAgent: req.headers["user-agent"],
+    };
+
+    const { user, access_token, refresh_token } =
+      await this.authService.verifyEmail(
+        request_data.code,
+        request_data.userAgent,
+      );
+
+    logger.info("Email verified and user signed in. user=%s", user.userId);
 
     return response.ok(
-      res,
-      { verified: true },
-      "Email was successfully verified"
+      setAuthCookies({ res, access_token, refresh_token }),
+      user,
+      "Email was successfully verified",
     );
   });
 
@@ -116,7 +127,7 @@ export default class AuthController {
     return response.ok(
       clearAuthCookies(res),
       { reset: true },
-      "Password Reset Successful"
+      "Password Reset Successful",
     );
   });
 
@@ -128,12 +139,12 @@ export default class AuthController {
     return response.ok(
       clearAuthCookies(res),
       { loggedOut: true },
-      "Log out successful"
+      "Log out successful",
     );
   });
 
   resetPasswordByUserIdController = catchErrors(async (req, res) => {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     const { password } = req.body;
 
     appAssert(userId, NOT_FOUND, "Missing User ID.");
@@ -147,7 +158,7 @@ export default class AuthController {
   });
 
   changePasswordSelfServiceController = catchErrors(async (req, res) => {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     const { currentPassword, newPassword } = req.body;
 
     appAssert(userId, NOT_FOUND, "Missing User ID.");
@@ -161,7 +172,7 @@ export default class AuthController {
     return response.ok(
       clearAuthCookies(res),
       { reset: true },
-      "Password Changed Successfully"
+      "Password Changed Successfully",
     );
   });
 }

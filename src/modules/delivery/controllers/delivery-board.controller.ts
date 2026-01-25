@@ -275,7 +275,7 @@ export default class DeliveryBoardController {
   });
 
   updateRiderProfileController = catchErrors(async (req, res) => {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     appAssert(userId, BAD_REQUEST, "User ID is required");
 
     const result = UpdateRiderProfileBodySchema.safeParse(req.body);
@@ -308,7 +308,7 @@ export default class DeliveryBoardController {
   });
 
   getRiderProfileByIdController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     appAssert(id, BAD_REQUEST, "User ID is required");
 
     const rider = await this.deliveryTaskService.getRiderProfileById(id);

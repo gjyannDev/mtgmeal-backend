@@ -24,3 +24,4 @@ export const PAYMONGO_WEBHOOK_SECRET_KEY = getEnv(
 );
 export const LOG_LEVEL = getEnv("LOG_LEVEL");
 export const QR_CODE_JWT_SECRET = getEnv("QR_CODE_JWT_SECRET");
+export const GEMINI_API_KEY = getEnv("GEMINI_API_KEY");
