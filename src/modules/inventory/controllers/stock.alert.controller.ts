@@ -10,7 +10,7 @@ import { StockAlertSummarySchema } from "@/modules/inventory/inventory.schema";
 export default class StockAlertController {
   constructor(
     private readonly stockAlertService: StockAlertService,
-    private readonly twoWeekForecastService: TwoWeekForecastService
+    private readonly twoWeekForecastService: TwoWeekForecastService,
   ) {}
 
   manualStockCheck = catchErrors(async (req, res) => {
@@ -22,7 +22,7 @@ export default class StockAlertController {
       "Manual stock check complete checked=%d created=%d updated=%d",
       result.checked,
       result.alertsCreated,
-      result.alertsUpdated
+      result.alertsUpdated,
     );
 
     return response.ok(res, result);
@@ -47,7 +47,7 @@ export default class StockAlertController {
   });
 
   getItemForecast = catchErrors(async (req, res) => {
-    const { itemId } = req.params;
+    const { itemId } = req.params as { itemId: string };
     const forecastDays = Number(req.query.forecastDays ?? 14);
     const safetyBufferPercent = Number(req.query.safetyBufferPercent ?? 20);
 
@@ -56,7 +56,7 @@ export default class StockAlertController {
       {
         forecastDays,
         safetyBufferPercent,
-      }
+      },
     );
 
     logger.info("Calculated forecast for item=%s", itemId);
@@ -105,7 +105,7 @@ export default class StockAlertController {
     logger.info(
       "Retrieved stock alert summary includeItems=%s page=%d",
       includeItems,
-      pageSize
+      pageSize,
     );
 
     return response.ok(res, summary);

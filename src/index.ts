@@ -28,6 +28,7 @@ import agenda from "./queues/agenda.client";
 import { customColoredFormat } from "./utils/logs.utils";
 import { registerSchedules } from "@/queues/schedules";
 import notificationRouter from "@/modules/notifications/routers/notification.routes";
+import aiRecommendationRouter from "@/modules/ai-recommendation/routers/ai-recommendation.routes";
 import {
   cleanupSSE,
   initializeSSE,
@@ -84,6 +85,7 @@ app.use("/delivery-board", authenticate, deliveryBoardRouter);
 app.use("/delivery-labels", deliveryLabelRouter);
 app.use("/inventory", inventoryRouter);
 app.use("/notifications", authenticate, notificationRouter);
+app.use("/ai-recommendation", aiRecommendationRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 

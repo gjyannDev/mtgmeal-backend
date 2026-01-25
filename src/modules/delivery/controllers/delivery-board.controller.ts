@@ -15,6 +15,7 @@ import {
   UpdateRiderProfileBodySchema,
   GetPickUpOrdersQuerySchema,
   OrderIdsParamsSchema,
+  GetRiderTasksQuerySchema,
 } from "../delivery-task.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST } from "@/constants/httpStatusCode";
@@ -274,7 +275,7 @@ export default class DeliveryBoardController {
   });
 
   updateRiderProfileController = catchErrors(async (req, res) => {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     appAssert(userId, BAD_REQUEST, "User ID is required");
 
     const result = UpdateRiderProfileBodySchema.safeParse(req.body);
@@ -288,8 +289,26 @@ export default class DeliveryBoardController {
     return response.ok(res, profile);
   });
 
+  getRiderTasksController = catchErrors(async (req, res) => {
+    const result = GetRiderTasksQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { riderId, deliveryDate, taskStatus, pageIndex, pageSize } =
+      result.data;
+
+    const data = await this.deliveryTaskService.getRiderTasks({
+      riderId,
+      deliveryDate,
+      taskStatus,
+      pageIndex,
+      pageSize,
+    });
+
+    return response.ok(res, data);
+  });
+
   getRiderProfileByIdController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     appAssert(id, BAD_REQUEST, "User ID is required");
 
     const rider = await this.deliveryTaskService.getRiderProfileById(id);

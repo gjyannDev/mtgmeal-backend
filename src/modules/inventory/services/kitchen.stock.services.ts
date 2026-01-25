@@ -232,7 +232,7 @@ export default class KitchenStockService {
       // apply deductions
       await this.itemCrud.bulkWrite({
         operations: updates,
-        options: { session },
+        options: { session: session as any },
       });
 
       // mark deduction as completed
