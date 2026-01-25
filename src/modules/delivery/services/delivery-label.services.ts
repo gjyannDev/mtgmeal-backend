@@ -316,10 +316,24 @@ export default class DeliveryLabelService {
       };
     }
 
+    // Step 6: Fetch the delivery task for status operations
+    const deliveryTask = await this.deliveryTaskCrud.findOne({
+      filter: { _id: label.deliveryTaskId },
+    });
+
+    if (!deliveryTask) {
+      return {
+        isValid: false,
+        isReadOnly: true,
+        errorMessage: "Delivery task not found for this QR code",
+      };
+    }
+
     return {
       isValid: true,
       isReadOnly: label.tokenStatus === LabelTokenStatus.Used,
       label,
+      deliveryTask,
       decodedPayload: decoded,
     };
   };
@@ -349,8 +363,9 @@ export default class DeliveryLabelService {
       AppErrorCode.QR_TOKEN_INVALID,
     );
 
-    await this.deliveryLabelRepository.findByIdAndUpdate({
-      id: validation.label!._id.toString(),
+    // Use updateOne with $push to add scan history entry
+    await this.deliveryLabelRepository.updateOne({
+      filter: { _id: validation.label!._id },
       update: {
         $push: {
           scanHistory: {
@@ -360,12 +375,12 @@ export default class DeliveryLabelService {
             ipAddress,
           },
         },
-      } as any,
+      },
     });
 
     return {
       isReadOnly: validation.isReadOnly,
-      deliveryTaskId: validation.label.deliveryTaskId,
+      deliveryTaskId: validation.label!.deliveryTaskId,
       tokenStatus: validation.label!.tokenStatus,
     };
   };

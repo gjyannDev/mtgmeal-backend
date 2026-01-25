@@ -840,22 +840,22 @@ export default class DeliveryTaskService {
   getRiderTasks = async ({
     riderId,
     deliveryDate,
-    taskStatus,
     pageIndex,
     pageSize,
   }: {
     riderId: string;
     deliveryDate?: string;
-    taskStatus?: DeliveryTaskStatus;
     pageIndex: number;
     pageSize: number;
   }) => {
     const filter: Record<string, unknown> = {
       assignedRiderId: new mongoose.Types.ObjectId(riderId),
+      taskStatus: {
+        $nin: [DeliveryTaskStatus.Completed, DeliveryTaskStatus.Cancelled],
+      },
     };
 
     if (deliveryDate) filter.deliveryDate = deliveryDate;
-    if (taskStatus) filter.taskStatus = taskStatus;
 
     const options = {
       populate: [
