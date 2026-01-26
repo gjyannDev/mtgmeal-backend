@@ -418,6 +418,7 @@ export default class DeliveryLabelService {
     riderId,
     notes,
     ipAddress,
+    proofOfDeliveryUrl,
   }: UpdateStatusViaQrParams) => {
     const validation = await this.validateToken(token);
 
@@ -457,6 +458,9 @@ export default class DeliveryLabelService {
 
       if (newStatus === DeliveryTaskStatus.Completed) {
         updateData.completedAt = new Date();
+        if (proofOfDeliveryUrl) {
+          updateData.proofOfDeliveryUrl = proofOfDeliveryUrl;
+        }
       }
 
       await this.deliveryTaskRepository.findByIdAndUpdate({

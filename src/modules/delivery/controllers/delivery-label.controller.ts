@@ -130,6 +130,7 @@ export default class DeliveryLabelController {
       riderId,
       notes: bodyResult.data.notes,
       ipAddress,
+      proofOfDeliveryUrl: bodyResult.data.proofOfDeliveryUrl,
     });
 
     return response.ok(res, result);
