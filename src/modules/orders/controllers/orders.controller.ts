@@ -1,18 +1,20 @@
-import { OK } from "../../../constants/httpStatusCode";
+import appAssert from "@/utils/appAssert.utils";
+import { NOT_FOUND, OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
 import OrderService from "../services/orders.services";
-import { parseEncodedQueryDateToISO } from "../utils/date.orders.utils";
+import response from "@/utils/response.utils";
+import { PaginatedDKVQuerySchema } from "@/modules/orders/order.schema";
 
 export default class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
   getDKVOrdersTableDataController = catchErrors(async (req, res) => {
-    const pageIndex = Number(req.query.pageIndex ?? 0);
-    const pageSize = Number(req.query.pageSize ?? 10);
+    const result = PaginatedDKVQuerySchema.safeParse(req.query);
 
-    const { kitchenDate, deliveryArea, deliveryWindow } = req.query;
+    appAssert(result.success, NOT_FOUND, "Result failed.");
 
-    const query: Record<string, any> = {};
+    const { pageIndex, pageSize, filter, sort } = result.data;
+    const { kitchenDate, deliveryArea, deliveryWindow } = filter ?? {};
 
     if (!kitchenDate) {
       return res.status(OK).json({
@@ -21,36 +23,35 @@ export default class OrderController {
       });
     }
 
-    if (kitchenDate) {
-      query.kitchenDate = parseEncodedQueryDateToISO(kitchenDate as string);
-    }
+    const { ordersData, aggregatedIngredientsData } =
+      await this.orderService.getTableOrdersData({
+        kitchenDate,
+        deliveryArea,
+        deliveryWindow,
+        pageIndex,
+        pageSize,
+      });
 
-    if (deliveryArea && typeof deliveryArea === "string") {
-      query.deliveryArea = deliveryArea;
-    }
+    return response.ok(res, { ordersData, aggregatedIngredientsData });
+  });
 
-    if (deliveryWindow && typeof deliveryWindow === "string") {
-      query.deliveryWindow = deliveryWindow;
-    }
+  getAllCustomerSubscriptionsController = catchErrors(async (req, res) => {
+    const { userId } = req.params as { userId: string };
+    appAssert(userId, NOT_FOUND, "User ID is Missing.");
 
-    const options = {
-      select:
-        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea",
-      populate: {
-        path: "saleTransactionId",
-        select: "customerName",
-      },
-      lean: true,
-    };
+    const { subscriptions } =
+      await this.orderService.getAllCustomerSubscriptions(userId);
 
-    const orders = await this.orderService.getTableOrdersData({
-      filter: query,
-      pageIndex,
-      pageSize,
-      sort: { createdAt: 1 },
-      options,
-    });
+    return response.ok(res, subscriptions);
+  });
 
-    return res.status(OK).json(orders);
+  getOrdersSubscriptionController = catchErrors(async (req, res) => {
+    const { subscriptionId } = req.params as { subscriptionId: string };
+    appAssert(subscriptionId, NOT_FOUND, "Subscription ID is Missing.");
+
+    const { orders } =
+      await this.orderService.getOrdersSubscription(subscriptionId);
+
+    return response.ok(res, orders);
   });
 }

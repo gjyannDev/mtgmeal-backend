@@ -10,10 +10,15 @@ const RedirectUrlSchema = z
     },
     {
       message: "Production URLs must start with https://",
-    }
+    },
   );
 
-export const PaymentMethodTypeEnum = z.enum(["gcash", "paymaya", "card", "qrph"]);
+export const PaymentMethodTypeEnum = z.enum([
+  "gcash",
+  "paymaya",
+  "card",
+  "qrph",
+]);
 
 export const PaymentLineItemsSchema = z.object({
   currency: z.string(),
@@ -53,7 +58,9 @@ export const MetaDataSchema = z.object({
   label: z.string().nonempty("Label is required"),
   startDate: z.string().nonempty("Start date is required"),
   address: PaymentAddressSchema,
-  deliveryArea: z.string().min(1, "Delivery area name is required")
+  deliveryArea: z.string().min(1, "Delivery area name is required"),
+  addressId: z.string().min(1, "Address id is required"),
+  customerNotes: z.string().optional().default(""),
 });
 
 export const CreateSessionSchema = z.object({

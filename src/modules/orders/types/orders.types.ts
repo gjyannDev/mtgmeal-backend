@@ -12,7 +12,12 @@ export enum SubscriptionStatus {
 
 export enum OrderStatus {
   Scheduled = "scheduled",
+  InKitchen = "in_kitchen",
+  Prepared = "prepared",
+  Assigned = "assigned",
+  OutForDelivery = "out_for_delivery",
   Delivered = "delivered",
+  PickedUp = "picked_up",
   Cancelled = "cancelled",
 }
 
@@ -39,16 +44,17 @@ export interface ISubscription {
 export interface ISubscriptionMethods {}
 
 export interface ISubscriptionDocument
-  extends ISubscription,
-    Document,
-    ISubscriptionMethods {
-  _id: mongoose.Schema.Types.ObjectId;
+  extends ISubscription, Document, ISubscriptionMethods {
+  _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface ISubscriptionModel
-  extends Model<ISubscriptionDocument, {}, ISubscriptionMethods> {}
+export interface ISubscriptionModel extends Model<
+  ISubscriptionDocument,
+  {},
+  ISubscriptionMethods
+> {}
 
 export interface IOrderMealIngredient {
   ingredientId: mongoose.Types.ObjectId;
@@ -72,9 +78,10 @@ export interface IOrderMeal {
 }
 
 export interface IOrder {
-  userId: mongoose.Schema.Types.ObjectId;
-  subscriptionId: mongoose.Schema.Types.ObjectId;
-  saleTransactionId: mongoose.Schema.Types.ObjectId;
+  userId: mongoose.Types.ObjectId;
+  subscriptionId: mongoose.Types.ObjectId;
+  saleTransactionId: mongoose.Types.ObjectId;
+  addressId: mongoose.Types.ObjectId;
   mealPlanName: string;
   deliveryDate: string;
   deliveryWindow: string;
@@ -85,12 +92,16 @@ export interface IOrder {
   paymentIntentId: string;
   kitchenDate: string;
   meals: IOrderMeal[];
+  deliveryTaskId: mongoose.Types.ObjectId | null;
+  customerNotes?: string;
+  numberOfMeals?: number;
+  calories?: number;
 }
 
 export interface IOrderMethods {}
 
 export interface IOrderDocument extends IOrder, Document, IOrderMethods {
-  _id: mongoose.Schema.Types.ObjectId;
+  _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -113,4 +124,12 @@ export type CreateOrderParams = {
 export type DeliveryWithKitchen = {
   deliveryDate: string; // scheduled day (YYYY-MM-DD)
   kitchenDate: string; // cooking day (YYYY-MM-DD)
+};
+
+export type DKVOrderTableParams = {
+  kitchenDate: string;
+  deliveryArea?: string;
+  deliveryWindow?: string;
+  pageIndex: number;
+  pageSize: number;
 };

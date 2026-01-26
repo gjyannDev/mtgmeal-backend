@@ -17,14 +17,14 @@ export default class InventoryController {
     logger.info(
       "Processed item creation item=%s created=%d",
       item?.id,
-      created
+      created,
     );
 
     return response.created(res, item);
   });
 
   updateItemController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     const data = req.body;
 
     const options = {
@@ -40,7 +40,7 @@ export default class InventoryController {
     logger.info(
       "Update item successfull item=%s updated=%d",
       updatedItem?.id,
-      updated
+      updated,
     );
 
     return response.ok(res, updatedItem);
@@ -48,7 +48,7 @@ export default class InventoryController {
 
   //TODO: Make sure that you should not delete an item that is included in a meal.
   deleteItemController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
 
     const options = {
       new: true,
@@ -66,7 +66,7 @@ export default class InventoryController {
     logger.info(
       "Delete item successfull item=%s deleted=%d",
       deletedItem?.id,
-      deleted
+      deleted,
     );
 
     return response.ok(res, deletedItem);
@@ -100,14 +100,14 @@ export default class InventoryController {
     logger.info(
       "Processed meal creation meal=%s created=%d",
       meal?.id,
-      created
+      created,
     );
 
     return response.created(res, meal);
   });
 
   updateMealController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     const data = req.body;
 
     const options = {
@@ -123,14 +123,14 @@ export default class InventoryController {
     logger.info(
       "Update item successfull meal=%s updated=%d",
       updatedMeal?.id,
-      updated
+      updated,
     );
 
     return response.ok(res, updatedMeal);
   });
 
   deleteMealAndCascadeMacrosController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
 
     const options = {
       new: true,
@@ -149,7 +149,7 @@ export default class InventoryController {
     logger.info(
       "Delete item successfull meal=%s deleted=%d",
       deletedMeal?.id,
-      deleted
+      deleted,
     );
 
     return response.ok(res, deletedMeal);
@@ -188,14 +188,14 @@ export default class InventoryController {
     logger.info(
       "Processed meal category creation mealCategory=%s created=%d",
       mealCategory?.id,
-      created
+      created,
     );
 
     return response.created(res, mealCategory);
   });
 
   updateMealCategoryController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     const data = req.body;
 
     const options = {
@@ -212,14 +212,14 @@ export default class InventoryController {
     logger.info(
       "Update Meal Category successfull mealCategory=%s updated=%d",
       updateMealCategory?.id,
-      updated
+      updated,
     );
 
     return response.ok(res, updateMealCategory);
   });
 
   deleteMealCategoryController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
 
     const { deletedMealCategory, deleted } =
       await this.inventoryService.deleteMealCategory({
@@ -229,7 +229,7 @@ export default class InventoryController {
     logger.info(
       "Delete Meal Category successfull mealCategory=%s deleted=%d",
       deletedMealCategory?.id,
-      deleted
+      deleted,
     );
 
     return response.ok(res, deletedMealCategory);
@@ -290,7 +290,7 @@ export default class InventoryController {
     logger.info(
       "Assigned macros on meal per plan macros=%s created=%d",
       assigned_macros?.id,
-      created
+      created,
     );
 
     return response.ok(res, assigned_macros);
@@ -308,14 +308,14 @@ export default class InventoryController {
     appAssert(
       getItemOptions,
       NOT_FOUND,
-      "Failed to get all of item for options."
+      "Failed to get all of item for options.",
     );
 
     return response.ok(res, getItemOptions);
   });
 
   getItemByIdController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     appAssert(id, NOT_FOUND, "ID is required.");
 
     //TODO: add select and add db types for it
@@ -330,7 +330,7 @@ export default class InventoryController {
   });
 
   getMealPlanMacrosByIdController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     appAssert(id, NOT_FOUND, "ID is required.");
 
     const options = {
@@ -351,7 +351,7 @@ export default class InventoryController {
   });
 
   updateMacrosController = catchErrors(async (req, res) => {
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
     const data = req.body;
 
     const options = {
@@ -367,7 +367,7 @@ export default class InventoryController {
     logger.info(
       "Update Macros successfull macros=%s updated=%d",
       updateMacros?.id,
-      updated
+      updated,
     );
 
     return response.ok(res, updateMacros);
@@ -394,7 +394,7 @@ export default class InventoryController {
     appAssert(
       getMealOptions,
       NOT_FOUND,
-      "Failed to get all of meals for options."
+      "Failed to get all of meals for options.",
     );
 
     return response.ok(res, getMealOptions);

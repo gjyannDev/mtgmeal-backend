@@ -112,9 +112,6 @@ export default class MealPlanService {
       update,
     });
 
-    console.log("Weekly Menu Status", weeklyMenu.status);
-    console.log("Weekly Menu Status", WeeklyMenuStatus.Published);
-
     if (weeklyMenu.status === WeeklyMenuStatus.Published) {
       await agenda.now("backfill missing orders", {
         mealPlanId: weeklyMenu.mealPlanId,
@@ -139,6 +136,8 @@ export default class MealPlanService {
     });
     appAssert(doc, NOT_FOUND, "Weekly menu not found");
 
+    const priorStatus = (doc as any).status as WeeklyMenuStatus;
+
     if (status !== undefined) {
       appAssert(
         [WeeklyMenuStatus.Published, WeeklyMenuStatus.Draft].includes(status),
@@ -158,7 +157,20 @@ export default class MealPlanService {
       doc.days.push(newDay as any);
     }
 
-    return (await (doc as any).save()) as IWeeklyMenuDocument;
+    const saved = (await (doc as any).save()) as IWeeklyMenuDocument;
+
+    // Trigger backfill only when transitioning to Published
+    if (
+      saved.status === WeeklyMenuStatus.Published &&
+      priorStatus !== WeeklyMenuStatus.Published
+    ) {
+      await agenda.now("backfill missing orders", {
+        mealPlanId: saved.mealPlanId,
+        weekStartISO: saved.weekStart,
+      });
+    }
+
+    return saved;
   };
 
   deleteWeeklyMenu = async (id: string) => {

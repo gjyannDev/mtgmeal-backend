@@ -17,7 +17,7 @@ const OrderMealIngredientSchema = new mongoose.Schema(
     quantity: { type: Number, required: true },
     unit: { type: String, required: true },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const OrderMealSnapshotSchema = new mongoose.Schema(
@@ -41,7 +41,7 @@ const OrderMealSnapshotSchema = new mongoose.Schema(
     },
     ingredients: { type: [OrderMealIngredientSchema], default: [] },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const OrderMealSchema = new mongoose.Schema(
@@ -54,7 +54,7 @@ const OrderMealSchema = new mongoose.Schema(
     snapshot: { type: OrderMealSnapshotSchema, required: true },
     // servings: { type: Number, default: 1 }, // optional
   },
-  { _id: false }
+  { _id: false },
 );
 
 const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
@@ -74,6 +74,11 @@ const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
       ref: "Sale Transactions",
       required: true,
     },
+    addressId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Address",
+      required: true,
+    },
     mealPlanName: { type: String, required: true },
     deliveryDate: { type: String, required: true },
     deliveryWindow: String,
@@ -81,20 +86,28 @@ const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
     deliveryArea: String,
     orderStatus: {
       type: String,
-      enum: OrderStatus,
+      enum: Object.values(OrderStatus),
       default: OrderStatus.Scheduled,
+    },
+    deliveryTaskId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "DeliveryTask",
+      default: null,
     },
     amount: { type: Number, required: true },
     paymentIntentId: { type: String, required: true },
     kitchenDate: { type: String, required: true },
     meals: { type: [OrderMealSchema], default: [] },
+    customerNotes: { type: String, default: "" },
+    numberOfMeals: { type: Number, default: 0 },
+    calories: { type: Number, default: 0 },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Order = mongoose.model<IOrderDocument, IOrderModel>(
   "Orders",
-  OrderSchema
+  OrderSchema,
 );
 
 export default Order;

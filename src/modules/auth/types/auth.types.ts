@@ -11,7 +11,7 @@ export interface IVerificationCode extends Document {
   userId: mongoose.Types.ObjectId;
   type: VerificationCodeType;
   createdAt: Date;
-  expiresAt: Date
+  expiresAt: Date;
 }
 
 export interface IVerificationMethods {}
@@ -62,4 +62,15 @@ export type sendEmailParams = {
 export type ResetPasswordParams = {
   password: string;
   verificationCode: string;
+};
+
+export type ResetPasswordByUserIdParams = {
+  password: string;
+  userId: string;
+};
+
+export type ResetPasswordSelfServiceParams = {
+  userId: string;
+  currentPassword: string;
+  newPassword: string;
 };

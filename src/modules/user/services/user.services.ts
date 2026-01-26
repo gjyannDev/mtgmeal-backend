@@ -18,6 +18,7 @@ import { AddressValueType, DeliveryAreaValueType } from "../user.schema";
 
 export default class UserService {
   private readonly userCrud: BaseService<IUserDocument>;
+  private readonly addressCrud: BaseService<IAddressDocument>;
 
   constructor(
     private readonly userRepository: UserRepository,
@@ -25,6 +26,7 @@ export default class UserService {
     private readonly deliveryAreaRepository: DeliveryAreaRepository
   ) {
     this.userCrud = new BaseService<IUserDocument>(userRepository);
+    this.addressCrud = new BaseService<IAddressDocument>(addressRepository);
   }
 
   findUserBydId = async (id: string | mongoose.Types.ObjectId) => {
@@ -55,11 +57,11 @@ export default class UserService {
     return this.userCrud.withTransaction(
       async (session, registerPostCommit) => {
         if (addressData.isDefault) {
-          await this.addressRepository.updateAddressIsDefaultToFalse(
-            { userId: userId, isDefault: true },
-            { $set: { isDefault: false } },
-            session
-          );
+          await this.addressRepository.updateAddressIsDefaultToFalse({
+            filter: { userId, isDefault: true },
+            update: { $set: { isDefault: false } },
+            options: { session },
+          });
         }
 
         const data = {
@@ -89,7 +91,14 @@ export default class UserService {
     userId: string | mongoose.Types.ObjectId,
     addressId: string
   ) => {
-    await this.userCrud.updateMany({ userId: userId }, { isDefault: false });
+    await this.addressCrud.updateMany({
+      filter: {
+        userId,
+      },
+      update: {
+        isDefault: false,
+      },
+    });
 
     const update = { isDefault: true };
 
@@ -120,5 +129,46 @@ export default class UserService {
 
   createDeliveryArea = async (data: DeliveryAreaValueType) => {
     return this.deliveryAreaRepository.createDeliveryArea(data);
+  };
+
+  updateAddress = async (addressId: string, data: AddressValueType) => {
+    if (data.isDefault === true) {
+      return this.addressCrud.withTransaction(async (session) => {
+        const existing = await this.addressRepository.findById({
+          id: addressId,
+          options: { lean: true },
+        });
+        appAssert(existing, BAD_REQUEST, "Address not found.");
+
+        await this.addressRepository.updateAddressIsDefaultToFalse({
+          filter: { userId: (existing as any).userId, isDefault: true },
+          update: { $set: { isDefault: false } },
+          options: { session },
+        });
+
+        const updated = await this.addressCrud.findByIdAndUpdate({
+          id: addressId,
+          update: { ...data, isDefault: true },
+          options: { new: true, runValidators: true, session },
+        });
+        appAssert(updated, BAD_REQUEST, "Failed to update");
+
+        return updated;
+      });
+    }
+
+    const options = {
+      new: true,
+      runValidators: true,
+    };
+
+    const updateAddress = await this.addressCrud.findByIdAndUpdate({
+      id: addressId,
+      update: data,
+      options,
+    });
+    appAssert(updateAddress, BAD_REQUEST, "Failed to update");
+
+    return updateAddress;
   };
 }

@@ -16,6 +16,8 @@ import authRouter from "./modules/auth/routers/auth.routes";
 import inventoryRouter from "./modules/inventory/routers/inventory.routes";
 import mealPlanRouter from "./modules/meal-plans/routers/meal.plan.routes";
 import ordersRouter from "./modules/orders/routers/order.routes";
+import deliveryBoardRouter from "./modules/delivery/routers/delivery-board.routes";
+import deliveryLabelRouter from "./modules/delivery/routers/delivery-label.routes";
 import { paymentWebhookController } from "./modules/payments/controllers/payment-webhook.controller";
 import paymentRouter from "./modules/payments/routers/payment.routes";
 import salesRouter from "./modules/sales/routers/sales.routes";
@@ -24,14 +26,24 @@ import userRouter from "./modules/user/routers/user.routes";
 import "./queues/jobs";
 import agenda from "./queues/agenda.client";
 import { customColoredFormat } from "./utils/logs.utils";
+import { registerSchedules } from "@/queues/schedules";
+import notificationRouter from "@/modules/notifications/routers/notification.routes";
+import aiRecommendationRouter from "@/modules/ai-recommendation/routers/ai-recommendation.routes";
+import {
+  cleanupSSE,
+  initializeSSE,
+} from "@/modules/notifications/config/sse.instance";
 
 const app = express();
+const SHUTDOWN_TIMEOUT_MS = 10000;
 
-//Called before adding the express.json middleware
+let server: ReturnType<typeof app.listen> | undefined;
+
+// Called before adding the express.json middleware
 app.post(
   "/payment/webhooks/paymongo",
   express.raw({ type: "application/json" }),
-  paymentWebhookController
+  paymentWebhookController,
 );
 
 app.use(express.json());
@@ -41,7 +53,7 @@ app.use(
   cors({
     origin: APP_ORIGIN,
     credentials: true,
-  })
+  }),
 );
 
 app.get("/", (req, res) => {
@@ -69,25 +81,101 @@ app.use("/api/uploads", uploadRouter);
 app.use("/payment", paymentRouter);
 app.use("/sales", salesRouter);
 app.use("/order", ordersRouter);
+app.use("/delivery-board", authenticate, deliveryBoardRouter);
+app.use("/delivery-labels", deliveryLabelRouter);
 app.use("/inventory", inventoryRouter);
+app.use("/notifications", authenticate, notificationRouter);
+app.use("/ai-recommendation", aiRecommendationRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
 app.use(errorHandler);
 
-app.listen(PORT, async () => {
-  console.log(`Server listening on port ${PORT} in ${NODE_ENV} environment`);
-  console.log(`Serving is running on http://localhost:${PORT}`);
-
-  // Use to see if the model is already on the database
-  console.log(mongoose.modelNames());
-
-  // Connect to MongoDB
+// ------- Graceful startup & shutdown -------
+async function initMongo() {
+  console.log("Connecting to MongoDB...");
   await connectToMongoDataBase();
+  console.log("MongoDB connected");
+  console.log("Registered models:", mongoose.modelNames());
+}
 
-  // Start Agenda
+async function initAgenda() {
+  console.log("Starting Agenda...");
   await agenda.start();
-  console.log("Agenda scheduler started");
-});
+  await registerSchedules();
 
-//TODO: Handle shutdown gracefully
+  console.log("Agenda scheduler started");
+}
+
+async function initSSE() {
+  console.log("Initializing SSE notifications...");
+  initializeSSE();
+  console.log("SSE notifications initialized");
+}
+
+async function startServer() {
+  server = app.listen(PORT, () => {
+    console.log(`Server listening on port ${PORT} in ${NODE_ENV} environment`);
+    console.log(`Server is running on http://localhost:${PORT}`);
+  });
+}
+
+async function shutdown(signal?: string) {
+  console.log(`\nShutdown signal received: ${signal}`);
+
+  const timeout = setTimeout(() => {
+    console.error("Shutdown timed out, forcing exit");
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+
+  try {
+    if (server) {
+      console.log("Closing Express server...");
+      await new Promise<void>((resolve, reject) => {
+        server!.close((err) => {
+          if (err) return reject(err);
+          console.log("Express server closed");
+          resolve();
+        });
+      });
+    }
+
+    console.log("Cleaning up SSE connections...");
+    cleanupSSE();
+    console.log("SSE connections cleaned up");
+
+    console.log("Stopping Agenda...");
+    await agenda.stop();
+    console.log("Agenda stopped");
+
+    console.log("Closing MongoDB connection...");
+    await mongoose.connection.close();
+    console.log("MongoDB connection closed");
+
+    clearTimeout(timeout);
+  } catch (err) {
+    console.error("Error during shutdown:", err);
+    clearTimeout(timeout);
+    process.exit(1);
+  }
+}
+
+async function bootstrap() {
+  console.log("Bootstrapping application...");
+  try {
+    await initMongo();
+    await initAgenda();
+    await startServer();
+    await initSSE();
+    console.log("Application started successfully");
+  } catch (err) {
+    console.error("Failed to start server:", err);
+    process.exit(1);
+  }
+}
+
+// Global signal handlers (registered once)
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+bootstrap();

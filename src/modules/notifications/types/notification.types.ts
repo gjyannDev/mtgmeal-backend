@@ -1,0 +1,147 @@
+import mongoose, { Document, Model, Types } from "mongoose";
+
+export enum NotificationCategory {
+  Stock = "stock",
+  Subscription = "subscription",
+  Order = "order",
+  Payment = "payment",
+  System = "system",
+  Delivery = "delivery",
+}
+
+export enum NotificationPriority {
+  Critical = "critical", // Immediate action needed (0-2 days stock)
+  High = "high", // Order this week (won't cover 2 weeks)
+  Medium = "medium", // Monitor closely (barely covers 2 weeks)
+  Low = "low",
+  Good = "good", // Sufficient stock (no action needed)
+}
+
+export enum NotificationStatus {
+  Unread = "unread",
+  Read = "read",
+  Dismissed = "dismissed",
+}
+
+export enum NotificationRecipientType {
+  Admin = "admin",
+  Rider = "rider",
+  Customer = "customer",
+  AllAdmins = "all_admins",
+}
+
+export enum NotificationType {
+  TwoWeekForecast = "two_week_forecast", // Stock won't cover next 2 weeks
+  Critical = "critical", // Stock critically low (can't fulfill current orders)
+}
+
+export interface INotification {
+  category: NotificationCategory;
+  type: string; // Specific type within category (e.g., "stock_low", "new_subscription")
+  priority: NotificationPriority;
+  status: NotificationStatus;
+
+  // Recipients
+  recipientType: NotificationRecipientType;
+  recipientId?: mongoose.Types.ObjectId; // Specific user, or null for all admins
+
+  // Content
+  title: string;
+  message: string;
+
+  // Metadata - flexible JSON for category-specific data
+  metadata: {
+    [key: string]: any;
+  };
+
+  // Links/Actions
+  actionUrl?: string; // Where to navigate when clicked
+  actionLabel?: string; // Button text (e.g., "View Order", "Restock")
+
+  // Tracking
+  readAt?: Date;
+  dismissedAt?: Date;
+  expiresAt?: Date;
+}
+
+export interface INotificationMethods {}
+
+export interface INotificationDocument
+  extends INotification,
+    Document,
+    INotificationMethods {
+  _id: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface INotificationModel
+  extends Model<INotificationDocument, {}, INotificationMethods> {}
+
+// Type-safe metadata interfaces for different categories
+export interface StockNotificationMetadata {
+  itemId: mongoose.Types.ObjectId;
+  itemName: string;
+  currentStock: number;
+  recommendedOrder: number;
+  shortage: number;
+  daysUntilStockout: number;
+  twoWeekDemand: number;
+  safetyBuffer: number;
+  totalNeeded: number;
+  unit: string;
+  ordersAffected: number;
+}
+
+export interface SubscriptionNotificationMetadata {
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  subscriptionType: string;
+  startDate: string;
+}
+
+export interface OrderNotificationMetadata {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  totalAmount: number;
+  status: string;
+}
+
+export type CreateStockAlertParams = {
+  itemId: mongoose.Types.ObjectId;
+  itemName: string;
+  notificationType: NotificationType;
+  status: NotificationStatus;
+  priority: NotificationPriority;
+
+  // Stock levels
+  currentStock: number;
+  twoWeekDemand: number; // How much needed for next 14 days
+  safetyBuffer: number; // Extra buffer (20% of demand)
+  totalNeeded: number; // twoWeekDemand + safetyBuffer
+  shortage: number; // How much short (0 if sufficient)
+  recommendedOrder: number; // Suggested order quantity
+
+  // Additional info
+  unit: string;
+  daysUntilStockout: number; // Estimated days until stock runs out
+  ordersAffected: number; // Number of upcoming orders needing this item
+  message: string; // Human-readable alert message
+};
+
+export type CreateNotificationParams = {
+  category: NotificationCategory;
+  status: NotificationStatus;
+  type: string;
+  priority: NotificationPriority;
+  recipientType: NotificationRecipientType;
+  recipientId?: Types.ObjectId | string;
+  title: string;
+  message: string;
+  metadata?: Record<string, any>;
+  actionUrl?: string;
+  actionLabel?: string;
+  expiresAt?: Date;
+};

@@ -5,7 +5,9 @@ import mongoose, {
   Model,
   UpdateQuery,
 } from "mongoose";
+import { AnyBulkWriteOperation, BulkWriteOptions } from "mongodb";
 import {
+  BulkWriteParams,
   CountDocParams,
   DeleteByIdParams,
   DeleteManyParams,
@@ -15,6 +17,9 @@ import {
   FindOneAndUpdateParams,
   FindOneParams,
   FindPaginatedDataParams,
+  UpdateByIdParams,
+  UpdateManyParams,
+  UpdateOneParams,
 } from "./types/db-types";
 
 class BaseRepository<T extends Document> {
@@ -31,17 +36,45 @@ class BaseRepository<T extends Document> {
   };
 
   findById = async ({ id, options }: FindByIdParams<T>) => {
-    const { lean } = options ?? {};
+    const { lean, select, populate } = options ?? {};
 
     let query = this.model.findById(id);
+
+    if (select) query = query.select(select);
+    if (populate) query = query.populate(populate as any);
+
+    return lean ? query.lean() : query;
+  };
+
+  updateById = async ({ id, update, options }: UpdateByIdParams<T>) => {
+    const { lean, session } = options ?? {};
+
+    const setUpdate: any = {};
+    for (const key in update) {
+      const value = (update as any)[key];
+      if (value !== undefined) {
+        setUpdate[key] = value;
+      }
+    }
+
+    if (Object.keys(setUpdate).length === 0) return null;
+
+    const mongoUpdate = { $set: setUpdate } as any;
+
+    const query = this.model.findByIdAndUpdate(id, mongoUpdate, {
+      new: true,
+      session,
+    });
 
     return lean ? query.lean() : query;
   };
 
   findOne = async ({ filter, options }: FindOneParams<T>) => {
-    const { lean } = options ?? {};
+    const { lean, session } = options ?? {};
 
     let query = this.model.findOne(filter);
+
+    if (session) query = query.session(session);
 
     return lean ? query.lean() : query;
   };
@@ -56,7 +89,7 @@ class BaseRepository<T extends Document> {
     includeDeleted = false,
   }: CountDocParams<T>) => {
     const hasIsDeleted = Boolean(
-      (this.model as any).schema?.path?.("isDeleted")
+      (this.model as any).schema?.path?.("isDeleted"),
     );
     const finalFilter: FilterQuery<T> =
       includeDeleted || !hasIsDeleted
@@ -99,9 +132,7 @@ class BaseRepository<T extends Document> {
     const session = options?.session;
 
     if (Object.keys(setUpdate).length === 0) {
-      const query = this.model.findById(id).session(session ?? null);
-
-      return options?.lean ? query.lean() : query;
+      return null;
     }
 
     const mongoUpdate = { $set: setUpdate };
@@ -119,24 +150,32 @@ class BaseRepository<T extends Document> {
     return this.model.deleteMany(filter, { session });
   };
 
-  updateMany = async (
-    filter: FilterQuery<T>,
-    update: UpdateQuery<T>,
-    session?: ClientSession
-  ) => {
-    return this.model.updateMany(filter, update, { session });
+  updateMany = async ({ filter, update, options }: UpdateManyParams<T>) => {
+    return this.model.updateMany(filter, update, options);
+  };
+
+  updateOne = async ({ filter, update, options }: UpdateOneParams<T>) => {
+    return this.model.updateOne(filter, update, options);
+  };
+
+  bulkWrite = async ({
+    operations,
+    options,
+  }: BulkWriteParams<T>): Promise<mongoose.mongo.BulkWriteResult> => {
+    return this.model.bulkWrite(operations as any, options);
   };
 
   findAllDataInCollection = async ({
     filter = {},
     options,
   }: FindAllDataInCollectionParams<T>) => {
-    const { sort, session, lean, select } = options ?? {};
+    const { sort, session, lean, select, populate } = options ?? {};
 
     let query = this.model.find(filter);
 
     if (select) query = query.select(select);
     if (sort) query = query.sort(sort);
+    if (populate) query = query.populate(populate as any);
     if (session) query = query.session(session);
 
     return lean ? query.lean() : query;

@@ -6,7 +6,9 @@ import SubscriptionRepository from "../repository/subscription.repository";
 import {
   CreateOrderParams,
   CreateSubscriptionParams,
+  DKVOrderTableParams,
   IOrderDocument,
+  ISubscriptionDocument,
   OrderStatus,
   SubscriptionStatus,
 } from "../types/orders.types";
@@ -14,6 +16,7 @@ import {
   checkDateMondayISO,
   computeDeliveryDatesWithKitchen,
   computeEndDateISO,
+  parseEncodedQueryDateToISO,
 } from "../utils/date.orders.utils";
 import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
 import { TargetSlotTypes } from "@/modules/meal-plans/types/meal.plan.types";
@@ -26,21 +29,46 @@ import ItemRepository from "@/modules/inventory/repository/item.repository";
 import MealRepository from "@/modules/inventory/repository/meal.repository";
 import MealCategoryRepository from "@/modules/inventory/repository/meal-category.repository";
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
+import appAssert from "@/utils/appAssert.utils";
+import { NOT_FOUND } from "@/constants/httpStatusCode";
+import InventoryDeductionRepository from "@/modules/inventory/repository/inventory.deduction.repository";
+import { IInventoryDeductionRunDocument } from "@/modules/inventory/types/kitchen.stock.types";
+import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
+import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
 const mealCategoryRepository = new MealCategoryRepository();
 const mealPlanMealRepository = new MealPlanMealRespository();
+const orderRepository = new OrderRepository();
+const kitchenStockRepository = new KitchenStockRepository();
+const inventoryDeductionRepository = new InventoryDeductionRepository();
+
+const kitchenStockService = new KitchenStockService(
+  kitchenStockRepository,
+  itemRepository,
+  orderRepository,
+  inventoryDeductionRepository,
+);
 
 export default class OrderService {
   private readonly orderCrud: BaseService<IOrderDocument>;
+  private readonly subscriptionCrud: BaseService<ISubscriptionDocument>;
+  private readonly kitchenStockCrud: BaseService<IInventoryDeductionRunDocument>;
 
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly subscriptionRepository: SubscriptionRepository,
-    private readonly mealPlanService: MealPlanService
+    private readonly mealPlanService: MealPlanService,
+    private readonly kitchenStockRepository: KitchenStockRepository,
   ) {
     this.orderCrud = new BaseService<IOrderDocument>(orderRepository);
+    this.subscriptionCrud = new BaseService<ISubscriptionDocument>(
+      subscriptionRepository,
+    );
+    this.kitchenStockCrud = new BaseService<IInventoryDeductionRunDocument>(
+      kitchenStockRepository,
+    );
   }
 
   createOrdersService = async ({
@@ -54,7 +82,7 @@ export default class OrderService {
       itemRepository,
       mealRepository,
       mealCategoryRepository,
-      mealPlanMealRepository
+      mealPlanMealRepository,
     );
 
     const orders: any[] = [];
@@ -64,7 +92,7 @@ export default class OrderService {
     const kitchenDates: string[] = subscriptionData.kitchenDates;
 
     const mealsPerDay = Number(
-      metaData.mealsPerDay ?? subscriptionData.mealsPerday ?? 1
+      metaData.mealsPerDay ?? subscriptionData.mealsPerday ?? 1,
     );
 
     for (let i = 0; i < deliveryDates.length; i++) {
@@ -82,7 +110,7 @@ export default class OrderService {
 
       const daySlots = await this.mealPlanService.getPublishedDaySlots(
         String(subscriptionData.mealPlanId),
-        menuDate ?? ""
+        menuDate ?? "",
       );
 
       if (!daySlots || daySlots.length === 0) {
@@ -92,12 +120,12 @@ export default class OrderService {
       if (subscriptionData.mealPlanName === "High Protein Plan") {
         selectedMealsPerDay = pickSlotsForMealsPerDayHighProteinPlan(
           daySlots,
-          mealsPerDay
+          mealsPerDay,
         );
       } else if (subscriptionData.mealPlanName === "Life Style Plan") {
         selectedMealsPerDay = pickSlotsForMealsPerDayLifeStylePlan(
           daySlots,
-          mealsPerDay
+          mealsPerDay,
         );
       }
 
@@ -106,9 +134,9 @@ export default class OrderService {
           slot: s.slot,
           snapshot: await inventoryService.buildMealSnapShot(
             String(s.mealId),
-            String(subscriptionData.mealPlanId)
+            String(subscriptionData.mealPlanId),
           ),
-        }))
+        })),
       );
 
       const filter = { subscriptionId: subscriptionData._id, deliveryDate };
@@ -118,6 +146,7 @@ export default class OrderService {
           userId: subscriptionData.userId,
           subscriptionId: subscriptionData._id,
           saleTransactionId: saleTransactionData._id,
+          addressId: saleTransactionData.addressId,
           mealPlanName: subscriptionData.mealPlanName,
           deliveryDate,
           deliveryWindow: subscriptionData.deliveryWindow,
@@ -127,6 +156,9 @@ export default class OrderService {
           paymentIntentId: saleTransactionData.paymentIntentId,
           kitchenDate,
           meals,
+          customerNotes: metaData.customerNotes,
+          numberOfMeals: metaData.mealsPerDay,
+          calories: metaData.calories,
         },
         $setOnInsert: {
           createdFrom: "checkout_webhook",
@@ -146,19 +178,58 @@ export default class OrderService {
   };
 
   getTableOrdersData = async ({
-    filter = {},
-    pageIndex = 0,
-    pageSize = 10,
-    sort = { createdAt: -1 },
-    options = {},
-  }: FindPaginatedDataParams<IOrderDocument>) => {
-    return this.orderCrud.findPaginatedData({
-      filter,
+    kitchenDate,
+    deliveryArea,
+    deliveryWindow,
+    pageIndex,
+    pageSize,
+  }: DKVOrderTableParams) => {
+    const query: Record<string, any> = {};
+
+    if (kitchenDate) {
+      query.kitchenDate = parseEncodedQueryDateToISO(kitchenDate);
+    }
+
+    if (deliveryArea && typeof deliveryArea === "string") {
+      query.deliveryArea = deliveryArea;
+    }
+
+    if (deliveryWindow && typeof deliveryWindow === "string") {
+      query.deliveryWindow = deliveryWindow;
+    }
+
+    const options = {
+      select:
+        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea",
+      populate: {
+        path: "saleTransactionId",
+        select: "customerName",
+      },
+      lean: true,
+    };
+
+    const ordersData = await this.orderCrud.findPaginatedData({
+      filter: query,
       pageIndex,
       pageSize,
-      sort,
+      sort: { createdAt: 1 },
       options,
     });
+
+    const aggregatedIngredientsData =
+      await kitchenStockService.aggregateKitchenIngredientsService({
+        kitchenDateISO: parseEncodedQueryDateToISO(kitchenDate) ?? "",
+        deliveryArea,
+        deliveryWindow,
+      });
+
+    return {
+      ordersData,
+      aggregatedIngredientsData: {
+        rows: aggregatedIngredientsData,
+        totalCount: aggregatedIngredientsData.length,
+      },
+    };
   };
 
   createSubscriptionService = async ({
@@ -176,7 +247,7 @@ export default class OrderService {
     const deliveryKitchenDates = computeDeliveryDatesWithKitchen(
       startDate,
       metaData.deliveryWindow,
-      endDate
+      endDate,
     );
 
     const deliveryDates = deliveryKitchenDates.map((d) => d.deliveryDate);
@@ -213,5 +284,56 @@ export default class OrderService {
       });
 
     return subscription;
+  };
+
+  getAllCustomerSubscriptions = async (userId: string) => {
+    const options = {
+      select:
+        "_id createdAt startDate endDate mealPlanName daysOccurences subscriptionStatus deliveryType deliveryWindow calories saleTransactionId",
+      populate: {
+        path: "saleTransactionId",
+        select: "metadata.address metadata.label",
+      },
+      lean: true,
+    };
+
+    const subscriptions = await this.subscriptionCrud.findAllDataInCollection({
+      filter: {
+        userId,
+      },
+      options,
+    });
+    appAssert(
+      subscriptions !== null && subscriptions !== undefined,
+      NOT_FOUND,
+      "Failed to get all of the subscriptions.",
+    );
+
+    return {
+      subscriptions,
+    };
+  };
+
+  getOrdersSubscription = async (subscriptionId: string) => {
+    const options = {
+      select: "_id orderStatus kitchenDate deliveryDate",
+      lean: true,
+    };
+
+    const orders = await this.orderCrud.findAllDataInCollection({
+      filter: {
+        subscriptionId,
+      },
+      options,
+    });
+    appAssert(
+      orders !== null && orders !== undefined,
+      NOT_FOUND,
+      "Failed to get all of the orders.",
+    );
+
+    return {
+      orders,
+    };
   };
 }

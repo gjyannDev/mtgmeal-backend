@@ -1,4 +1,6 @@
+import { BulkWriteOptions } from "mongodb";
 import {
+  AnyBulkWriteOperation,
   ClientSession,
   Document,
   FilterQuery,
@@ -39,6 +41,8 @@ export type FindAllDataInCollectionParams<T extends Document> = {
     session?: ClientSession;
     lean?: boolean;
     select?: string | string[] | Record<string, 0 | 1>;
+    populate?: PopulateOptions | PopulateOptions[] | string | string[];
+    limit?: number;
   };
 };
 
@@ -50,12 +54,16 @@ export type FindOneAndUpdateParams<T extends Document> = {
 
 export type FindByIdParams<T extends Document> = {
   id: string | T["_id"];
-  options?: { lean?: boolean };
+  options?: {
+    lean?: boolean;
+    populate?: PopulateOptions | PopulateOptions[] | string | string[];
+    select?: string | string[] | Record<string, 0 | 1>;
+  };
 };
 
 export type FindOneParams<T extends Document> = {
   filter: FilterQuery<T>;
-  options?: { lean?: boolean };
+  options?: { lean?: boolean; session?: ClientSession };
 };
 
 export type DeleteManyParams<T extends Document> = {
@@ -72,4 +80,34 @@ export type CountDocParams<T extends Document> = {
 export type DeleteByIdParams<T extends Document> = {
   id: string | T["_id"];
   session?: ClientSession;
+};
+
+export type BulkWriteParams<T extends Document> = {
+  operations: AnyBulkWriteOperation<any>[];
+  options?: BulkWriteOptions & { session?: ClientSession };
+};
+
+export type UpdateOneParams<T extends Document> = {
+  filter: FilterQuery<T>;
+  update: UpdateQuery<T>;
+  options?: {
+    session?: ClientSession;
+  };
+};
+
+export type UpdateManyParams<T extends Document> = {
+  filter: FilterQuery<T>;
+  update: UpdateQuery<T>;
+  options?: {
+    session?: ClientSession;
+  };
+};
+
+export type UpdateByIdParams<T extends Document> = {
+  id: string | T["_id"];
+  update: UpdateQuery<T>;
+  options?: {
+    session?: ClientSession;
+    lean?: boolean;
+  };
 };

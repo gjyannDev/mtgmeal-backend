@@ -13,6 +13,7 @@ export interface ISaleTransaction {
   paymentMethodTypes: string[];
   paymentMethodUsed: string | null;
   mealPlanName: string;
+  addressId: mongoose.Schema.Types.ObjectId;
   metadata: mongoose.Schema.Types.Mixed;
   transactionDate: string;
 }
@@ -20,16 +21,17 @@ export interface ISaleTransaction {
 export interface ISaleTransactionMethods {}
 
 export interface ISaleTransactionDocument
-  extends ISaleTransaction,
-    Document,
-    ISaleTransactionMethods {
+  extends ISaleTransaction, Document, ISaleTransactionMethods {
   _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface ISaleTransactionModel
-  extends Model<ISaleTransactionDocument, {}, ISaleTransactionMethods> {}
+export interface ISaleTransactionModel extends Model<
+  ISaleTransactionDocument,
+  {},
+  ISaleTransactionMethods
+> {}
 
 export type SaleTransactionDTO = Omit<ISaleTransaction, "_id" | "userId"> & {
   id: mongoose.Schema.Types.ObjectId;

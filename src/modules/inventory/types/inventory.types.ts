@@ -1,21 +1,22 @@
+import { NotificationPriority } from "@/modules/notifications/types/notification.types";
 import mongoose, { Document, Model, Types } from "mongoose";
 
 export enum UnitEnum {
   Kilogram = "kg",
   Gram = "g",
   Piece = "pc",
-  Pieces = "pcs",
-  Miligram = "mg",
-  Pound = "lb",
-  Ounce = "oz",
   Liter = "L",
-  Gallon = "gl",
-  Milimiter = "ml",
+  Milliliter = "ml",
+}
+
+export enum StockAlertCategoryEnum {
+  OutOfStock = "outOfStock",
+  LowsStock = "lowStock",
+  ReorderNeeded = "reorderNeeded",
 }
 
 export interface IMealIngredient {
   ingredientId: Types.ObjectId;
-  ingredientName: string;
   quantity: number;
   unit: UnitEnum;
 }
@@ -84,3 +85,66 @@ export interface IMealCategoryDocument
 
 export interface IMealCategoryModel
   extends Model<IMealCategoryDocument, {}, IMealCategoryMethods> {}
+
+// Kitchen Stock Types
+export type AggregateIngredientParams = {
+  kitchenDateISO: string;
+  deliveryArea?: string;
+  deliveryWindow?: string;
+};
+
+/**
+ * Two-week forecast result for a single item
+ * Used to determine if reordering is needed
+ */
+export interface TwoWeekForecastResult {
+  itemId: mongoose.Types.ObjectId;
+  itemName: string;
+  unit: string;
+
+  // Current state
+  currentStock: number;
+
+  // Forward-looking demand (from scheduled orders)
+  twoWeekDemand: number; // Total needed for next 14 days
+  ordersAffected: number; // Number of orders requiring this item
+
+  // Calculations
+  safetyBuffer: number; // 20% of twoWeekDemand
+  totalNeeded: number; // twoWeekDemand + safetyBuffer
+  shortage: number; // currentStock - totalNeeded (negative = short)
+
+  // Recommendations
+  recommendedOrder: number; // Suggested quantity to order
+  priority: NotificationPriority;
+  daysUntilStockout: number; // Estimated days based on average daily usage
+
+  // Status
+  needsReorder: boolean; // True if stock insufficient
+}
+
+/**
+ * Parameters for two-week forecast calculation
+ */
+export interface TwoWeekForecastParams {
+  startDate?: string; // Start date (default: today)
+  forecastDays?: number; // Number of days to forecast (default: 14)
+  safetyBufferPercent?: number; // Safety buffer as percentage (default: 20%)
+}
+
+//Stock Alert Types
+export type NotificationPaginatedTableParams = {
+  userId: mongoose.Types.ObjectId;
+  userRole?: string;
+  status?: string;
+  priority?: string;
+  category?: string;
+  pageIndex: number;
+  pageSize: number;
+};
+
+export type StockAlertSummaryParams = TwoWeekForecastParams & {
+  includeItems?: boolean;
+  pageIndex?: number;
+  pageSize?: number;
+};

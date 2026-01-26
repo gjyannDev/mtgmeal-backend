@@ -20,6 +20,8 @@ export const JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
 export const RESEND_API_KEY = getEnv("RESEND_API_KEY");
 export const PAYMONGO_SECRET_KEY = getEnv("PAYMONGO_SECRET_KEY");
 export const PAYMONGO_WEBHOOK_SECRET_KEY = getEnv(
-  "PAYMONGO_WEBHOOK_SECRET_KEY"
+  "PAYMONGO_WEBHOOK_SECRET_KEY",
 );
 export const LOG_LEVEL = getEnv("LOG_LEVEL");
+export const QR_CODE_JWT_SECRET = getEnv("QR_CODE_JWT_SECRET");
+export const GEMINI_API_KEY = getEnv("GEMINI_API_KEY");

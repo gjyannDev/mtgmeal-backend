@@ -1,20 +1,19 @@
 import { Types } from "mongoose";
 import z from "zod";
 import { UnitEnum } from "./types/inventory.types";
-import { ObjectIdSchema, PaginationQuerySchema } from "@/shared/schema/common.schema";
+import {
+  DateSchema,
+  ObjectIdSchema,
+  PaginationQuerySchema,
+} from "@/shared/schema/common.schema";
 
 export const ItemUnitSchema = z
   .enum([
     UnitEnum.Kilogram,
     UnitEnum.Gram,
     UnitEnum.Piece,
-    UnitEnum.Pieces,
-    UnitEnum.Miligram,
-    UnitEnum.Pound,
-    UnitEnum.Ounce,
     UnitEnum.Liter,
-    UnitEnum.Gallon,
-    UnitEnum.Milimiter,
+    UnitEnum.Milliliter,
   ] as const)
   .refine((val) => Object.values(UnitEnum).includes(val), {
     message: "Unit must be a valid option",
@@ -24,8 +23,8 @@ export const ItemUnitSchema = z
 export const ItemSchema = z.object({
   sku: z
     .string()
-    .min(1, { message: "SKU is required" })
-    .transform((val) => val.toUpperCase().trim()),
+    .transform((val) => val.toUpperCase().trim())
+    .optional(),
   itemName: z
     .string()
     .min(1, { message: "Item name is required" })
@@ -61,14 +60,13 @@ const ItemFilterQuerySchema = z.object({
 
 const ItemSortQuerySchema = z.object({
   sortBy: z.enum(["createdAt", "sku", "itemName"]).default("createdAt"),
-
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export const PaginatedItemQuerySchema = PaginationQuerySchema.merge(
+export const PaginatedItemQuerySchema = PaginationQuerySchema.and(
   ItemFilterQuerySchema
 )
-  .merge(ItemSortQuerySchema)
+  .and(ItemSortQuerySchema)
   .transform((query) => {
     const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
 
@@ -76,7 +74,6 @@ export const PaginatedItemQuerySchema = PaginationQuerySchema.merge(
       pageIndex,
       pageSize,
       filter: Object.keys(filters).length ? filters : {},
-
       sort: {
         [sortBy]: sortOrder === "asc" ? 1 : -1,
       } as Record<string, 1 | -1>,
@@ -84,17 +81,39 @@ export const PaginatedItemQuerySchema = PaginationQuerySchema.merge(
   });
 
 // Meal Library Zod Schema
-export const IngredientEntrySchema = z.object({
-  ingredientId: z
-    .string()
-    .refine((val) => Types.ObjectId.isValid(val), {
-      message: "Invalid ingredient ID",
-    })
-    .transform((val) => new Types.ObjectId(val)),
-  ingredientName: z.string().min(1, "Ingredient name cannot be empty."),
-  quantity: z.number().min(1, "Quantity is required."),
-  unit: ItemUnitSchema,
-});
+export const IngredientEntrySchema = z
+  .object({
+    ingredientId: z
+      .string()
+      .refine((val) => Types.ObjectId.isValid(val), {
+        message: "Invalid ingredient ID",
+      })
+      .transform((val) => new Types.ObjectId(val)),
+    quantity: z.number().positive("Quantity must be greater than 0."),
+    unit: ItemUnitSchema,
+  })
+  .superRefine((val, ctx) => {
+    const u = val.unit;
+    const q = val.quantity;
+
+    const min = u === UnitEnum.Kilogram || u === UnitEnum.Liter ? 0.01 : 1;
+    const needsInteger = u === UnitEnum.Piece;
+
+    if (q < min) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Minimum is ${min} for unit ${u}`,
+        path: ["quantity"],
+      });
+    }
+    if (needsInteger && !Number.isInteger(q)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pieces must be a whole number",
+        path: ["quantity"],
+      });
+    }
+  });
 
 export const NutritionalSchema = z.object({
   calories: z.number().default(0),
@@ -116,14 +135,13 @@ const MealFilterQuerySchema = z.object({
 
 const MealSortQuerySchema = z.object({
   sortBy: z.enum(["createdAt", "mealName"]).default("createdAt"),
-
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export const PaginatedMealQuerySchema = PaginationQuerySchema.merge(
+export const PaginatedMealQuerySchema = PaginationQuerySchema.and(
   MealFilterQuerySchema
 )
-  .merge(MealSortQuerySchema)
+  .and(MealSortQuerySchema)
   .transform((query) => {
     const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
 
@@ -131,7 +149,6 @@ export const PaginatedMealQuerySchema = PaginationQuerySchema.merge(
       pageIndex,
       pageSize,
       filter: Object.keys(filters).length ? filters : {},
-
       sort: {
         [sortBy]: sortOrder === "asc" ? 1 : -1,
       } as Record<string, 1 | -1>,
@@ -165,10 +182,10 @@ const MealCategorySortQuerySchema = z.object({
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export const PaginatedMealCategoryQuerySchema = PaginationQuerySchema.merge(
+export const PaginatedMealCategoryQuerySchema = PaginationQuerySchema.and(
   MealCategoryFilterQuerySchema
 )
-  .merge(MealCategorySortQuerySchema)
+  .and(MealCategorySortQuerySchema)
   .transform((query) => {
     const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
 
@@ -176,7 +193,6 @@ export const PaginatedMealCategoryQuerySchema = PaginationQuerySchema.merge(
       pageIndex,
       pageSize,
       filter: Object.keys(filters).length ? filters : {},
-
       sort: {
         [sortBy]: sortOrder === "asc" ? 1 : -1,
       } as Record<string, 1 | -1>,
@@ -200,13 +216,64 @@ export const CreateMealPlanMealSchema = z.object({
 
 export type MealPlanMealValueType = z.infer<typeof CreateMealPlanMealSchema>;
 
-export const UpdateMealPlanMealSchema = CreateMealPlanMealSchema.partial().refine(
-  (data) => Object.keys(data).length > 0,
-  { message: "At least one field must be provided for update" }
-);
+export const UpdateMealPlanMealSchema =
+  CreateMealPlanMealSchema.partial().refine(
+    (data) => Object.keys(data).length > 0,
+    { message: "At least one field must be provided for update" }
+  );
 
 export const MacrosByMealIdQuerySchema = z.object({
   mealId: ObjectIdSchema,
 });
 
-export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>
+export type MacrosByIdMealType = z.infer<typeof MacrosByMealIdQuerySchema>;
+
+//Deduct Inventory Zod Schema
+export const DeductKitchenStockSchema = z.object({
+  kitchenDate: DateSchema,
+});
+
+export const AggregatedIngredientSchema = z.object({
+  kitchenDate: DateSchema,
+});
+
+//Stock Alert Zod Schema
+const NotificationFilterQuerySchema = z.object({
+  category: z.string().optional(),
+  priority: z.string().optional(),
+  status: z.string().optional(),
+});
+
+const NotificationSortQuerySchema = z.object({
+  sortBy: z
+    .enum(["createdAt", "priority", "category", "status"])
+    .default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const PaginatedNotificationQuerySchema = PaginationQuerySchema.and(
+  NotificationFilterQuerySchema
+)
+  .and(NotificationSortQuerySchema)
+  .transform((query) => {
+    const { pageIndex, pageSize, sortBy, sortOrder, ...filters } = query;
+
+    return {
+      pageIndex,
+      pageSize,
+      filter: Object.keys(filters).length ? filters : {},
+      sort: {
+        [sortBy]: sortOrder === "asc" ? 1 : -1,
+      } as Record<string, 1 | -1>,
+    };
+  });
+
+//Stock Alert
+export const StockAlertSummarySchema = PaginationQuerySchema.extend({
+  forecastDays: z.coerce.number().positive().optional().default(14),
+  safetyBufferPercent: z.coerce.number().positive().optional().default(20),
+  includeItems: z
+    .union([z.literal("true"), z.literal("false"), z.boolean()])
+    .transform((val) => val === "true" || val === true)
+    .optional(),
+});

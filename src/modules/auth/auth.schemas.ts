@@ -28,12 +28,28 @@ export const signInSchema = z
   })
   .strict();
 
-  type SignInValues = z.Infer<typeof signInSchema>
+type SignInValues = z.Infer<typeof signInSchema>;
 
-  export type AuthFormValues = SignInValues
+export type AuthFormValues = SignInValues;
 
-
-export const resetPasswordScehma = z.object({
+export const resetPasswordSchema = z.object({
   password: passwordSchema,
   verificationCode: verificationCodeSchema,
+});
+
+export const resetPasswordByIdSchema = z.object({
+  password: passwordSchema,
+});
+
+export const resetPasswordSelfServiceSchema = z.object({
+  currentPassword: passwordSchema,
+  newPassword: passwordSchema,
+});
+
+export const sendEmailRequestSchema = z.object({
+  email: emailSchema,
+});
+
+export const VerifyEmailParamsSchema = z.object({
+  code: verificationCodeSchema,
 });
