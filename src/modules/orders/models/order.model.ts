@@ -99,6 +99,8 @@ const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
     kitchenDate: { type: String, required: true },
     meals: { type: [OrderMealSchema], default: [] },
     customerNotes: { type: String, default: "" },
+    numberOfMeals: { type: Number, default: 0 },
+    calories: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

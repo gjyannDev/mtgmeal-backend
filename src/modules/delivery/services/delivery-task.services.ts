@@ -19,6 +19,7 @@ import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
 import { IAddressDocument } from "@/modules/user/types/user.types";
 import AddressRepository from "@/modules/user/repository/address.repository";
+import { populate } from "dotenv";
 
 export default class DeliveryTaskService {
   private readonly deliveryTaskCrud: BaseService<IDeliveryTaskDocument>;
@@ -166,7 +167,6 @@ export default class DeliveryTaskService {
     });
   };
 
-  //TODO: Pending error fix this
   createDeliveryTasksFromGrouping = async ({
     deliveryDate,
     deliveryArea,
@@ -214,6 +214,8 @@ export default class DeliveryTaskService {
               taskStatus: DeliveryTaskStatus.Pending,
               notes: group.customerNotes,
               mealPlanName: group.mealPlanName,
+              mealsPerDay: group.mealsPerDay,
+              calories: group.calories,
             },
             session,
           );
@@ -344,6 +346,7 @@ export default class DeliveryTaskService {
       id: taskId,
       options: {
         lean: true,
+        select: "-__v -updatedAt -createdAt",
         populate: [
           {
             path: "addressId",
@@ -763,7 +766,7 @@ export default class DeliveryTaskService {
     isActive = true,
   }: RiderFilterTypeParams) => {
     const options = {
-      select: "_id riderName",
+      select: "userId riderName",
       lean: true,
     };
 
@@ -837,22 +840,22 @@ export default class DeliveryTaskService {
   getRiderTasks = async ({
     riderId,
     deliveryDate,
-    taskStatus,
     pageIndex,
     pageSize,
   }: {
     riderId: string;
     deliveryDate?: string;
-    taskStatus?: DeliveryTaskStatus;
     pageIndex: number;
     pageSize: number;
   }) => {
     const filter: Record<string, unknown> = {
       assignedRiderId: new mongoose.Types.ObjectId(riderId),
+      taskStatus: {
+        $nin: [DeliveryTaskStatus.Completed, DeliveryTaskStatus.Cancelled],
+      },
     };
 
     if (deliveryDate) filter.deliveryDate = deliveryDate;
-    if (taskStatus) filter.taskStatus = taskStatus;
 
     const options = {
       populate: [

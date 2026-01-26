@@ -42,6 +42,8 @@ const DeliveryTaskSchema = new mongoose.Schema<
     },
     notes: { type: String, default: "" },
     mealPlanName: { type: String, default: "" },
+    mealsPerDay: { type: Number, default: 0 },
+    calories: { type: Number, default: 0 },
     completedAt: { type: Date, default: null },
   },
   { timestamps: true },

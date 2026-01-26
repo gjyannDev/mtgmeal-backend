@@ -4,6 +4,7 @@ import DeliveryLabelService from "../services/delivery-label.services";
 import DeliveryLabelRepository from "../repository/delivery-label.repository";
 import DeliveryTaskRepository from "../repository/delivery-task.repository";
 import { validateRequest } from "@/middleware/validate-request.middleware";
+import authenticate from "@/middleware/authenticate.middleware";
 import {
   GenerateLabelsQuerySchema,
   TokenParamsSchema,
@@ -43,12 +44,14 @@ deliveryLabelRouter.get(
 // ============ Rider Endpoints (QR Code Scanning) ============
 deliveryLabelRouter.get(
   "/scan/:token",
+  authenticate,
   validateRequest({ params: TokenParamsSchema }),
   deliveryLabelController.getDeliveryByTokenController,
 );
 
 deliveryLabelRouter.patch(
   "/scan/:token/status",
+  authenticate,
   validateRequest({
     params: TokenParamsSchema,
     body: UpdateStatusViaQrBodySchema,

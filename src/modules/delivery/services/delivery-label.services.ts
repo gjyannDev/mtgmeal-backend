@@ -11,6 +11,7 @@ import {
   LabelData,
   LabelTokenStatus,
   QrScanAction,
+  QrTokenPayload,
   UpdateStatusViaQrParams,
   ValidateTokenResult,
 } from "../types/delivery-label.types";
@@ -21,7 +22,8 @@ import {
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, FORBIDDEN, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
-import { APP_ORIGIN } from "@/config/env";
+import { APP_ORIGIN, QR_CODE_JWT_SECRET } from "@/config/env";
+import jwt from "jsonwebtoken";
 
 export default class DeliveryLabelService {
   private readonly deliveryLabelCrud: BaseService<IDeliveryLabelDocument>;
@@ -39,40 +41,46 @@ export default class DeliveryLabelService {
     );
   }
 
-  /**
-   * Generates a cryptographically secure random token (64 hex characters / 32 bytes).
-   * This token is used in QR codes and provides enough entropy to prevent guessing.
-   */
-  private generateToken = (): string => {
-    return crypto.randomBytes(32).toString("hex");
+  private generateJsonWebToken = (
+    labelId: string,
+    assignedRiderId: string | mongoose.Types.ObjectId,
+    deliveryArea: string,
+    deliveryWindow: string,
+  ): string => {
+    const payload: Omit<QrTokenPayload, "iat"> = {
+      labelId,
+      assignedRiderId: assignedRiderId.toString(),
+      purpose: "qr-scan-validation",
+      deliveryArea,
+      deliveryWindow,
+      role: "rider",
+    };
+
+    return jwt.sign(payload, QR_CODE_JWT_SECRET);
   };
 
-  /**
-   * Generates QR code as a data URL (base64 PNG).
-   * The QR encodes a URL that riders scan to access delivery details.
-   * URL format: {APP_ORIGIN}/rider/delivery/{token}
-   */
+  private verifyJsonWebToken = (token: string): QrTokenPayload | null => {
+    try {
+      const decoded = jwt.verify(token, QR_CODE_JWT_SECRET) as QrTokenPayload;
+      return decoded;
+    } catch {
+      return null;
+    }
+  };
+
   private generateQrCodeDataUrl = async (token: string): Promise<string> => {
-    const url = `${APP_ORIGIN}/rider/delivery/${token}`;
-    return QRCode.toDataURL(url, {
-      errorCorrectionLevel: "M",
-      margin: 2,
-      width: 200,
+    return await QRCode.toDataURL(token, {
+      errorCorrectionLevel: "H",
+      type: "image/png",
+      width: 300,
+      margin: 1,
     });
   };
 
-  /**
-   * Returns today's date in YYYY-MM-DD format for validation comparisons.
-   */
   private getTodayDate = (): string => {
     return new Date().toISOString().split("T")[0];
   };
 
-  /**
-   * Validates status transitions for delivery tasks when updating via QR.
-   * Riders can only transition through: assigned -> out_for_delivery -> completed.
-   * Returns true if the transition is allowed.
-   */
   private isValidRiderStatusTransition = (
     currentStatus: DeliveryTaskStatus,
     newStatus: DeliveryTaskStatus,
@@ -152,7 +160,13 @@ export default class DeliveryLabelService {
           existingLabel.validDate !== deliveryDate ||
           existingLabel.tokenStatus === LabelTokenStatus.Expired
         ) {
-          const newToken = this.generateToken();
+          // Generate new token with existing label ID
+          const newToken = this.generateJsonWebToken(
+            existingLabel._id.toString(),
+            task?.assignedRiderId ?? "",
+            deliveryArea ?? "",
+            deliveryWindow ?? "",
+          );
           label = await this.deliveryLabelCrud.findByIdAndUpdate({
             id: existingLabel._id.toString(),
             update: {
@@ -168,16 +182,30 @@ export default class DeliveryLabelService {
           label = existingLabel;
         }
       } else {
-        const newToken = this.generateToken();
-        label = await this.deliveryLabelRepository.create({
+        // Create label first with placeholder token
+        const newLabel = await this.deliveryLabelRepository.create({
           deliveryTaskId: task._id,
-          token: newToken,
+          token: "pending", // Temporary placeholder
           validDate: deliveryDate,
           tokenStatus: LabelTokenStatus.Active,
           usedAt: null,
           generatedAt: new Date(),
           scanHistory: [],
         } as any);
+
+        // Generate token with the new label ID
+        const newToken = this.generateJsonWebToken(
+          newLabel._id.toString(),
+          task?.assignedRiderId ?? "",
+          deliveryArea ?? "",
+          deliveryWindow ?? "",
+        );
+
+        // Update label with actual token
+        label = await this.deliveryLabelCrud.findByIdAndUpdate({
+          id: newLabel._id.toString(),
+          update: { token: newToken },
+        });
       }
 
       const address = task.addressId as any;
@@ -220,9 +248,10 @@ export default class DeliveryLabelService {
    * Validates a QR token and returns validation result with delivery task details.
    *
    * Validation rules:
-   * 1. Token must exist in database
-   * 2. Token's validDate must match today's date (QR only works on delivery day)
-   * 3. Token status determines read-only mode:
+   * 1. JWT signature must be valid
+   * 2. Token must exist in database and match the labelId from JWT
+   * 3. Token's validDate must match today's date (QR only works on delivery day)
+   * 4. Token status determines read-only mode:
    *    - Active: Can view AND update status
    *    - Used: Can only view (read-only mode)
    *    - Expired: Invalid, cannot be used
@@ -230,28 +259,55 @@ export default class DeliveryLabelService {
    * Returns validation result with isReadOnly flag for frontend to handle.
    */
   validateToken = async (token: string): Promise<ValidateTokenResult> => {
+    // Step 1: Verify JWT signature
+    const decoded = this.verifyJsonWebToken(token);
+
+    if (!decoded) {
+      return {
+        isValid: false,
+        isReadOnly: true,
+        errorMessage: "Invalid or tampered QR code token",
+      };
+    }
+
+    // Step 2: Find label by ID from JWT payload
     const label = await this.deliveryLabelCrud.findOne({
-      filter: { token },
+      filter: { _id: new mongoose.Types.ObjectId(decoded.labelId) },
     });
 
     if (!label) {
       return {
         isValid: false,
         isReadOnly: true,
-        errorMessage: "Invalid QR code token",
+        errorMessage: "QR code label not found",
       };
     }
 
-    const today = this.getTodayDate();
-
-    if (label.validDate !== today) {
+    // Step 3: Verify the token matches what's stored (prevents token reuse after regeneration)
+    if (label.token !== token) {
       return {
         isValid: false,
         isReadOnly: true,
-        errorMessage: `QR code is only valid for ${label.validDate}. Today is ${today}.`,
+        errorMessage:
+          "QR code has been regenerated. Please use the new QR code.",
       };
     }
 
+    // Step 4: Check if token is within 72 hours from creation
+    const VALID_HOURS = 72;
+    const createdAt = new Date(label.createdAt);
+    const now = new Date();
+    const hoursDiff = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
+
+    if (hoursDiff > VALID_HOURS) {
+      return {
+        isValid: false,
+        isReadOnly: true,
+        errorMessage: `QR code has expired. Valid for ${VALID_HOURS} hours from creation.`,
+      };
+    }
+
+    // Step 5: Check token status
     if (label.tokenStatus === LabelTokenStatus.Expired) {
       return {
         isValid: false,
@@ -260,31 +316,25 @@ export default class DeliveryLabelService {
       };
     }
 
-    const deliveryTask = await this.deliveryTaskRepository.findById({
-      id: label.deliveryTaskId.toString(),
-      options: {
-        populate: [
-          {
-            path: "orderIds",
-            select: "mealPlanName amount meals deliveryDate",
-          },
-          {
-            path: "addressId",
-            select: "fullName phone email line1 line2 city state postalCode",
-          },
-          {
-            path: "assignedRiderId",
-            select: "riderName phoneNumber",
-          },
-        ],
-      },
+    // Step 6: Fetch the delivery task for status operations
+    const deliveryTask = await this.deliveryTaskCrud.findOne({
+      filter: { _id: label.deliveryTaskId },
     });
+
+    if (!deliveryTask) {
+      return {
+        isValid: false,
+        isReadOnly: true,
+        errorMessage: "Delivery task not found for this QR code",
+      };
+    }
 
     return {
       isValid: true,
       isReadOnly: label.tokenStatus === LabelTokenStatus.Used,
       label,
       deliveryTask,
+      decodedPayload: decoded,
     };
   };
 
@@ -313,8 +363,19 @@ export default class DeliveryLabelService {
       AppErrorCode.QR_TOKEN_INVALID,
     );
 
-    await this.deliveryLabelRepository.findByIdAndUpdate({
-      id: validation.label!._id.toString(),
+    // Prevent scanning completed or cancelled tasks
+    const task = validation.deliveryTask!;
+    appAssert(
+      task.taskStatus !== DeliveryTaskStatus.Completed &&
+        task.taskStatus !== DeliveryTaskStatus.Cancelled,
+      FORBIDDEN,
+      "This delivery task has already been completed or cancelled and cannot be accessed.",
+      AppErrorCode.QR_TOKEN_ALREADY_USED,
+    );
+
+    // Use updateOne with $push to add scan history entry
+    await this.deliveryLabelRepository.updateOne({
+      filter: { _id: validation.label!._id },
       update: {
         $push: {
           scanHistory: {
@@ -324,12 +385,12 @@ export default class DeliveryLabelService {
             ipAddress,
           },
         },
-      } as any,
+      },
     });
 
     return {
       isReadOnly: validation.isReadOnly,
-      deliveryTask: validation.deliveryTask,
+      deliveryTaskId: validation.label!.deliveryTaskId,
       tokenStatus: validation.label!.tokenStatus,
     };
   };

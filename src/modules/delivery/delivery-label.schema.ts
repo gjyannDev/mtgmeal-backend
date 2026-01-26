@@ -6,8 +6,11 @@ const DeliveryWindowSchema = z.enum(["AM", "PM"]);
 
 const TokenSchema = z
   .string()
-  .length(64, "Token must be 64 characters")
-  .regex(/^[0-9a-f]+$/, "Token must be a valid hex string");
+  .min(1, "Token is required")
+  .regex(
+    /^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$/,
+    "Token must be a valid JWT",
+  );
 
 // ============ Query Schemas ============
 export const GenerateLabelsQuerySchema = z.object({

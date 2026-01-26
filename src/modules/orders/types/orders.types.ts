@@ -94,6 +94,8 @@ export interface IOrder {
   meals: IOrderMeal[];
   deliveryTaskId: mongoose.Types.ObjectId | null;
   customerNotes?: string;
+  numberOfMeals?: number;
+  calories?: number;
 }
 
 export interface IOrderMethods {}
