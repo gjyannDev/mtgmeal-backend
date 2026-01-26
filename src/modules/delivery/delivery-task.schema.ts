@@ -88,24 +88,14 @@ export const GetRiderTasksQuerySchema = PaginationQuerySchema.and(
   z.object({
     riderId: ObjectIdStringSchema,
     deliveryDate: DateSchema.optional(),
-    taskStatus: z
-      .enum([
-        DeliveryTaskStatus.Pending,
-        DeliveryTaskStatus.Assigned,
-        DeliveryTaskStatus.OutForDelivery,
-        DeliveryTaskStatus.Completed,
-        DeliveryTaskStatus.Cancelled,
-      ])
-      .optional(),
   }),
 ).transform((query) => {
-  const { pageIndex, pageSize, riderId, deliveryDate, taskStatus } = query;
+  const { pageIndex, pageSize, riderId, deliveryDate } = query;
   return {
     pageIndex,
     pageSize,
     riderId,
     deliveryDate,
-    taskStatus,
   };
 });
 

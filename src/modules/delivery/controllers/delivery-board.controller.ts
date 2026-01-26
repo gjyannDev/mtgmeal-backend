@@ -293,13 +293,11 @@ export default class DeliveryBoardController {
     const result = GetRiderTasksQuerySchema.safeParse(req.query);
     appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
 
-    const { riderId, deliveryDate, taskStatus, pageIndex, pageSize } =
-      result.data;
+    const { riderId, deliveryDate, pageIndex, pageSize } = result.data;
 
     const data = await this.deliveryTaskService.getRiderTasks({
       riderId,
       deliveryDate,
-      taskStatus,
       pageIndex,
       pageSize,
     });

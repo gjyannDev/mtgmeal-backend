@@ -363,6 +363,16 @@ export default class DeliveryLabelService {
       AppErrorCode.QR_TOKEN_INVALID,
     );
 
+    // Prevent scanning completed or cancelled tasks
+    const task = validation.deliveryTask!;
+    appAssert(
+      task.taskStatus !== DeliveryTaskStatus.Completed &&
+        task.taskStatus !== DeliveryTaskStatus.Cancelled,
+      FORBIDDEN,
+      "This delivery task has already been completed or cancelled and cannot be accessed.",
+      AppErrorCode.QR_TOKEN_ALREADY_USED,
+    );
+
     // Use updateOne with $push to add scan history entry
     await this.deliveryLabelRepository.updateOne({
       filter: { _id: validation.label!._id },
