@@ -26,25 +26,42 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
   getDateRangeFromPeriod = (period: PeriodFilter): DateRange | null => {
     const now = new Date();
     let startDate: Date;
-    const endDate = new Date(now);
-    endDate.setHours(23, 59, 59, 999);
+    let endDate: Date;
 
     switch (period) {
-      case "this_week":
+      case "this_week": {
+        // Monday as start of week
         startDate = new Date(now);
         const dayOfWeek = startDate.getDay();
-        const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // Adjust for Monday as start
+        const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
         startDate.setDate(startDate.getDate() - diff);
         startDate.setHours(0, 0, 0, 0);
+
+        endDate = new Date(startDate);
+        endDate.setDate(startDate.getDate() + 6); // Sunday
+        endDate.setHours(23, 59, 59, 999);
         break;
-      case "this_month":
+      }
+
+      case "this_month": {
         startDate = new Date(now.getFullYear(), now.getMonth(), 1);
         startDate.setHours(0, 0, 0, 0);
+
+        // Last day of current month
+        endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        endDate.setHours(23, 59, 59, 999);
         break;
-      case "this_year":
+      }
+
+      case "this_year": {
         startDate = new Date(now.getFullYear(), 0, 1);
         startDate.setHours(0, 0, 0, 0);
+
+        endDate = new Date(now.getFullYear(), 11, 31);
+        endDate.setHours(23, 59, 59, 999);
         break;
+      }
+
       case "all_time":
       default:
         return null;
