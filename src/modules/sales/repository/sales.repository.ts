@@ -1,8 +1,13 @@
 import { FindOneAndUpdateParams } from "@/shared/types/db-types";
-import {  ClientSession, FilterQuery, Model, UpdateQuery } from "mongoose";
+import { Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import SaleTransactions from "../models/sale-transactions.model";
-import { ISaleTransactionDocument } from "../types/sales.types";
+import {
+  DateRange,
+  ISaleTransactionDocument,
+  PeriodFilter,
+  AnalyticsFilterParams,
+} from "../types/sales.types";
 
 export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
   constructor(model: Model<ISaleTransactionDocument> = SaleTransactions) {
@@ -18,10 +23,65 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
     return await this.findOrCreate({ filter, update, session });
   };
 
-  //  Total revenue and transactions
-  getTotalRevenue = async () => {
+  getDateRangeFromPeriod = (period: PeriodFilter): DateRange | null => {
+    const now = new Date();
+    let startDate: Date;
+    const endDate = new Date(now);
+    endDate.setHours(23, 59, 59, 999);
+
+    switch (period) {
+      case "this_week":
+        startDate = new Date(now);
+        const dayOfWeek = startDate.getDay();
+        const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // Adjust for Monday as start
+        startDate.setDate(startDate.getDate() - diff);
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case "this_month":
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case "this_year":
+        startDate = new Date(now.getFullYear(), 0, 1);
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case "all_time":
+      default:
+        return null;
+    }
+
+    return { startDate, endDate };
+  };
+
+  private buildMatchQuery = (params?: AnalyticsFilterParams) => {
+    const match: any = { status: "succeeded" };
+
+    if (params?.startDate && params?.endDate) {
+      const startDate = new Date(params.startDate);
+      startDate.setHours(0, 0, 0, 0);
+
+      const endDate = new Date(params.endDate);
+      endDate.setHours(23, 59, 59, 999);
+
+      match.createdAt = { $gte: startDate, $lte: endDate };
+    } else if (params?.period && params.period !== "all_time") {
+      const dateRange = this.getDateRangeFromPeriod(params.period);
+
+      if (dateRange) {
+        match.createdAt = {
+          $gte: dateRange.startDate,
+          $lte: dateRange.endDate,
+        };
+      }
+    }
+    return match;
+  };
+
+  getTotalRevenue = async (params?: AnalyticsFilterParams) => {
+    const match = this.buildMatchQuery(params);
+
     const result = await this.model.aggregate([
-      { $match: { status: "succeeded" } },
+      { $match: match },
       {
         $group: {
           _id: null,
@@ -34,17 +94,14 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
     return result[0] ?? { totalRevenue: 0, totalTransactions: 0 };
   };
 
-  //  Revenue by period (daily, weekly, monthly, yearly)
   getRevenueByPeriod = async (
-    filterType: "daily" | "weekly" | "monthly" | "yearly",
-    startDate?: Date,
-    endDate?: Date
+    groupBy: "daily" | "weekly" | "monthly" | "yearly",
+    params?: AnalyticsFilterParams,
   ) => {
-    const match: any = { status: "succeeded" };
-    if (startDate && endDate) match.createdAt = { $gte: startDate, $lte: endDate };
+    const match = this.buildMatchQuery(params);
 
     let dateFormat: string;
-    switch (filterType) {
+    switch (groupBy) {
       case "daily":
         dateFormat = "%Y-%m-%d";
         break;
@@ -74,12 +131,8 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
     ]);
   };
 
-  //  Daily sales for a date range
-  getDailySales = async (startDate?: Date, endDate?: Date) => {
-    const match: any = { status: "succeeded" };
-    if (startDate && endDate) {
-      match.createdAt = { $gte: startDate, $lte: endDate };
-    }
+  getDailySales = async (params?: AnalyticsFilterParams) => {
+    const match = this.buildMatchQuery(params);
 
     return this.model.aggregate([
       { $match: match },
@@ -94,10 +147,11 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
     ]);
   };
 
-  //  Top meal plans
-  getTopMealPlans = async (limit = 5) => {
+  getTopMealPlans = async (limit = 5, params?: AnalyticsFilterParams) => {
+    const match = this.buildMatchQuery(params);
+
     return this.model.aggregate([
-      { $match: { status: "succeeded" } },
+      { $match: match },
       {
         $group: {
           _id: "$mealPlanName",
@@ -105,15 +159,19 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
           count: { $sum: 1 },
         },
       },
-      { $sort: { count: -1 } }, // Most bought
+      { $sort: { count: -1 } },
       { $limit: limit },
     ]);
   };
 
-  //  Most active customers
-  getMostActiveCustomers = async (limit = 5) => {
+  getMostActiveCustomers = async (
+    limit = 5,
+    params?: AnalyticsFilterParams,
+  ) => {
+    const match = this.buildMatchQuery(params);
+
     return this.model.aggregate([
-      { $match: { status: "succeeded" } },
+      { $match: match },
       {
         $group: {
           _id: "$customerEmail",
@@ -121,7 +179,7 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
           totalTransactions: { $sum: 1 },
         },
       },
-      { $sort: { totalTransactions: -1 } }, // Most active by number of purchases
+      { $sort: { totalTransactions: -1 } },
       { $limit: limit },
     ]);
   };
