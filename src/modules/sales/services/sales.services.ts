@@ -93,14 +93,21 @@ export default class SalesService {
     });
   };
 
-  // Helper to get date range from period (delegates to repository)
   getDateRangeFromPeriod = (period: PeriodFilter) => {
     return this.salesRepository.getDateRangeFromPeriod(period);
   };
 
-  // Analytics Services - now accept AnalyticsFilterParams
   getTotalRevenue = async (params?: AnalyticsFilterParams) => {
-    return this.salesRepository.getTotalRevenue(params);
+    const result = await this.salesRepository.getTotalRevenue(params);
+    const averageOrderValue =
+      result.totalTransactions > 0
+        ? result.totalRevenue / result.totalTransactions
+        : 0;
+
+    return {
+      ...result,
+      averageOrderValue: Math.round(averageOrderValue * 100) / 100,
+    };
   };
 
   getRevenueByPeriod = async (
@@ -125,7 +132,6 @@ export default class SalesService {
     return this.salesRepository.getMostActiveCustomers(limit, params);
   };
 
-  // Unified analytics - get all data with single filter (period or custom date range)
   getAllAnalytics = async (params: AnalyticsFilterParams = {}, limit = 5) => {
     const { period = "all_time", startDate, endDate } = params;
 
