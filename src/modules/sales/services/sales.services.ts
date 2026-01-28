@@ -2,7 +2,9 @@ import BaseService from "../../../shared/BaseService";
 import { FindPaginatedDataParams } from "../../../shared/types/db-types";
 import { SalesRepository } from "../repository/sales.repository";
 import {
+  AnalyticsFilterParams,
   ISaleTransactionDocument,
+  PeriodFilter,
   SaleTransactionsResponse,
   SaveSaleTransaction,
 } from "../types/sales.types";
@@ -89,5 +91,94 @@ export default class SalesService {
       sort,
       options,
     });
+  };
+
+  getDateRangeFromPeriod = (period: PeriodFilter) => {
+    return this.salesRepository.getDateRangeFromPeriod(period);
+  };
+
+  getTotalRevenue = async (params?: AnalyticsFilterParams) => {
+    const result = await this.salesRepository.getTotalRevenue(params);
+    const averageOrderValue =
+      result.totalTransactions > 0
+        ? result.totalRevenue / result.totalTransactions
+        : 0;
+
+    return {
+      ...result,
+      averageOrderValue: Math.round(averageOrderValue * 100) / 100,
+    };
+  };
+
+  getRevenueByPeriod = async (
+    groupBy: "daily" | "weekly" | "monthly" | "yearly",
+    params?: AnalyticsFilterParams,
+  ) => {
+    return this.salesRepository.getRevenueByPeriod(groupBy, params);
+  };
+
+  getDailySales = async (params?: AnalyticsFilterParams) => {
+    return this.salesRepository.getDailySales(params);
+  };
+
+  getTopMealPlans = async (limit = 5, params?: AnalyticsFilterParams) => {
+    return this.salesRepository.getTopMealPlans(limit, params);
+  };
+
+  getMostActiveCustomers = async (
+    limit = 5,
+    params?: AnalyticsFilterParams,
+  ) => {
+    return this.salesRepository.getMostActiveCustomers(limit, params);
+  };
+
+  getAllAnalytics = async (params: AnalyticsFilterParams = {}, limit = 5) => {
+    const { period = "all_time", startDate, endDate } = params;
+
+    // Calculate date range to return to frontend
+    let dateRange: { startDate: string; endDate: string } | null = null;
+
+    if (startDate && endDate) {
+      // Custom date range provided
+      dateRange = {
+        startDate:
+          startDate instanceof Date
+            ? startDate.toISOString().split("T")[0]
+            : startDate,
+        endDate:
+          endDate instanceof Date
+            ? endDate.toISOString().split("T")[0]
+            : endDate,
+      };
+    } else if (period !== "all_time") {
+      // Calculate from period
+      const range = this.getDateRangeFromPeriod(period);
+      if (range) {
+        dateRange = {
+          startDate: range.startDate.toISOString().split("T")[0],
+          endDate: range.endDate.toISOString().split("T")[0],
+        };
+      }
+    }
+
+    const filterParams: AnalyticsFilterParams =
+      startDate && endDate ? { startDate, endDate } : { period };
+
+    const [totalRevenue, dailySales, topMealPlans, mostActiveCustomers] =
+      await Promise.all([
+        this.getTotalRevenue(filterParams),
+        this.getDailySales(filterParams),
+        this.getTopMealPlans(limit, filterParams),
+        this.getMostActiveCustomers(limit, filterParams),
+      ]);
+
+    return {
+      period,
+      dateRange,
+      totalRevenue,
+      dailySales,
+      topMealPlans,
+      mostActiveCustomers,
+    };
   };
 }

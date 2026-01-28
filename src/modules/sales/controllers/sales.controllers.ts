@@ -1,7 +1,43 @@
+import response from "@/utils/response.utils";
 import { OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
 import { parseEncodedQueryDateToISO } from "../../orders/utils/date.orders.utils";
 import SalesService from "../services/sales.services";
+import { AnalyticsFilterParams, PeriodFilter } from "../types/sales.types";
+
+const VALID_PERIODS: PeriodFilter[] = [
+  "this_week",
+  "this_month",
+  "this_year",
+  "all_time",
+  "custom",
+];
+
+const parsePeriodFilter = (value: unknown): PeriodFilter => {
+  if (
+    typeof value === "string" &&
+    VALID_PERIODS.includes(value as PeriodFilter)
+  ) {
+    return value as PeriodFilter;
+  }
+  return "all_time";
+};
+
+// Helper to parse analytics filter params from query
+const parseAnalyticsParams = (
+  query: Record<string, any>,
+): AnalyticsFilterParams => {
+  const period = parsePeriodFilter(query.period);
+  const startDate = query.startDate as string | undefined;
+  const endDate = query.endDate as string | undefined;
+
+  // If custom dates are provided, use them
+  if (startDate && endDate) {
+    return { period: "custom", startDate, endDate };
+  }
+
+  return { period };
+};
 
 export default class SalesController {
   constructor(private readonly salesService: SalesService) {}
@@ -16,7 +52,7 @@ export default class SalesController {
 
     if (transactionDate) {
       query.transactionDate = parseEncodedQueryDateToISO(
-        transactionDate as string
+        transactionDate as string,
       );
     }
 
@@ -39,6 +75,55 @@ export default class SalesController {
         options,
       });
 
-    return res.status(OK).json(sales_transactions);
+    return response.ok(res, sales_transactions);
+  });
+
+  getAllAnalyticsController = catchErrors(async (req, res) => {
+    const params = parseAnalyticsParams(req.query);
+    const limit = Number(req.query.limit) || 5;
+
+    const result = await this.salesService.getAllAnalytics(params, limit);
+
+    return response.ok(res, result);
+  });
+
+  // Individual Analytics Controllers (also support period filter and custom date range)
+  getTotalRevenueController = catchErrors(async (req, res) => {
+    const params = parseAnalyticsParams(req.query);
+    const result = await this.salesService.getTotalRevenue(params);
+    return res.status(OK).json(result);
+  });
+
+  getRevenueByPeriodController = catchErrors(async (req, res) => {
+    const groupBy =
+      (req.query.groupBy as "daily" | "weekly" | "monthly" | "yearly") ??
+      "daily";
+    const params = parseAnalyticsParams(req.query);
+
+    const result = await this.salesService.getRevenueByPeriod(groupBy, params);
+    return res.status(OK).json(result);
+  });
+
+  getDailySalesController = catchErrors(async (req, res) => {
+    const params = parseAnalyticsParams(req.query);
+    const result = await this.salesService.getDailySales(params);
+    return res.status(OK).json(result);
+  });
+
+  getTopMealPlansController = catchErrors(async (req, res) => {
+    const limit = Number(req.query.limit) || 5;
+    const params = parseAnalyticsParams(req.query);
+    const result = await this.salesService.getTopMealPlans(limit, params);
+    return res.status(OK).json(result);
+  });
+
+  getMostActiveCustomersController = catchErrors(async (req, res) => {
+    const limit = Number(req.query.limit) || 5;
+    const params = parseAnalyticsParams(req.query);
+    const result = await this.salesService.getMostActiveCustomers(
+      limit,
+      params,
+    );
+    return res.status(OK).json(result);
   });
 }
