@@ -15,6 +15,7 @@ export enum FeedbackCategory {
 }
 
 export interface ICustomerFeedback {
+  userId?: mongoose.Types.ObjectId;
   customerName: string;
   email: string;
   category: FeedbackCategory;

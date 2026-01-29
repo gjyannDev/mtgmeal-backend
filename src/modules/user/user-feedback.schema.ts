@@ -5,6 +5,10 @@ import {
 } from "./types/customer-feedback.types";
 
 export const CreateCustomerFeedbackSchema = z.object({
+  userId: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid user ID")
+    .optional(),
   customerName: z.string().min(1, "Customer name is required"),
   email: z.string().email("Invalid email address"),
   category: z.nativeEnum(FeedbackCategory),

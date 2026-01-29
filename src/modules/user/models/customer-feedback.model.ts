@@ -11,6 +11,11 @@ const customerFeedbackSchema = new Schema<
   ICustomerFeedbackModel
 >(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: false,
+    },
     customerName: { type: String, required: true },
     email: { type: String, required: true },
     category: {
