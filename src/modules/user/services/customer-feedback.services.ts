@@ -8,6 +8,7 @@ import {
 } from "../types/customer-feedback.types";
 import { CreateCustomerFeedbackSchema } from "../user-feedback.schema";
 import { z } from "zod";
+import mongoose from "mongoose";
 import SubscriptionRepository from "@/modules/orders/repository/subscription.repository";
 import { SubscriptionStatus } from "@/modules/orders/types/orders.types";
 
@@ -27,10 +28,22 @@ export default class CustomerFeedbackService {
   createFeedback = async (
     data: z.infer<typeof CreateCustomerFeedbackSchema>,
   ) => {
-    return this.feedbackRepository.create({
-      ...data,
+    const payload: any = {
+      customerName: data.customerName,
+      email: data.email,
+      category: data.category,
+      message: data.message,
       status: FeedbackStatus.New,
-    });
+    };
+
+    if (data.userId) {
+      // convert string userId to ObjectId
+      payload.userId = new mongoose.Types.ObjectId(data.userId);
+    }
+
+    return this.feedbackRepository.create(
+      payload as Partial<ICustomerFeedbackDocument>,
+    );
   };
 
   getAllFeedbacks = async (params: {
