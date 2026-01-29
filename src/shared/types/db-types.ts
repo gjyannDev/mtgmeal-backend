@@ -109,5 +109,6 @@ export type UpdateByIdParams<T extends Document> = {
   options?: {
     session?: ClientSession;
     lean?: boolean;
+    new?: boolean;
   };
 };

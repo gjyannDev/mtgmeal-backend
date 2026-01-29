@@ -336,4 +336,63 @@ export default class OrderService {
       orders,
     };
   };
+
+  cancelSubscription = async (subscriptionId: string) => {
+    // Update subscription status to cancelled
+    const subscription = await this.subscriptionRepository.updateById({
+      id: subscriptionId,
+      update: { subscriptionStatus: SubscriptionStatus.Cancelled },
+      options: { new: true },
+    });
+
+    appAssert(subscription, NOT_FOUND, "Subscription not found.");
+
+    // Cancel all scheduled orders for this subscription
+    await this.orderRepository.updateMany({
+      filter: {
+        subscriptionId,
+        orderStatus: OrderStatus.Scheduled,
+      },
+      update: {
+        orderStatus: OrderStatus.Cancelled,
+      },
+    });
+
+    return subscription;
+  };
+
+  getAllSubscriptionsWithUsers = async (params: {
+    page: number;
+    limit: number;
+  }) => {
+    const { page, limit } = params;
+    const skip = (page - 1) * limit;
+
+    const [allSubscriptions, total] = await Promise.all([
+      this.subscriptionCrud.findAllDataInCollection({
+        filter: {},
+        options: {
+          sort: { createdAt: -1 },
+          lean: true,
+          populate: {
+            path: "userId",
+            select: "_id email verified role createdAt updatedAt",
+          },
+        },
+      }),
+      this.subscriptionRepository.countDoc({ filter: {} }),
+    ]);
+
+    const subscriptions = allSubscriptions.slice(skip, skip + limit);
+
+    return {
+      subscriptions,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  };
 }
