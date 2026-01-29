@@ -279,4 +279,182 @@ export default class UserManagementService {
 
     appAssert(false, BAD_REQUEST, "Invalid user role");
   };
+
+  /**
+   * Update admin or kitchen user
+   */
+  updateAdminUser = async (
+    userId: string,
+    data: {
+      email?: string;
+      profile?: Partial<z.infer<typeof CreateAdminUserSchema>["profile"]>;
+    },
+  ) => {
+    return this.userCrud.withTransaction(async (session) => {
+      const user = await this.userRepository.findById({ id: userId });
+      appAssert(user, NOT_FOUND, "User not found");
+      appAssert(
+        user.role === UserRole.Admin || user.role === UserRole.Kitchen,
+        BAD_REQUEST,
+        "User is not an admin or kitchen user",
+      );
+
+      // Update email if provided
+      if (data.email && data.email !== user.email) {
+        const existingUser = await this.userRepository.checkIfUserExist(
+          data.email,
+        );
+        appAssert(
+          !existingUser,
+          CONFLICT,
+          "Email already in use",
+          AppErrorCode.EmailAlreadyInUse,
+        );
+
+        await this.userRepository.updateById({
+          id: userId,
+          update: { email: data.email },
+          options: { session },
+        });
+      }
+
+      // Update profile if provided
+      if (data.profile) {
+        const profile = await this.adminProfileRepository.findOne({
+          filter: { userId },
+        });
+        appAssert(profile, NOT_FOUND, "Admin profile not found");
+
+        await this.adminProfileRepository.updateById({
+          id: String(profile._id),
+          update: data.profile,
+          options: { session },
+        });
+      }
+
+      // Get updated user with profile
+      const updatedUser = await this.userRepository.findById({ id: userId });
+      const updatedProfile = await this.adminProfileRepository.findOne({
+        filter: { userId },
+        options: { lean: true },
+      });
+
+      return {
+        user: updatedUser?.omitPassword(),
+        profile: updatedProfile,
+      };
+    });
+  };
+
+  /**
+   * Update rider user
+   */
+  updateRiderUser = async (
+    userId: string,
+    data: {
+      email?: string;
+      profile?: Partial<z.infer<typeof CreateRiderUserSchema>["profile"]>;
+    },
+  ) => {
+    return this.userCrud.withTransaction(async (session) => {
+      const user = await this.userRepository.findById({ id: userId });
+      appAssert(user, NOT_FOUND, "User not found");
+      appAssert(
+        user.role === UserRole.Rider,
+        BAD_REQUEST,
+        "User is not a rider",
+      );
+
+      // Update email if provided
+      if (data.email && data.email !== user.email) {
+        const existingUser = await this.userRepository.checkIfUserExist(
+          data.email,
+        );
+        appAssert(
+          !existingUser,
+          CONFLICT,
+          "Email already in use",
+          AppErrorCode.EmailAlreadyInUse,
+        );
+
+        await this.userRepository.updateById({
+          id: userId,
+          update: { email: data.email },
+          options: { session },
+        });
+      }
+
+      // Update profile if provided
+      if (data.profile) {
+        const profile = await this.riderProfileRepository.findOne({
+          filter: { userId },
+        });
+        appAssert(profile, NOT_FOUND, "Rider profile not found");
+
+        await this.riderProfileRepository.updateById({
+          id: String(profile._id),
+          update: data.profile,
+          options: { session },
+        });
+      }
+
+      // Get updated user with profile
+      const updatedUser = await this.userRepository.findById({ id: userId });
+      const updatedProfile = await this.riderProfileRepository.findOne({
+        filter: { userId },
+        options: { lean: true },
+      });
+
+      return {
+        user: updatedUser?.omitPassword(),
+        profile: updatedProfile,
+      };
+    });
+  };
+
+  /**
+   * Delete staff user
+   */
+  deleteStaffUser = async (userId: string) => {
+    return this.userCrud.withTransaction(async (session) => {
+      const user = await this.userRepository.findById({ id: userId });
+      appAssert(user, NOT_FOUND, "User not found");
+      appAssert(
+        user.role !== UserRole.Customer,
+        BAD_REQUEST,
+        "Cannot delete customer user through this endpoint",
+      );
+
+      // Delete profile first
+      if (user.role === UserRole.Rider) {
+        const profile = await this.riderProfileRepository.findOne({
+          filter: { userId },
+        });
+        if (profile) {
+          await this.riderProfileRepository.deleteById({
+            id: String(profile._id),
+            session,
+          });
+        }
+      } else if (
+        user.role === UserRole.Admin ||
+        user.role === UserRole.Kitchen
+      ) {
+        const profile = await this.adminProfileRepository.findOne({
+          filter: { userId },
+        });
+        if (profile) {
+          await this.adminProfileRepository.deleteById({
+            id: String(profile._id),
+            session,
+          });
+        }
+      }
+
+      // Delete user
+      await this.userRepository.deleteById({ id: userId, session });
+
+      return { message: "User deleted successfully" };
+    });
+  };
 }

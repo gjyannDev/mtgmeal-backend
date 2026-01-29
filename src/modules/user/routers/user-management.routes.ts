@@ -63,4 +63,21 @@ userManagementRouter.patch(
   userManagementController.toggleUserStatusController,
 );
 
+// Update staff user
+userManagementRouter.patch(
+  "/staff/admin/:userId",
+  userManagementController.updateAdminUserController,
+);
+
+userManagementRouter.patch(
+  "/staff/rider/:userId",
+  userManagementController.updateRiderUserController,
+);
+
+// Delete staff user
+userManagementRouter.delete(
+  "/staff/:userId",
+  userManagementController.deleteStaffUserController,
+);
+
 export default userManagementRouter;

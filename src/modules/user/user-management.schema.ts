@@ -55,6 +55,16 @@ export const CreateStaffUserSchema = z.discriminatedUnion("role", [
 export const UpdateAdminProfileSchema = AdminProfileSchema.partial();
 export const UpdateRiderProfileSchema = RiderProfileSchema.partial();
 
+export const UpdateAdminUserSchema = z.object({
+  email: z.string().email("Invalid email address").optional(),
+  profile: UpdateAdminProfileSchema.optional(),
+});
+
+export const UpdateRiderUserSchema = z.object({
+  email: z.string().email("Invalid email address").optional(),
+  profile: UpdateRiderProfileSchema.optional(),
+});
+
 // Query schema for getting users
 export const GetStaffUsersQuerySchema = z.object({
   role: z.nativeEnum(UserRole).optional(),
