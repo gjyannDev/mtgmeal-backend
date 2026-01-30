@@ -1,8 +1,13 @@
-import paymongoClient from "../../../config/api/paymongo-client";
+import paymongoClient, {
+  paymongoRefundClient,
+} from "../../../config/api/paymongo-client";
 import { APP_ORIGIN } from "../../../config/env";
 import {
+  CreateRefundValueTypes,
   CreateSessionValueTypes,
   PaymongoCreateSessionAttributes,
+  PaymongoRefundAttributes,
+  PaymongoRefundResponse,
 } from "../payment.schema";
 
 const cancelUrl = `${APP_ORIGIN}/checkout/cancel`;
@@ -73,4 +78,28 @@ export const createPaymongoCheckoutSessionService = async (
   );
 
   return create_checkout_session.data;
+};
+
+export const createPaymongoRefundService = async (
+  refundData: CreateRefundValueTypes,
+): Promise<PaymongoRefundResponse> => {
+  const { paymentId, amount, reason, notes, metadata } = refundData;
+
+  const attributes_data: PaymongoRefundAttributes = {
+    data: {
+      attributes: {
+        ...(amount && { amount }),
+        ...(reason && { reason }),
+        ...(notes && { notes }),
+        ...(metadata && { metadata }),
+      },
+    },
+  };
+
+  const create_refund = await paymongoRefundClient.post(
+    `/refunds`,
+    attributes_data,
+  );
+
+  return create_refund.data;
 };

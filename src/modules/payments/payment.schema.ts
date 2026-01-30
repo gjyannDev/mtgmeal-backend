@@ -103,6 +103,55 @@ export const PaymongoCreateSessionPayload = z.object({
   }),
 });
 
+// Schema for creating a refund
+export const CreateRefundSchema = z.object({
+  paymentId: z.string().min(1, "Payment ID is required"),
+  amount: z.number().int().positive().optional(),
+  reason: z
+    .enum(["duplicate", "fraudulent", "requested_by_customer", "others"])
+    .optional(),
+  notes: z.string().max(500).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
+});
+
+// Schema for Paymongo refund attributes (what we send to API)
+export const PaymongoRefundAttributesSchema = z.object({
+  data: z.object({
+    attributes: z.object({
+      amount: z.number().int().positive().optional(),
+      reason: z.string().optional(),
+      notes: z.string().optional(),
+      metadata: z.record(z.string(), z.any()).optional(),
+    }),
+  }),
+});
+
+// Schema for Paymongo refund response (what we get from API)
+export const PaymongoRefundResponseSchema = z.object({
+  data: z.object({
+    id: z.string(),
+    type: z.literal("refund"),
+    attributes: z.object({
+      amount: z.number(),
+      currency: z.string(),
+      livemode: z.boolean(),
+      notes: z.string(),
+      payment_id: z.string(),
+      payout_id: z.string().nullable(),
+      reason: z.string(),
+      status: z.enum(["pending", "succeeded", "failed"]),
+      created_at: z.number(),
+      updated_at: z.number(),
+    }),
+  }),
+});
+
+// Schema for list refunds response
+export const PaymongoRefundListResponseSchema = z.object({
+  data: z.array(PaymongoRefundResponseSchema.shape.data),
+});
+
+//Typpescript types for checkout session
 export type CreateSessionValueTypes = z.infer<typeof CreateSessionSchema>;
 
 export type PaymongoCreateSessionAttributes = z.infer<
@@ -110,3 +159,15 @@ export type PaymongoCreateSessionAttributes = z.infer<
 >;
 
 export type MetaDataValueTypes = z.infer<typeof MetaDataSchema>;
+
+//Typescript types for refund api
+export type CreateRefundValueTypes = z.infer<typeof CreateRefundSchema>;
+export type PaymongoRefundAttributes = z.infer<
+  typeof PaymongoRefundAttributesSchema
+>;
+export type PaymongoRefundResponse = z.infer<
+  typeof PaymongoRefundResponseSchema
+>;
+export type PaymongoRefundListResponse = z.infer<
+  typeof PaymongoRefundListResponseSchema
+>;
