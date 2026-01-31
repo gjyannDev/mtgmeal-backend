@@ -184,7 +184,15 @@ export default class OrderService {
     pageIndex,
     pageSize,
   }: DKVOrderTableParams) => {
-    const query: Record<string, any> = {};
+    const query: Record<string, any> = {
+      orderStatus: {
+        $nin: [
+          OrderStatus.Cancelled,
+          OrderStatus.PickedUp,
+          OrderStatus.Delivered,
+        ],
+      },
+    };
 
     if (kitchenDate) {
       query.kitchenDate = parseEncodedQueryDateToISO(kitchenDate);
