@@ -25,6 +25,7 @@ import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
 import { createPaymongoRefundService } from "@/modules/payments/services/payment.services";
 import { PaymongoRefundResponse } from "@/modules/payments/payment.schema";
+import { toCentavos } from "@/utils/utils";
 
 export default class AdminOrderService {
   private readonly cancellationRequestCrud: BaseService<ICancellationRequestDocument>;
@@ -265,6 +266,8 @@ export default class AdminOrderService {
 
       let refundResponse: PaymongoRefundResponse | null = null;
 
+      const refundAmountToCentavos = toCentavos(request.refundAmount);
+
       if (
         status === CancellationRequestStatus.Approved &&
         request.refundAmount > 0
@@ -273,7 +276,7 @@ export default class AdminOrderService {
         try {
           refundResponse = await createPaymongoRefundService({
             paymentId: request.paymentIntentId,
-            amount: request.refundAmount * 100, // Convert to centavos
+            amount: refundAmountToCentavos,
             reason: "requested_by_customer",
             notes: `Cancellation request approved. Days remaining: ${request.daysRemaining}`,
             metadata: {

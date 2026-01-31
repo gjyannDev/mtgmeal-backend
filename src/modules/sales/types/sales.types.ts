@@ -25,6 +25,7 @@ export interface AnalyticsFilterParams {
 export interface ISaleTransaction {
   userId: mongoose.Schema.Types.ObjectId;
   paymentIntentId: string;
+  paymentId: string;
   paymentEventId: string;
   amount: number;
   currency: string;
@@ -67,10 +68,12 @@ export interface SaleTransactionsResponse {
 export type PaymentWebhookJob = {
   sessionData: any;
   paymentEventId: string;
+  paymentId: string;
 };
 
 export type SaveSaleTransaction = {
   checkoutData: SessionData;
   paymentEventId: string;
   session: ClientSession;
+  paymentId: string;
 };

@@ -88,6 +88,7 @@ export const createPaymongoRefundService = async (
   const attributes_data: PaymongoRefundAttributes = {
     data: {
       attributes: {
+        payment_id: paymentId,
         ...(amount && { amount }),
         ...(reason && { reason }),
         ...(notes && { notes }),
@@ -96,10 +97,20 @@ export const createPaymongoRefundService = async (
     },
   };
 
-  const create_refund = await paymongoRefundClient.post(
-    `/refunds`,
-    attributes_data,
-  );
+  try {
+    const create_refund = await paymongoRefundClient.post(
+      `/refunds`,
+      attributes_data,
+    );
+    return create_refund.data;
+  } catch (error: any) {
+    console.error("Paymongo refund error details:", {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      errors: error.response?.data?.errors,
+      data: error.response?.data,
+    });
 
-  return create_refund.data;
+    throw error;
+  }
 };

@@ -118,6 +118,7 @@ export const CreateRefundSchema = z.object({
 export const PaymongoRefundAttributesSchema = z.object({
   data: z.object({
     attributes: z.object({
+      payment_id: z.string(),
       amount: z.number().int().positive().optional(),
       reason: z.string().optional(),
       notes: z.string().optional(),

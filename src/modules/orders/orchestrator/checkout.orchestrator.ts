@@ -20,7 +20,7 @@ const kitchenStockRepository = new KitchenStockRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
-  weeklyMenuRepository
+  weeklyMenuRepository,
 );
 
 const salesService = new SalesService();
@@ -28,7 +28,7 @@ const orderService = new OrderService(
   orderRepository,
   subscriptionRepository,
   mealPlanService,
-  kitchenStockRepository
+  kitchenStockRepository,
 );
 
 /**
@@ -39,6 +39,7 @@ const orderService = new OrderService(
 export const handleCheckoutProcessPaid = async ({
   sessionData,
   paymentEventId,
+  paymentId,
 }: HandleCheckoutProccessParams) => {
   const session = await mongoose.startSession();
 
@@ -51,12 +52,13 @@ export const handleCheckoutProcessPaid = async ({
             checkoutData: sessionData,
             paymentEventId,
             session,
+            paymentId,
           });
 
         appAssert(
           saleTransaction,
           NOT_FOUND,
-          "Failed to create sale transaction"
+          "Failed to create sale transaction",
         );
 
         // 2) Create subscription
@@ -89,7 +91,7 @@ export const handleCheckoutProcessPaid = async ({
         readPreference: "primary",
         readConcern: { level: "local" },
         writeConcern: { w: "majority" },
-      }
+      },
     );
 
     if (!result) {
@@ -108,7 +110,7 @@ export const handleCheckoutProcessPaid = async ({
       saleTransaction?.paymentIntentId ?? "unknown",
       created,
       subscription?._id?.toString() ?? "unknown",
-      Array.isArray(orders) ? orders.length : 0
+      Array.isArray(orders) ? orders.length : 0,
     );
 
     return result;
@@ -121,7 +123,7 @@ export const handleCheckoutProcessPaid = async ({
     } catch (e) {
       logger.warn(
         "Failed to end session cleanly: %s",
-        (e as Error)?.message ?? e
+        (e as Error)?.message ?? e,
       );
     }
   }

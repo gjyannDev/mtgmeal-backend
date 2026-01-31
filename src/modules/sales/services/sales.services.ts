@@ -20,6 +20,7 @@ export default class SalesService {
     checkoutData,
     paymentEventId,
     session,
+    paymentId,
   }: SaveSaleTransaction): Promise<SaleTransactionsResponse> => {
     const intent = checkoutData.payment_intent;
     const paymentIntentId = intent.id;
@@ -60,6 +61,7 @@ export default class SalesService {
       $setOnInsert: {
         paymentIntentId: paymentIntentId,
         paymentEventId: paymentEventId,
+        paymentId: paymentId,
         transactionDate: new Date().toISOString().split("T")[0],
       },
     };

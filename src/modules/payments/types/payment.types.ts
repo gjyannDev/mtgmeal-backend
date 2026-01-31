@@ -118,4 +118,5 @@ export type SessionData = {
 export type HandleCheckoutProccessParams = {
   sessionData: SessionData;
   paymentEventId: string;
+  paymentId: string;
 };
