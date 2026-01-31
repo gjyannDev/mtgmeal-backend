@@ -13,7 +13,7 @@ const DKVSortQuerySchema = z.object({
 });
 
 export const PaginatedDKVQuerySchema = PaginationQuerySchema.and(
-  DKVFilterQuerySchema
+  DKVFilterQuerySchema,
 )
   .and(DKVSortQuerySchema)
   .transform((query) => {
@@ -28,3 +28,42 @@ export const PaginatedDKVQuerySchema = PaginationQuerySchema.and(
       } as Record<string, 1 | -1>,
     };
   });
+
+// ============ Cancellation Request Schemas ============
+export const CancellationReasonEnum = z.enum([
+  "change_of_plans",
+  "unsatisfied",
+  "too_expensive",
+  "found_better_option",
+  "personal_reasons",
+  "other",
+]);
+
+export const CancellationRequestStatusEnum = z.enum([
+  "pending",
+  "approved",
+  "rejected",
+]);
+
+export const CreateCancellationRequestSchema = z.object({
+  subscriptionId: z.string().min(1, "Subscription ID is required"),
+  reason: CancellationReasonEnum,
+  reasonDetails: z.string().max(500).optional(),
+});
+
+export const ProcessCancellationRequestSchema = z.object({
+  status: z.enum(["approved", "rejected"]),
+  adminNotes: z.string().max(500).optional(),
+});
+
+export const GetCancellationRequestsQuerySchema = PaginationQuerySchema.extend({
+  status: CancellationRequestStatusEnum.optional(),
+});
+
+// ============ Delivered Orders Schemas ============
+export const GetDeliveredOrdersQuerySchema = PaginationQuerySchema.extend({
+  deliveryArea: z.string().optional(),
+  deliveryWindow: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+});

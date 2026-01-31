@@ -1,0 +1,94 @@
+import { Router } from "express";
+import AdminOrderController from "../controllers/admin-orders.controller";
+import AdminOrderService from "../services/admin-orders.services";
+import CancellationRequestRepository from "../repository/cancellation-request.repository";
+import SubscriptionRepository from "../repository/subscription.repository";
+import OrderRepository from "../repository/order.repository";
+import DeliveryTaskRepository from "@/modules/delivery/repository/delivery-task.repository";
+import RiderProfileRepository from "@/modules/delivery/repository/rider-profile.repository";
+import { validateRequest } from "@/middleware/validate-request.middleware";
+import {
+  CreateCancellationRequestSchema,
+  ProcessCancellationRequestSchema,
+  GetCancellationRequestsQuerySchema,
+  GetDeliveredOrdersQuerySchema,
+} from "../order.schema";
+import { z } from "zod";
+import {
+  ParamsRequestIdSchema,
+  ParamsTaskIdSchema,
+} from "@/shared/schema/common.schema";
+
+const adminOrdersRouter = Router();
+
+// Initialize repositories
+const cancellationRequestRepository = new CancellationRequestRepository();
+const subscriptionRepository = new SubscriptionRepository();
+const orderRepository = new OrderRepository();
+const deliveryTaskRepository = new DeliveryTaskRepository();
+
+// Initialize service
+const adminOrderService = new AdminOrderService(
+  cancellationRequestRepository,
+  subscriptionRepository,
+  orderRepository,
+  deliveryTaskRepository,
+);
+
+// Initialize controller
+const adminOrderController = new AdminOrderController(adminOrderService);
+
+// ============ Cancellation Request Routes ============
+
+// Create cancellation request (Customer endpoint)
+adminOrdersRouter.post(
+  "/cancellation-requests",
+  validateRequest({ body: CreateCancellationRequestSchema }),
+  adminOrderController.createCancellationRequestController,
+);
+
+// Get all cancellation requests (Admin endpoint)
+adminOrdersRouter.get(
+  "/cancellation-requests",
+  validateRequest({ query: GetCancellationRequestsQuerySchema }),
+  adminOrderController.getCancellationRequestsController,
+);
+
+// Get cancellation request by ID
+adminOrdersRouter.get(
+  "/cancellation-requests/:requestId",
+  validateRequest({
+    params: ParamsRequestIdSchema,
+  }),
+  adminOrderController.getCancellationRequestByIdController,
+);
+
+// Process cancellation request (Admin endpoint)
+adminOrdersRouter.patch(
+  "/cancellation-requests/:requestId/process",
+  validateRequest({
+    params: ParamsRequestIdSchema,
+    body: ProcessCancellationRequestSchema,
+  }),
+  adminOrderController.processCancellationRequestController,
+);
+
+// ============ Delivered Orders Routes ============
+
+// Get all delivered orders (Admin endpoint)
+adminOrdersRouter.get(
+  "/delivered-orders",
+  validateRequest({ query: GetDeliveredOrdersQuerySchema }),
+  adminOrderController.getDeliveredOrdersController,
+);
+
+// Get delivered order by ID
+adminOrdersRouter.get(
+  "/delivered-orders/:taskId",
+  validateRequest({
+    params: ParamsTaskIdSchema,
+  }),
+  adminOrderController.getDeliveredOrderByIdController,
+);
+
+export default adminOrdersRouter;
