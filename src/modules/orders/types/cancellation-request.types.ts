@@ -29,7 +29,7 @@ export interface ICancellationRequest {
   totalAmount: number;
   amountUsed: number;
   refundAmount: number;
-  paymentIntentId: string;
+  paymentId: string;
   status: CancellationRequestStatus;
   processedAt?: Date;
   processedBy?: mongoose.Types.ObjectId;

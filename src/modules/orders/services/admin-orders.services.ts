@@ -1,4 +1,3 @@
-import { DateTime } from "luxon";
 import mongoose from "mongoose";
 import BaseService from "@/shared/BaseService";
 import CancellationRequestRepository from "../repository/cancellation-request.repository";
@@ -25,7 +24,6 @@ import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
 import { createPaymongoRefundService } from "@/modules/payments/services/payment.services";
 import { PaymongoRefundResponse } from "@/modules/payments/payment.schema";
-import { toCentavos } from "@/utils/utils";
 
 export default class AdminOrderService {
   private readonly cancellationRequestCrud: BaseService<ICancellationRequestDocument>;
@@ -107,7 +105,7 @@ export default class AdminOrderService {
       options: {
         populate: {
           path: "saleTransactionId",
-          select: "amount paymentIntentId",
+          select: "amount paymentId",
         },
         lean: true,
       },
@@ -152,7 +150,7 @@ export default class AdminOrderService {
     console.log("DEBUG - Refund calculation result:", refundCalc);
 
     // Get payment intent ID from sale transaction
-    const paymentIntentId = saleTransaction?.paymentIntentId || "";
+    const paymentId = saleTransaction?.paymentId || "";
 
     // Create cancellation request
     const cancellationRequest = await this.cancellationRequestRepository.create(
@@ -167,7 +165,7 @@ export default class AdminOrderService {
         totalAmount: refundCalc.totalAmount,
         amountUsed: refundCalc.amountUsed,
         refundAmount: refundCalc.refundAmount,
-        paymentIntentId,
+        paymentId,
         status: CancellationRequestStatus.Pending,
       },
     );
@@ -266,8 +264,6 @@ export default class AdminOrderService {
 
       let refundResponse: PaymongoRefundResponse | null = null;
 
-      const refundAmountToCentavos = toCentavos(request.refundAmount);
-
       if (
         status === CancellationRequestStatus.Approved &&
         request.refundAmount > 0
@@ -275,8 +271,8 @@ export default class AdminOrderService {
         // Process refund via Paymongo
         try {
           refundResponse = await createPaymongoRefundService({
-            paymentId: request.paymentIntentId,
-            amount: refundAmountToCentavos,
+            paymentId: request.paymentId,
+            amount: request.refundAmount,
             reason: "requested_by_customer",
             notes: `Cancellation request approved. Days remaining: ${request.daysRemaining}`,
             metadata: {
