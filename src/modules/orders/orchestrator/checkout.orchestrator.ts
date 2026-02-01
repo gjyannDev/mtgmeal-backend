@@ -11,17 +11,30 @@ import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
 import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
+import NotificationService from "@/modules/notifications/services/notification.services";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import { sseService } from "@/modules/notifications/config/sse.instance";
+import UserRepository from "@/modules/user/repository/user.repository";
 
 const orderRepository = new OrderRepository();
 const subscriptionRepository = new SubscriptionRepository();
 const mealPlanRepository = new MealPlanRepository();
 const weeklyMenuRepository = new WeeklyMenuRepository();
 const kitchenStockRepository = new KitchenStockRepository();
+const userRepository = new UserRepository();
+const notificationRepository = new NotificationRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
   weeklyMenuRepository,
 );
+
+const notificationService = new NotificationService(
+  notificationRepository,
+  sseService,
+);
+const notificationHandler = new NotificationHandler(notificationService);
 
 const salesService = new SalesService();
 const orderService = new OrderService(
@@ -70,7 +83,32 @@ export const handleCheckoutProcessPaid = async ({
 
         appAssert(subscription, NOT_FOUND, "Failed to create subscription");
 
-        // 3) Create orders
+        // 3) Get user info for notification
+        const user = await userRepository.findById({
+          id: subscription.userId.toString(),
+          options: { select: "email", lean: true },
+        });
+
+        // 4) Send subscription notification to admins
+        if (user) {
+          try {
+            await notificationHandler.createCustomerSubscriptionNotification({
+              customerId: subscription.userId.toString(),
+              customerName: sessionData.billing.name,
+              customerEmail: user.email || sessionData.billing.email,
+              subscriptionType: subscription.mealPlanName,
+              startDate: subscription.startDate.toISOString().split("T")[0],
+            });
+          } catch (notifError) {
+            // Log but don't fail transaction if notification fails
+            logger.warn(
+              "Failed to create subscription notification: %s",
+              (notifError as Error)?.message ?? notifError,
+            );
+          }
+        }
+
+        // 5) Create orders
         const orders = await orderService.createOrdersService({
           subscriptionData: subscription,
           saleTransactionData: saleTransaction,

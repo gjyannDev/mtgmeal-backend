@@ -24,16 +24,26 @@ import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
 import { createPaymongoRefundService } from "@/modules/payments/services/payment.services";
 import { PaymongoRefundResponse } from "@/modules/payments/payment.schema";
+import UserRepository from "@/modules/user/repository/user.repository";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
+import NotificationService from "@/modules/notifications/services/notification.services";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import { sseService } from "@/modules/notifications/config/sse.instance";
+import { logger } from "@/utils/logs.utils";
+import AddressRepository from "@/modules/user/repository/address.repository";
 
 export default class AdminOrderService {
   private readonly cancellationRequestCrud: BaseService<ICancellationRequestDocument>;
   private readonly subscriptionCrud: BaseService<ISubscriptionDocument>;
+  private readonly notificationHandler: NotificationHandler;
 
   constructor(
     private readonly cancellationRequestRepository: CancellationRequestRepository,
     private readonly subscriptionRepository: SubscriptionRepository,
     private readonly orderRepository: OrderRepository,
     private readonly deliveryTaskRepository: DeliveryTaskRepository,
+    private readonly userRepository: UserRepository,
+    private readonly addressRepository: AddressRepository,
   ) {
     this.cancellationRequestCrud =
       new BaseService<ICancellationRequestDocument>(
@@ -42,6 +52,14 @@ export default class AdminOrderService {
     this.subscriptionCrud = new BaseService<ISubscriptionDocument>(
       subscriptionRepository,
     );
+
+    // Initialize notification handler
+    const notificationRepository = new NotificationRepository();
+    const notificationService = new NotificationService(
+      notificationRepository,
+      sseService,
+    );
+    this.notificationHandler = new NotificationHandler(notificationService);
   }
 
   // ============ Refund Calculation ============
@@ -169,6 +187,40 @@ export default class AdminOrderService {
         status: CancellationRequestStatus.Pending,
       },
     );
+
+    const user = await this.userRepository.findById({
+      id: subscription.userId.toString(),
+      options: { select: "email", lean: true },
+    });
+
+    // Get user's default address for customer name
+    const address = await this.addressRepository.findOne({
+      filter: {
+        userId: subscription.userId,
+        isDefault: true,
+      },
+      options: { select: "fullName", lean: true },
+    });
+
+    if (user) {
+      try {
+        await this.notificationHandler.createCancellationRequestNotification({
+          customerId: subscription.userId.toString(),
+          customerName: address?.fullName || user.email,
+          customerEmail: user.email,
+          subscriptionId: subscriptionId,
+          subscriptionType: subscription.mealPlanName,
+          reason: reasonDetails || reason,
+          requestedAt: new Date().toISOString(),
+        });
+      } catch (notifError) {
+        // Log but don't fail if notification fails
+        logger.warn(
+          "Failed to create cancellation request notification: %s",
+          (notifError as Error)?.message ?? notifError,
+        );
+      }
+    }
 
     return cancellationRequest;
   };

@@ -18,6 +18,8 @@ import {
   ParamsRequestIdSchema,
   ParamsTaskIdSchema,
 } from "@/shared/schema/common.schema";
+import UserRepository from "@/modules/user/repository/user.repository";
+import AddressRepository from "@/modules/user/repository/address.repository";
 
 const adminOrdersRouter = Router();
 
@@ -26,6 +28,8 @@ const cancellationRequestRepository = new CancellationRequestRepository();
 const subscriptionRepository = new SubscriptionRepository();
 const orderRepository = new OrderRepository();
 const deliveryTaskRepository = new DeliveryTaskRepository();
+const userRepository = new UserRepository();
+const addressRepository = new AddressRepository();
 
 // Initialize service
 const adminOrderService = new AdminOrderService(
@@ -33,6 +37,8 @@ const adminOrderService = new AdminOrderService(
   subscriptionRepository,
   orderRepository,
   deliveryTaskRepository,
+  userRepository,
+  addressRepository,
 );
 
 // Initialize controller

@@ -34,7 +34,7 @@ import StockAlertController from "@/modules/inventory/controllers/stock.alert.co
 import StockAlertService from "@/modules/inventory/services/stock.alert.services";
 import NotificationRepository from "@/modules/notifications/repository/notification.repository";
 import NotificationService from "@/modules/notifications/services/notification.services";
-import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 import { sseService } from "@/modules/notifications/config/sse.instance";
 
 // NEW: Import stock alert dependencies
@@ -58,34 +58,32 @@ const inventoryService = new InventoryService(
   itemRepository,
   mealRepository,
   mealCategoryRepository,
-  mealPlanMealRepository
+  mealPlanMealRepository,
 );
 
 const kitchenStockService = new KitchenStockService(
   kitchenStockRepository,
   itemRepository,
   orderRepository,
-  inventoryDeductionRepository
+  inventoryDeductionRepository,
 );
 
 // NEW: Stock alert services
 const twoWeekForecastService = new TwoWeekForecastService(
   orderRepository,
-  itemRepository
+  itemRepository,
 );
 
 const notificationService = new NotificationService(
   notificationRepository,
-  sseService
+  sseService,
 );
-const stockNotificationHandler = new StockNotificationHandler(
-  notificationService
-);
+const stockNotificationHandler = new NotificationHandler(notificationService);
 
 const stockAlertService = new StockAlertService(
   notificationRepository,
   twoWeekForecastService,
-  stockNotificationHandler
+  stockNotificationHandler,
 );
 
 // Existing controllers
@@ -95,7 +93,7 @@ const kitchenStockController = new KitchenStockController(kitchenStockService);
 // NEW: Stock alert controller
 const stockAlertController = new StockAlertController(
   stockAlertService,
-  twoWeekForecastService
+  twoWeekForecastService,
 );
 
 // ============================================
@@ -108,61 +106,61 @@ inventoryRouter.get(
   validateRequest({
     query: PaginatedItemQuerySchema,
   }),
-  inventoryController.getAllItemController
+  inventoryController.getAllItemController,
 );
 inventoryRouter.get(
   "/inventory-meals/get",
   validateRequest({
     query: PaginatedMealQuerySchema,
   }),
-  inventoryController.getAllMealController
+  inventoryController.getAllMealController,
 );
 inventoryRouter.get(
   "/inventory-meal-category/table",
   validateRequest({
     query: PaginatedMealCategoryQuerySchema,
   }),
-  inventoryController.getTabeDataMealCategoryController
+  inventoryController.getTabeDataMealCategoryController,
 );
 inventoryRouter.get(
   "/inventory-meal-category/get-all",
-  inventoryController.getAllMealCategoryOptionsController
+  inventoryController.getAllMealCategoryOptionsController,
 );
 inventoryRouter.get(
   "/inventory-items/get-options",
-  inventoryController.getItemOptionsController
+  inventoryController.getItemOptionsController,
 );
 inventoryRouter.get(
   "/inventory-items/item/:id",
   validateRequest({
     params: ParamsIdSchema,
   }),
-  inventoryController.getItemByIdController
+  inventoryController.getItemByIdController,
 );
 inventoryRouter.get(
   "/inventory-meal-plan-meals/macro/:id",
   validateRequest({
     params: ParamsIdSchema,
   }),
-  inventoryController.getMealPlanMacrosByIdController
+  inventoryController.getMealPlanMacrosByIdController,
 );
 inventoryRouter.get(
   "/inventory-meal-plan-meals/macros",
   validateRequest({
     query: MacrosByMealIdQuerySchema,
   }),
-  inventoryController.getMacrosPerMealIdController
+  inventoryController.getMacrosPerMealIdController,
 );
 inventoryRouter.get(
   "/inventory-meals/get-options",
-  inventoryController.getMealOptionsController
+  inventoryController.getMealOptionsController,
 );
 inventoryRouter.get(
   "/kitchen-stock/aggregate",
   validateRequest({
     query: AggregatedIngredientSchema,
   }),
-  kitchenStockController.aggregateKitchenIngredientController
+  kitchenStockController.aggregateKitchenIngredientController,
 );
 
 //Post
@@ -171,35 +169,35 @@ inventoryRouter.post(
   validateRequest({
     body: CreateItemSchema,
   }),
-  inventoryController.createItemController
+  inventoryController.createItemController,
 );
 inventoryRouter.post(
   "/inventory-meals/create",
   validateRequest({
     body: CreateMealSchema,
   }),
-  inventoryController.createMealController
+  inventoryController.createMealController,
 );
 inventoryRouter.post(
   "/inventory-meal-category",
   validateRequest({
     body: CreateMealCategorySchema,
   }),
-  inventoryController.createMealCategoryController
+  inventoryController.createMealCategoryController,
 );
 inventoryRouter.post(
   "/inventory-meal-plan-meals/assign-macros",
   validateRequest({
     body: CreateMealPlanMealSchema,
   }),
-  inventoryController.assignMacrosMealPlanMeal
+  inventoryController.assignMacrosMealPlanMeal,
 );
 inventoryRouter.post(
   "/kitchen-stock/deduct",
   validateRequest({
     query: DeductKitchenStockSchema,
   }),
-  kitchenStockController.duductEndOfDayKitchenStockController
+  kitchenStockController.duductEndOfDayKitchenStockController,
 );
 
 //Update
@@ -209,7 +207,7 @@ inventoryRouter.patch(
     body: UpdateItemSchema,
     params: ParamsIdSchema,
   }),
-  inventoryController.updateItemController
+  inventoryController.updateItemController,
 );
 inventoryRouter.patch(
   "/inventory-meals/:id/update",
@@ -217,7 +215,7 @@ inventoryRouter.patch(
     body: UpdateMealSchema,
     params: ParamsIdSchema,
   }),
-  inventoryController.updateMealController
+  inventoryController.updateMealController,
 );
 inventoryRouter.patch(
   "/inventory-meal-category/:id",
@@ -225,7 +223,7 @@ inventoryRouter.patch(
     body: UpdateMealCategorySchema,
     params: ParamsIdSchema,
   }),
-  inventoryController.updateMealCategoryController
+  inventoryController.updateMealCategoryController,
 );
 inventoryRouter.patch(
   "/inventory-meal-plan-meals/macro/:id",
@@ -233,7 +231,7 @@ inventoryRouter.patch(
     body: UpdateMealPlanMealSchema,
     params: ParamsIdSchema,
   }),
-  inventoryController.updateMacrosController
+  inventoryController.updateMacrosController,
 );
 
 //! need to make sure that you cannot delete items that is used by meal library
@@ -243,14 +241,14 @@ inventoryRouter.patch(
   validateRequest({
     params: ParamsIdSchema,
   }),
-  inventoryController.deleteItemController
+  inventoryController.deleteItemController,
 );
 inventoryRouter.patch(
   "/inventory-meals/:id/delete",
   validateRequest({
     params: ParamsIdSchema,
   }),
-  inventoryController.deleteMealAndCascadeMacrosController
+  inventoryController.deleteMealAndCascadeMacrosController,
 );
 
 // Hard Delete
@@ -259,7 +257,7 @@ inventoryRouter.delete(
   validateRequest({
     params: ParamsIdSchema,
   }),
-  inventoryController.deleteMealCategoryController
+  inventoryController.deleteMealCategoryController,
 );
 
 // ============================================
@@ -272,7 +270,7 @@ inventoryRouter.delete(
  */
 inventoryRouter.post(
   "/notifications/check",
-  stockAlertController.manualStockCheck
+  stockAlertController.manualStockCheck,
 );
 
 /**
@@ -286,7 +284,7 @@ inventoryRouter.get(
   validateRequest({
     query: StockAlertSummarySchema,
   }),
-  stockAlertController.getStockAlertSummaryController
+  stockAlertController.getStockAlertSummaryController,
 );
 
 inventoryRouter.get(
@@ -294,7 +292,7 @@ inventoryRouter.get(
   validateRequest({
     params: ParamsIdSchema,
   }),
-  stockAlertController.getItemForecast
+  stockAlertController.getItemForecast,
 );
 
 inventoryRouter.get("/low-stock", stockAlertController.getLowStockItems);
