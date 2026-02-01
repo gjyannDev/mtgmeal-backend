@@ -31,6 +31,10 @@ export const buildMatchStage = (conditions: Record<string, any>) => {
       )
         return false;
       return true;
-    })
+    }),
   );
 };
+
+export function toCentavos(amount: number): number {
+  return Math.round(amount * 100);
+}

@@ -4,7 +4,7 @@ import { TwoWeekForecastParams } from "../types/inventory.types";
 import { NOT_FOUND } from "@/constants/httpStatusCode";
 import appAssert from "@/utils/appAssert.utils";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
-import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 import {
   INotificationDocument,
   NotificationStatus,
@@ -32,10 +32,10 @@ export default class StockAlertService {
   constructor(
     private readonly notificationRepository: NotificationRepository,
     private readonly twoWeekForecastService: TwoWeekForecastService,
-    private readonly stockNotificationHandler: StockNotificationHandler
+    private readonly stockNotificationHandler: NotificationHandler,
   ) {
     this.notificationCrud = new BaseService<INotificationDocument>(
-      notificationRepository
+      notificationRepository,
     );
   }
 
@@ -53,7 +53,7 @@ export default class StockAlertService {
     for (const forecast of forecasts) {
       const existingNotification =
         await this.notificationRepository.findActiveNotificationForItem(
-          forecast.itemId
+          forecast.itemId,
         );
 
       // Create/update alerts for any priority except "good"
@@ -130,7 +130,7 @@ export default class StockAlertService {
     }
 
     console.log(
-      `Stock alert check complete: ${forecasts.length} items checked, ${alertsCreated} created, ${alertsUpdated} updated, ${alertsDismissed} dismissed`
+      `Stock alert check complete: ${forecasts.length} items checked, ${alertsCreated} created, ${alertsUpdated} updated, ${alertsDismissed} dismissed`,
     );
 
     return {

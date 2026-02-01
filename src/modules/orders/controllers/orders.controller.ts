@@ -54,4 +54,30 @@ export default class OrderController {
 
     return response.ok(res, orders);
   });
+
+  cancelSubscriptionController = catchErrors(async (req, res) => {
+    const { subscriptionId } = req.params as { subscriptionId: string };
+    appAssert(subscriptionId, NOT_FOUND, "Subscription ID is Missing.");
+
+    const subscription =
+      await this.orderService.cancelSubscription(subscriptionId);
+
+    return response.ok(
+      res,
+      subscription,
+      "Subscription cancelled successfully",
+    );
+  });
+
+  getAllSubscriptionsWithUsersController = catchErrors(async (req, res) => {
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+
+    const result = await this.orderService.getAllSubscriptionsWithUsers({
+      page,
+      limit,
+    });
+
+    return response.ok(res, result);
+  });
 }

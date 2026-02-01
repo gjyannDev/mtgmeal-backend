@@ -17,7 +17,7 @@ const addressRepository = new AddressRepository();
 const userService = new UserService(
   userRepository,
   addressRepository,
-  deliveryAreaRepository
+  deliveryAreaRepository,
 );
 const userController = new UserController(userService);
 
@@ -28,7 +28,7 @@ userRouter.get("/get-address", userController.getDefaultAddressByIdController);
 userRouter.post("/post-address", userController.createAddressController);
 userRouter.patch(
   "/set-default-address/:addressId",
-  userController.setDefaultAddressController
+  userController.setDefaultAddressController,
 );
 userRouter.get("/get-all-area", userController.getAllDeliveryAreaController);
 userRouter.post("/post-area", userController.createDeliveryAreaController);
@@ -38,7 +38,9 @@ userRouter.patch(
     params: ParamsAddressIdSchema,
     body: UpdateAddressSchema,
   }),
-  userController.updateAddressController
+  userController.updateAddressController,
 );
+
+userRouter.get("/customers", userController.getAllCustomersController);
 
 export default userRouter;

@@ -7,7 +7,7 @@ import OrderRepository from "@/modules/orders/repository/order.repository";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
 import StockAlertService from "@/modules/inventory/services/stock.alert.services";
 import { DateTime } from "luxon";
-import StockNotificationHandler from "@/modules/notifications/services/handlers/stock.notification.handler";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 import NotificationRepository from "@/modules/notifications/repository/notification.repository";
 import NotificationService from "@/modules/notifications/services/notification.services";
 import { sseService } from "@/modules/notifications/config/sse.instance";
@@ -41,21 +41,19 @@ const notificationRepository = new NotificationRepository();
 // Initialize services
 const twoWeekForecastService = new TwoWeekForecastService(
   orderRepository,
-  itemRepository
+  itemRepository,
 );
 
 const notificationService = new NotificationService(
   notificationRepository,
-  sseService
+  sseService,
 );
-const stockNotificationHandler = new StockNotificationHandler(
-  notificationService
-);
+const stockNotificationHandler = new NotificationHandler(notificationService);
 
 const stockAlertService = new StockAlertService(
   notificationRepository,
   twoWeekForecastService,
-  stockNotificationHandler
+  stockNotificationHandler,
 );
 
 /**
@@ -101,7 +99,7 @@ agenda.define("check stock alerts", { concurrency: 1 }, async (job: Job) => {
     // If critical alerts were created, could send additional notifications here
     // e.g., send email/SMS to admin for critical items
     const criticalAlerts = result.notifications.filter(
-      (n) => n.priority === "critical"
+      (n) => n.priority === "critical",
     );
 
     if (criticalAlerts.length > 0) {

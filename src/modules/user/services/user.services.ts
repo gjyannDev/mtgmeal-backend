@@ -23,7 +23,7 @@ export default class UserService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly addressRepository: AddressRepository,
-    private readonly deliveryAreaRepository: DeliveryAreaRepository
+    private readonly deliveryAreaRepository: DeliveryAreaRepository,
   ) {
     this.userCrud = new BaseService<IUserDocument>(userRepository);
     this.addressCrud = new BaseService<IAddressDocument>(addressRepository);
@@ -38,7 +38,7 @@ export default class UserService {
     sort: Partial<Record<keyof IAddressDocument, 1 | -1>> = {
       isDefault: -1,
       updatedAt: -1,
-    }
+    },
   ) => {
     return this.addressRepository.getAllAddress(userId, sort);
   };
@@ -52,7 +52,7 @@ export default class UserService {
 
   createAddress = async (
     addressData: AddressValueType,
-    userId: string | mongoose.Types.ObjectId
+    userId: string | mongoose.Types.ObjectId,
   ) => {
     return this.userCrud.withTransaction(
       async (session, registerPostCommit) => {
@@ -71,7 +71,7 @@ export default class UserService {
 
         const address = await this.addressRepository.createAddress(
           data,
-          session
+          session,
         );
         appAssert(address, BAD_REQUEST, "Address not created.");
 
@@ -83,13 +83,13 @@ export default class UserService {
           address,
           created,
         };
-      }
+      },
     );
   };
 
   setDefaultAddress = async (
     userId: string | mongoose.Types.ObjectId,
-    addressId: string
+    addressId: string,
   ) => {
     await this.addressCrud.updateMany({
       filter: {
@@ -170,5 +170,34 @@ export default class UserService {
     appAssert(updateAddress, BAD_REQUEST, "Failed to update");
 
     return updateAddress;
+  };
+
+  getAllCustomers = async (params: { page: number; limit: number }) => {
+    const { page, limit } = params;
+    const skip = (page - 1) * limit;
+
+    const [allCustomers, total] = await Promise.all([
+      this.userRepository.findAllDataInCollection({
+        filter: { role: "customer" },
+        options: {
+          sort: { createdAt: -1 },
+          lean: true,
+          select: "_id email verified role createdAt updatedAt",
+        },
+      }),
+      this.userRepository.countDoc({ filter: { role: "customer" } }),
+    ]);
+
+    const customers = allCustomers.slice(skip, skip + limit);
+
+    return {
+      customers,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   };
 }

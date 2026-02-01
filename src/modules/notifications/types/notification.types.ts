@@ -67,16 +67,17 @@ export interface INotification {
 export interface INotificationMethods {}
 
 export interface INotificationDocument
-  extends INotification,
-    Document,
-    INotificationMethods {
+  extends INotification, Document, INotificationMethods {
   _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface INotificationModel
-  extends Model<INotificationDocument, {}, INotificationMethods> {}
+export interface INotificationModel extends Model<
+  INotificationDocument,
+  {},
+  INotificationMethods
+> {}
 
 // Type-safe metadata interfaces for different categories
 export interface StockNotificationMetadata {
@@ -108,6 +109,47 @@ export interface OrderNotificationMetadata {
   totalAmount: number;
   status: string;
 }
+
+export interface CancellationRequestNotificationMetadata {
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  subscriptionId: string;
+  subscriptionType: string;
+  reason?: string;
+  requestedAt: string;
+}
+
+export interface WeeklyMenuReminderNotificationMetadata {
+  weekStartDate: string;
+  weekEndDate: string;
+  daysUntilDeadline: number;
+}
+
+// Params types for notification handlers
+export type CreateSubscriptionNotificationParams = {
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  subscriptionType: string;
+  startDate: string;
+};
+
+export type CreateCancellationRequestNotificationParams = {
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  subscriptionId: string;
+  subscriptionType: string;
+  reason?: string;
+  requestedAt: string;
+};
+
+export type CreateWeeklyMenuReminderNotificationParams = {
+  weekStartDate: string;
+  weekEndDate: string;
+  daysUntilDeadline: number;
+};
 
 export type CreateStockAlertParams = {
   itemId: mongoose.Types.ObjectId;

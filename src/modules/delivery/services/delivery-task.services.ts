@@ -883,7 +883,24 @@ export default class DeliveryTaskService {
         select: "-__v -createdAt -updatedAt",
       },
     });
-    appAssert(rider, BAD_REQUEST, "Failed to get rider by id.");
+
+    appAssert(rider, BAD_REQUEST, "Rider profile not found.");
+
+    return rider;
+  };
+
+  getRiderProfileByUserId = async (
+    userId: string | mongoose.Types.ObjectId,
+  ) => {
+    const rider = await this.riderProfileCrud.findOne({
+      filter: { userId },
+      options: {
+        lean: true,
+        select: "-__v -createdAt -updatedAt",
+      },
+    });
+
+    appAssert(rider, BAD_REQUEST, "Rider profile not found for this user.");
 
     return rider;
   };

@@ -24,14 +24,14 @@ const kitchenStockRepository = new KitchenStockRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
-  weeklyMenuRepository
+  weeklyMenuRepository,
 );
 
 const orderService = new OrderService(
   orderRepository,
   subscriptionRepository,
   mealPlanService,
-  kitchenStockRepository
+  kitchenStockRepository,
 );
 const orderController = new OrderController(orderService);
 
@@ -40,21 +40,33 @@ ordersRouter.get(
   validateRequest({
     query: PaginatedDKVQuerySchema,
   }),
-  orderController.getDKVOrdersTableDataController
+  orderController.getDKVOrdersTableDataController,
+);
+ordersRouter.get(
+  "/subscriptions",
+  orderController.getAllSubscriptionsWithUsersController,
 );
 ordersRouter.get(
   "/get-subscriptions/:userId/list",
   validateRequest({
     params: ParamsUserIdSchema,
   }),
-  orderController.getAllCustomerSubscriptionsController
+  orderController.getAllCustomerSubscriptionsController,
 );
 ordersRouter.get(
   "/get-orders/:subscriptionId/list",
   validateRequest({
     params: ParamsSubscriptionIdSchema,
   }),
-  orderController.getOrdersSubscriptionController
+  orderController.getOrdersSubscriptionController,
+);
+
+ordersRouter.patch(
+  "/subscriptions/:subscriptionId/cancel",
+  validateRequest({
+    params: ParamsSubscriptionIdSchema,
+  }),
+  orderController.cancelSubscriptionController,
 );
 
 export default ordersRouter;

@@ -30,6 +30,7 @@ export interface IDeliveryTask {
   mealsPerDay: number;
   calories: number;
   completedAt: Date | null;
+  proofOfDeliveryUrl: string | null;
 }
 
 export interface IDeliveryTaskMethods {}
