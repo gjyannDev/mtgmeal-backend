@@ -22,6 +22,6 @@ export const UpdateCustomerFeedbackSchema = z.object({
 export const GetAllCustomerFeedbackQuerySchema = z.object({
   status: z.nativeEnum(FeedbackStatus).optional(),
   category: z.nativeEnum(FeedbackCategory).optional(),
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(100).default(10),
+  pageIndex: z.coerce.number().min(0).default(0),
+  pageSize: z.coerce.number().min(1).max(100).default(10),
 });

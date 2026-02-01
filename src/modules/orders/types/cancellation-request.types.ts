@@ -5,6 +5,7 @@ export enum CancellationRequestStatus {
   Pending = "pending",
   Approved = "approved",
   Rejected = "rejected",
+  RefundFailed = "refund_failed",
 }
 
 // ============ Cancellation Reason Enum ============

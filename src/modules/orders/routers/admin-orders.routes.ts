@@ -5,7 +5,6 @@ import CancellationRequestRepository from "../repository/cancellation-request.re
 import SubscriptionRepository from "../repository/subscription.repository";
 import OrderRepository from "../repository/order.repository";
 import DeliveryTaskRepository from "@/modules/delivery/repository/delivery-task.repository";
-import RiderProfileRepository from "@/modules/delivery/repository/rider-profile.repository";
 import { validateRequest } from "@/middleware/validate-request.middleware";
 import {
   CreateCancellationRequestSchema,
@@ -13,7 +12,6 @@ import {
   GetCancellationRequestsQuerySchema,
   GetDeliveredOrdersQuerySchema,
 } from "../order.schema";
-import { z } from "zod";
 import {
   ParamsRequestIdSchema,
   ParamsTaskIdSchema,

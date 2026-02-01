@@ -169,7 +169,9 @@ export default class AdminOrderService {
     const refundCalc = await this.calculateRefund(subscription as any);
     console.log("DEBUG - Refund calculation result:", refundCalc);
 
-    const paymentId = saleTransaction?.paymentId || "";
+    const paymentId = saleTransaction?.paymentId;
+
+    appAssert(paymentId, BAD_REQUEST, "paymentId is missing");
 
     const cancellationRequest = await this.cancellationRequestRepository.create(
       {
@@ -347,7 +349,7 @@ export default class AdminOrderService {
         status === CancellationRequestStatus.Approved &&
         request.refundAmount > 0
       ) {
-        // Process refund via Paymongo
+        // Process refund via Paymongo - if this fails, we should NOT proceed
         try {
           refundResponse = await createPaymongoRefundService({
             paymentId: request.paymentId,
@@ -360,10 +362,54 @@ export default class AdminOrderService {
             },
           });
         } catch (error) {
-          console.error("Refund processing error:", error);
+          // Mark request as refund_failed so admin can retry later
+          await this.cancellationRequestRepository.updateById({
+            id: requestId,
+            update: {
+              status: CancellationRequestStatus.RefundFailed,
+              processedAt: new Date(),
+              processedBy: new mongoose.Types.ObjectId(processedBy),
+              adminNotes: adminNotes
+                ? `${adminNotes}\n\nRefund Error: ${(error as Error)?.message}`
+                : `Refund Error: ${(error as Error)?.message}`,
+            },
+            options: { session, lean: true },
+          });
+
+          logger.error(
+            "Refund processing failed for request %s: %s",
+            requestId,
+            (error as Error)?.message ?? error,
+          );
+
+          // Throw to roll back the transaction and notify the caller
+          appAssert(
+            false,
+            BAD_REQUEST,
+            `Refund processing failed: ${(error as Error)?.message}. Request marked as refund_failed for retry.`,
+            AppErrorCode.REFUND_FAILED,
+          );
         }
 
-        // Send cancellation approved email
+        // Only proceed with cancellation if refund succeeded
+        await this.subscriptionRepository.updateById({
+          id: subscriptionId,
+          update: { subscriptionStatus: SubscriptionStatus.Cancelled },
+          options: { session },
+        });
+
+        await this.orderRepository.updateMany({
+          filter: {
+            subscriptionId: new mongoose.Types.ObjectId(subscriptionId),
+            orderStatus: OrderStatus.Scheduled,
+          },
+          update: {
+            orderStatus: OrderStatus.Cancelled,
+          },
+          options: { session },
+        });
+
+        // Send cancellation approved email (non-blocking)
         if (user?.email && subscription) {
           try {
             await sendEmailWithReact({
@@ -384,7 +430,13 @@ export default class AdminOrderService {
             );
           }
         }
+      }
 
+      // Handle approval with zero refund (no payment to refund)
+      if (
+        status === CancellationRequestStatus.Approved &&
+        request.refundAmount === 0
+      ) {
         await this.subscriptionRepository.updateById({
           id: subscriptionId,
           update: { subscriptionStatus: SubscriptionStatus.Cancelled },
@@ -401,6 +453,28 @@ export default class AdminOrderService {
           },
           options: { session },
         });
+
+        // Send cancellation approved email (non-blocking)
+        if (user?.email && subscription) {
+          try {
+            await sendEmailWithReact({
+              to: user.email,
+              subject: "Your Cancellation Request Has Been Approved",
+              react: CancellationApprovedTemplate({
+                customerName,
+                subscriptionType: subscription.mealPlanName,
+                refundAmount: 0,
+                refundDays: request.daysRemaining,
+                endDate: subscription.endDate.toISOString().split("T")[0],
+              }),
+            });
+          } catch (emailError) {
+            logger.warn(
+              "Failed to send cancellation approved email: %s",
+              (emailError as Error)?.message ?? emailError,
+            );
+          }
+        }
       }
 
       // Send cancellation rejected email

@@ -1,4 +1,3 @@
-import { ClientSession } from "mongoose";
 import { z } from "zod";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, CONFLICT, NOT_FOUND } from "@/constants/httpStatusCode";

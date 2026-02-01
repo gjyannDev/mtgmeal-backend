@@ -49,10 +49,10 @@ export default class CustomerFeedbackService {
   getAllFeedbacks = async (params: {
     status?: FeedbackStatus;
     category?: string;
-    page: number;
-    limit: number;
+    pageIndex: number;
+    pageSize: number;
   }) => {
-    const { status, category, page, limit } = params;
+    const { status, category, pageIndex, pageSize } = params;
     const filter: any = {};
 
     if (status) {
@@ -63,30 +63,13 @@ export default class CustomerFeedbackService {
       filter.category = category;
     }
 
-    const skip = (page - 1) * limit;
-
-    const [feedbacks, total] = await Promise.all([
-      this.feedbackRepository
-        .findAllDataInCollection({
-          filter,
-          options: {
-            sort: { createdAt: -1 },
-            lean: true,
-          },
-        })
-        .then((res) => res.slice(skip, skip + limit)),
-      this.feedbackRepository.countDoc({ filter }),
-    ]);
-
-    return {
-      feedbacks,
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
+    return this.feedbackCrud.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      sort: { createdAt: -1 },
+      options: { lean: true },
+    });
   };
 
   getFeedbackById = async (id: string) => {
