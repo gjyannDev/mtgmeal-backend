@@ -16,6 +16,8 @@ import NotificationService from "@/modules/notifications/services/notification.s
 import NotificationRepository from "@/modules/notifications/repository/notification.repository";
 import { sseService } from "@/modules/notifications/config/sse.instance";
 import UserRepository from "@/modules/user/repository/user.repository";
+import { sendEmailWithReact } from "@/emails/email.services";
+import { WelcomeSubscriptionTemplate } from "@/emails/templates";
 
 const orderRepository = new OrderRepository();
 const subscriptionRepository = new SubscriptionRepository();
@@ -83,13 +85,11 @@ export const handleCheckoutProcessPaid = async ({
 
         appAssert(subscription, NOT_FOUND, "Failed to create subscription");
 
-        // 3) Get user info for notification
         const user = await userRepository.findById({
           id: subscription.userId.toString(),
           options: { select: "email", lean: true },
         });
 
-        // 4) Send subscription notification to admins
         if (user) {
           try {
             await notificationHandler.createCustomerSubscriptionNotification({
@@ -99,6 +99,21 @@ export const handleCheckoutProcessPaid = async ({
               subscriptionType: subscription.mealPlanName,
               startDate: subscription.startDate.toISOString().split("T")[0],
             });
+
+            const { data, error } = await sendEmailWithReact({
+              to: user.email,
+              subject: "Subscription Successfull!",
+              react: WelcomeSubscriptionTemplate({
+                customerName: user.email.split("@")[0],
+                subscriptionType: subscription.mealPlanName,
+                startDate: subscription.startDate.toISOString().split("T")[0],
+                endDate: subscription.endDate.toISOString().split("T")[0],
+                deliveryWindow: subscription.deliveryWindow,
+                mealsPerDay: subscription.mealsPerday,
+              }),
+            });
+
+            if (error) console.error(error);
           } catch (notifError) {
             // Log but don't fail transaction if notification fails
             logger.warn(
@@ -108,7 +123,7 @@ export const handleCheckoutProcessPaid = async ({
           }
         }
 
-        // 5) Create orders
+        // 3) Create orders
         const orders = await orderService.createOrdersService({
           subscriptionData: subscription,
           saleTransactionData: saleTransaction,

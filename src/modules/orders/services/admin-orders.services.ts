@@ -31,6 +31,12 @@ import NotificationRepository from "@/modules/notifications/repository/notificat
 import { sseService } from "@/modules/notifications/config/sse.instance";
 import { logger } from "@/utils/logs.utils";
 import AddressRepository from "@/modules/user/repository/address.repository";
+import { sendEmailWithReact } from "@/emails/email.services";
+import {
+  CancellationApprovedTemplate,
+  CancellationRejectedTemplate,
+} from "@/emails/templates";
+import { APP_ORIGIN } from "@/config/env";
 
 export default class AdminOrderService {
   private readonly cancellationRequestCrud: BaseService<ICancellationRequestDocument>;
@@ -117,7 +123,6 @@ export default class AdminOrderService {
     reason,
     reasonDetails,
   }: CreateCancellationRequestParams) => {
-    // Get subscription with sale transaction
     const subscription = await this.subscriptionCrud.findById({
       id: subscriptionId,
       options: {
@@ -130,7 +135,6 @@ export default class AdminOrderService {
     });
 
     appAssert(subscription, NOT_FOUND, "Subscription not found.");
-
     appAssert(
       subscription.subscriptionStatus === SubscriptionStatus.Active,
       BAD_REQUEST,
@@ -138,7 +142,6 @@ export default class AdminOrderService {
       AppErrorCode.SUBSCRIPTION_NOT_ACTIVE,
     );
 
-    // Check if there's already a pending cancellation request
     const existingRequest = await this.cancellationRequestCrud.findOne({
       filter: {
         subscriptionId: new mongoose.Types.ObjectId(subscriptionId),
@@ -153,7 +156,6 @@ export default class AdminOrderService {
       AppErrorCode.CANCELLATION_REQUEST_ALREADY_EXISTS,
     );
 
-    // Debug: Log subscription and saleTransaction data
     const saleTransaction = subscription.saleTransactionId as any;
     console.log("DEBUG - Subscription saleTransactionId:", saleTransaction);
     console.log(
@@ -167,10 +169,8 @@ export default class AdminOrderService {
     const refundCalc = await this.calculateRefund(subscription as any);
     console.log("DEBUG - Refund calculation result:", refundCalc);
 
-    // Get payment intent ID from sale transaction
     const paymentId = saleTransaction?.paymentId || "";
 
-    // Create cancellation request
     const cancellationRequest = await this.cancellationRequestRepository.create(
       {
         subscriptionId: new mongoose.Types.ObjectId(subscriptionId),
@@ -316,6 +316,33 @@ export default class AdminOrderService {
 
       let refundResponse: PaymongoRefundResponse | null = null;
 
+      // Fetch subscription details for email
+      const subscription = await this.subscriptionRepository.findById({
+        id: subscriptionId,
+        options: {
+          select: "mealPlanName startDate endDate",
+          lean: true,
+        },
+      });
+
+      // Fetch user details for email
+      const user = await this.userRepository.findById({
+        id: request.userId.toString(),
+        options: { select: "email", lean: true },
+      });
+
+      // Get user's default address for customer name
+      const address = await this.addressRepository.findOne({
+        filter: {
+          userId: request.userId,
+          isDefault: true,
+        },
+        options: { select: "fullName", lean: true },
+      });
+
+      const customerName =
+        address?.fullName || user?.email?.split("@")[0] || "Customer";
+
       if (
         status === CancellationRequestStatus.Approved &&
         request.refundAmount > 0
@@ -334,17 +361,36 @@ export default class AdminOrderService {
           });
         } catch (error) {
           console.error("Refund processing error:", error);
-          // Continue with approval but mark refund as failed
         }
 
-        // Update subscription status to cancelled
+        // Send cancellation approved email
+        if (user?.email && subscription) {
+          try {
+            await sendEmailWithReact({
+              to: user.email,
+              subject: "Your Cancellation Request Has Been Approved",
+              react: CancellationApprovedTemplate({
+                customerName,
+                subscriptionType: subscription.mealPlanName,
+                refundAmount: request.refundAmount,
+                refundDays: request.daysRemaining,
+                endDate: subscription.endDate.toISOString().split("T")[0],
+              }),
+            });
+          } catch (emailError) {
+            logger.warn(
+              "Failed to send cancellation approved email: %s",
+              (emailError as Error)?.message ?? emailError,
+            );
+          }
+        }
+
         await this.subscriptionRepository.updateById({
           id: subscriptionId,
           update: { subscriptionStatus: SubscriptionStatus.Cancelled },
           options: { session },
         });
 
-        // Cancel all scheduled orders for this subscription
         await this.orderRepository.updateMany({
           filter: {
             subscriptionId: new mongoose.Types.ObjectId(subscriptionId),
@@ -357,7 +403,33 @@ export default class AdminOrderService {
         });
       }
 
-      // Update cancellation request
+      // Send cancellation rejected email
+      if (
+        status === CancellationRequestStatus.Rejected &&
+        user?.email &&
+        subscription
+      ) {
+        try {
+          await sendEmailWithReact({
+            to: user.email,
+            subject: "Update on Your Cancellation Request",
+            react: CancellationRejectedTemplate({
+              customerName,
+              subscriptionType: subscription.mealPlanName,
+              reason:
+                adminNotes ||
+                "Your request did not meet the cancellation criteria.",
+              contactUrl: `${APP_ORIGIN}/contact`,
+            }),
+          });
+        } catch (emailError) {
+          logger.warn(
+            "Failed to send cancellation rejected email: %s",
+            (emailError as Error)?.message ?? emailError,
+          );
+        }
+      }
+
       const updatedRequest =
         await this.cancellationRequestRepository.updateById({
           id: requestId,

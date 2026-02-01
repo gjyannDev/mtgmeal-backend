@@ -41,11 +41,8 @@ import {
   ResetPasswordSelfServiceParams,
   VerificationCodeType,
 } from "../types/auth.types";
-import { sendEmail } from "../utils/email.utils";
-import {
-  getPasswordResetTemplate,
-  getVerifyEmailTemplate,
-} from "../utils/emailTemplate.utils";
+import { sendEmailWithReact } from "@/emails/email.services";
+import { VerifyEmailTemplate, PasswordResetTemplate } from "@/emails/templates";
 
 export default class AuthService {
   private readonly userBaseService = new BaseService<IUserDocument>(
@@ -100,9 +97,13 @@ export default class AuthService {
         registerPostCommit(async () => {
           const verification_url = `${APP_ORIGIN}/email/verify/${verification_code._id}`;
 
-          const { data, error } = await sendEmail({
+          const { data, error } = await sendEmailWithReact({
             to: user.email,
-            ...getVerifyEmailTemplate(verification_url),
+            subject: "Verify Your Email Address",
+            react: VerifyEmailTemplate({
+              customerName: user.email.split("@")[0],
+              verificationUrl: verification_url,
+            }),
           });
 
           if (error) console.error(error);
@@ -338,9 +339,13 @@ export default class AuthService {
         verfication_code._id
       }&exp=${expiresAt.getTime()}`;
 
-      const { data, error } = await sendEmail({
+      const { data, error } = await sendEmailWithReact({
         to: user.email,
-        ...getPasswordResetTemplate(verification_url),
+        subject: "Reset Your Password",
+        react: PasswordResetTemplate({
+          customerName: user.email.split("@")[0],
+          resetUrl: verification_url,
+        }),
       });
       appAssert(
         data?.id,
