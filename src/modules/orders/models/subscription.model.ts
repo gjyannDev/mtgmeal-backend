@@ -42,14 +42,14 @@ const subscriptionSchema = new mongoose.Schema<
     deliveryDates: { type: [String], required: true },
     kitchenDates: { type: [String], required: true },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 subscriptionSchema.index({ saleTransactionId: 1 }, { unique: true });
 
 const Subscription = mongoose.model<ISubscriptionDocument, ISubscriptionModel>(
   "Subscriptions",
-  subscriptionSchema
+  subscriptionSchema,
 );
 
 export default Subscription;

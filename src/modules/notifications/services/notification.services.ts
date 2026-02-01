@@ -15,10 +15,10 @@ export default class NotificationService {
 
   constructor(
     private readonly notificationRepository: NotificationRepository,
-    private readonly sseService: NotificationSSEService
+    private readonly sseService: NotificationSSEService,
   ) {
     this.notificationCrud = new BaseService<INotificationDocument>(
-      notificationRepository
+      notificationRepository,
     );
   }
 
@@ -90,7 +90,7 @@ export default class NotificationService {
       filter: query,
       pageIndex,
       pageSize,
-      sort: { createdAt: 1 },
+      sort: { createdAt: -1 },
       options,
     });
 
@@ -101,7 +101,7 @@ export default class NotificationService {
 
   async getUnreadCount(
     userId: string | mongoose.Types.ObjectId,
-    userRole?: string
+    userRole?: string,
   ) {
     const filter: any = {
       status: NotificationStatus.Unread,
@@ -146,7 +146,7 @@ export default class NotificationService {
 
   async markAllAsReadForUser(
     userId: string | mongoose.Types.ObjectId,
-    userRole?: string
+    userRole?: string,
   ) {
     const filter: any = {
       status: NotificationStatus.Unread,

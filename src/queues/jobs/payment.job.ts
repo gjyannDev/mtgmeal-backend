@@ -14,15 +14,20 @@ agenda.define(
     const event = job.attrs.data as PaymentWebhookJob;
     const session = event.sessionData;
     const paymentEventId = event.paymentEventId;
+    const paymentId = event.paymentId;
 
     if (!event) return;
 
     try {
-      await handleCheckoutProcessPaid({ sessionData: session, paymentEventId });
+      await handleCheckoutProcessPaid({
+        sessionData: session,
+        paymentEventId,
+        paymentId,
+      });
     } catch (error: any) {
       logger.error("Failed to process job: %s", error?.message ?? error);
     }
-  }
+  },
 );
 
 //TODO: Need to do something to make it work
@@ -36,5 +41,5 @@ agenda.define(
     console.log("Processing failed payment:", paymentId);
 
     // TODO: notify customer, retry logic, update DB status
-  }
+  },
 );

@@ -1,19 +1,203 @@
 import { FindOneAndUpdateParams } from "@/shared/types/db-types";
-import { ClientSession, FilterQuery, Model, UpdateQuery } from "mongoose";
+import { Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import SaleTransactions from "../models/sale-transactions.model";
-import { ISaleTransactionDocument } from "../types/sales.types";
+import {
+  DateRange,
+  ISaleTransactionDocument,
+  PeriodFilter,
+  AnalyticsFilterParams,
+} from "../types/sales.types";
 
 export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
   constructor(model: Model<ISaleTransactionDocument> = SaleTransactions) {
     super(model);
   }
 
+  //  Upsert / create transaction
   updateOrCreateTransaction = async ({
     filter,
     update,
     session,
   }: FindOneAndUpdateParams<ISaleTransactionDocument>) => {
     return await this.findOrCreate({ filter, update, session });
+  };
+
+  getDateRangeFromPeriod = (period: PeriodFilter): DateRange | null => {
+    const now = new Date();
+    let startDate: Date;
+    let endDate: Date;
+
+    switch (period) {
+      case "this_week": {
+        // Monday as start of week
+        startDate = new Date(now);
+        const dayOfWeek = startDate.getDay();
+        const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+        startDate.setDate(startDate.getDate() - diff);
+        startDate.setHours(0, 0, 0, 0);
+
+        endDate = new Date(startDate);
+        endDate.setDate(startDate.getDate() + 6); // Sunday
+        endDate.setHours(23, 59, 59, 999);
+        break;
+      }
+
+      case "this_month": {
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        startDate.setHours(0, 0, 0, 0);
+
+        // Last day of current month
+        endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        endDate.setHours(23, 59, 59, 999);
+        break;
+      }
+
+      case "this_year": {
+        startDate = new Date(now.getFullYear(), 0, 1);
+        startDate.setHours(0, 0, 0, 0);
+
+        endDate = new Date(now.getFullYear(), 11, 31);
+        endDate.setHours(23, 59, 59, 999);
+        break;
+      }
+
+      case "all_time":
+      default:
+        return null;
+    }
+
+    return { startDate, endDate };
+  };
+
+  private buildMatchQuery = (params?: AnalyticsFilterParams) => {
+    const match: any = { status: "succeeded" };
+
+    if (params?.startDate && params?.endDate) {
+      const startDate = new Date(params.startDate);
+      startDate.setHours(0, 0, 0, 0);
+
+      const endDate = new Date(params.endDate);
+      endDate.setHours(23, 59, 59, 999);
+
+      match.createdAt = { $gte: startDate, $lte: endDate };
+    } else if (params?.period && params.period !== "all_time") {
+      const dateRange = this.getDateRangeFromPeriod(params.period);
+
+      if (dateRange) {
+        match.createdAt = {
+          $gte: dateRange.startDate,
+          $lte: dateRange.endDate,
+        };
+      }
+    }
+    return match;
+  };
+
+  getTotalRevenue = async (params?: AnalyticsFilterParams) => {
+    const match = this.buildMatchQuery(params);
+
+    const result = await this.model.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: null,
+          totalRevenue: { $sum: "$amount" },
+          totalTransactions: { $sum: 1 },
+        },
+      },
+    ]);
+
+    return result[0] ?? { totalRevenue: 0, totalTransactions: 0 };
+  };
+
+  getRevenueByPeriod = async (
+    groupBy: "daily" | "weekly" | "monthly" | "yearly",
+    params?: AnalyticsFilterParams,
+  ) => {
+    const match = this.buildMatchQuery(params);
+
+    let dateFormat: string;
+    switch (groupBy) {
+      case "daily":
+        dateFormat = "%Y-%m-%d";
+        break;
+      case "weekly":
+        dateFormat = "%Y-%U";
+        break;
+      case "monthly":
+        dateFormat = "%Y-%m";
+        break;
+      case "yearly":
+        dateFormat = "%Y";
+        break;
+      default:
+        dateFormat = "%Y-%m-%d";
+    }
+
+    return this.model.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: { $dateToString: { format: dateFormat, date: "$createdAt" } },
+          totalRevenue: { $sum: "$amount" },
+          totalTransactions: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+  };
+
+  getDailySales = async (params?: AnalyticsFilterParams) => {
+    const match = this.buildMatchQuery(params);
+
+    return this.model.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+          totalAmount: { $sum: "$amount" },
+          totalTransactions: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+  };
+
+  getTopMealPlans = async (limit = 5, params?: AnalyticsFilterParams) => {
+    const match = this.buildMatchQuery(params);
+
+    return this.model.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: "$mealPlanName",
+          totalRevenue: { $sum: "$amount" },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { count: -1 } },
+      { $limit: limit },
+    ]);
+  };
+
+  getMostActiveCustomers = async (
+    limit = 5,
+    params?: AnalyticsFilterParams,
+  ) => {
+    const match = this.buildMatchQuery(params);
+
+    return this.model.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: "$customerEmail",
+          totalSpent: { $sum: "$amount" },
+          totalTransactions: { $sum: 1 },
+        },
+      },
+      { $sort: { totalTransactions: -1 } },
+      { $limit: limit },
+    ]);
   };
 }

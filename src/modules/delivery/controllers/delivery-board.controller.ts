@@ -313,4 +313,14 @@ export default class DeliveryBoardController {
 
     return response.ok(res, rider);
   });
+
+  getRiderProfileByUserIdController = catchErrors(async (req, res) => {
+    const { userId } = req.params as { userId: string };
+    appAssert(userId, BAD_REQUEST, "User ID is required");
+
+    const rider =
+      await this.deliveryTaskService.getRiderProfileByUserId(userId);
+
+    return response.ok(res, rider);
+  });
 }

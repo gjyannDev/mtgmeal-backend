@@ -39,7 +39,9 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       deliveryDate,
       deliveryArea,
       deliveryWindow,
-      taskStatus,
+      taskStatus: {
+        $nin: [DeliveryTaskStatus.Cancelled, DeliveryTaskStatus.Completed],
+      },
       assignedRiderId,
     });
 
@@ -91,7 +93,7 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
         $lookup: {
           from: "riderprofiles",
           localField: "assignedRiderId",
-          foreignField: "_id",
+          foreignField: "userId",
           as: "riderProfile",
         },
       },

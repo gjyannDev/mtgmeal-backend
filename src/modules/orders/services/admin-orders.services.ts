@@ -1,0 +1,608 @@
+import mongoose from "mongoose";
+import BaseService from "@/shared/BaseService";
+import CancellationRequestRepository from "../repository/cancellation-request.repository";
+import SubscriptionRepository from "../repository/subscription.repository";
+import OrderRepository from "../repository/order.repository";
+import DeliveryTaskRepository from "@/modules/delivery/repository/delivery-task.repository";
+import {
+  CancellationReason,
+  CancellationRequestStatus,
+  CreateCancellationRequestParams,
+  GetCancellationRequestsParams,
+  ICancellationRequestDocument,
+  ProcessCancellationRequestParams,
+  RefundCalculation,
+} from "../types/cancellation-request.types";
+import {
+  ISubscriptionDocument,
+  OrderStatus,
+  SubscriptionStatus,
+} from "../types/orders.types";
+import { DeliveryTaskStatus } from "@/modules/delivery/types/delivery-task.types";
+import appAssert from "@/utils/appAssert.utils";
+import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
+import AppErrorCode from "@/constants/appErrorCode";
+import { createPaymongoRefundService } from "@/modules/payments/services/payment.services";
+import { PaymongoRefundResponse } from "@/modules/payments/payment.schema";
+import UserRepository from "@/modules/user/repository/user.repository";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
+import NotificationService from "@/modules/notifications/services/notification.services";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import { sseService } from "@/modules/notifications/config/sse.instance";
+import { logger } from "@/utils/logs.utils";
+import AddressRepository from "@/modules/user/repository/address.repository";
+import { sendEmailWithReact } from "@/emails/email.services";
+import {
+  CancellationApprovedTemplate,
+  CancellationRejectedTemplate,
+} from "@/emails/templates";
+import { APP_ORIGIN } from "@/config/env";
+
+export default class AdminOrderService {
+  private readonly cancellationRequestCrud: BaseService<ICancellationRequestDocument>;
+  private readonly subscriptionCrud: BaseService<ISubscriptionDocument>;
+  private readonly notificationHandler: NotificationHandler;
+
+  constructor(
+    private readonly cancellationRequestRepository: CancellationRequestRepository,
+    private readonly subscriptionRepository: SubscriptionRepository,
+    private readonly orderRepository: OrderRepository,
+    private readonly deliveryTaskRepository: DeliveryTaskRepository,
+    private readonly userRepository: UserRepository,
+    private readonly addressRepository: AddressRepository,
+  ) {
+    this.cancellationRequestCrud =
+      new BaseService<ICancellationRequestDocument>(
+        cancellationRequestRepository,
+      );
+    this.subscriptionCrud = new BaseService<ISubscriptionDocument>(
+      subscriptionRepository,
+    );
+
+    // Initialize notification handler
+    const notificationRepository = new NotificationRepository();
+    const notificationService = new NotificationService(
+      notificationRepository,
+      sseService,
+    );
+    this.notificationHandler = new NotificationHandler(notificationService);
+  }
+
+  // ============ Refund Calculation ============
+  calculateRefund = async (
+    subscription: ISubscriptionDocument,
+  ): Promise<RefundCalculation> => {
+    const totalDays = subscription.daysOccurences;
+
+    // Get all orders for this subscription to count actual delivered/cancelled orders
+    const orders = await this.orderRepository.findAllDataInCollection({
+      filter: {
+        subscriptionId: subscription._id,
+      },
+      options: {
+        select: "orderStatus",
+        lean: true,
+      },
+    });
+
+    // Count only orders that are delivered or cancelled as "used"
+    const daysUsed = orders.filter(
+      (order: any) =>
+        order.orderStatus === OrderStatus.Delivered ||
+        order.orderStatus === OrderStatus.Cancelled,
+    ).length;
+
+    const daysRemaining = Math.max(0, totalDays - daysUsed);
+
+    // Get total amount from populated saleTransactionId
+    const saleTransaction = (subscription as any).saleTransactionId;
+    const totalAmount =
+      typeof saleTransaction === "object" && saleTransaction !== null
+        ? (saleTransaction.amount ?? 0)
+        : 0;
+
+    // Calculate amounts
+    const pricePerDay = totalDays > 0 ? Math.round(totalAmount / totalDays) : 0;
+    const amountUsed = pricePerDay * daysUsed;
+    const refundAmount = Math.max(0, pricePerDay * daysRemaining);
+
+    return {
+      totalDays,
+      daysUsed,
+      daysRemaining,
+      totalAmount,
+      amountUsed,
+      refundAmount,
+    };
+  };
+
+  // ============ Cancellation Request Methods ============
+  createCancellationRequest = async ({
+    subscriptionId,
+    userId,
+    reason,
+    reasonDetails,
+  }: CreateCancellationRequestParams) => {
+    const subscription = await this.subscriptionCrud.findById({
+      id: subscriptionId,
+      options: {
+        populate: {
+          path: "saleTransactionId",
+          select: "amount paymentId",
+        },
+        lean: true,
+      },
+    });
+
+    appAssert(subscription, NOT_FOUND, "Subscription not found.");
+    appAssert(
+      subscription.subscriptionStatus === SubscriptionStatus.Active,
+      BAD_REQUEST,
+      "Cannot cancel a subscription that is not active.",
+      AppErrorCode.SUBSCRIPTION_NOT_ACTIVE,
+    );
+
+    const existingRequest = await this.cancellationRequestCrud.findOne({
+      filter: {
+        subscriptionId: new mongoose.Types.ObjectId(subscriptionId),
+        status: CancellationRequestStatus.Pending,
+      },
+    });
+
+    appAssert(
+      !existingRequest,
+      BAD_REQUEST,
+      "A cancellation request is already pending for this subscription.",
+      AppErrorCode.CANCELLATION_REQUEST_ALREADY_EXISTS,
+    );
+
+    const saleTransaction = subscription.saleTransactionId as any;
+    console.log("DEBUG - Subscription saleTransactionId:", saleTransaction);
+    console.log(
+      "DEBUG - saleTransaction amount:",
+      typeof saleTransaction === "object"
+        ? saleTransaction?.amount
+        : "not populated",
+    );
+
+    // Calculate refund (now async)
+    const refundCalc = await this.calculateRefund(subscription as any);
+    console.log("DEBUG - Refund calculation result:", refundCalc);
+
+    const paymentId = saleTransaction?.paymentId;
+
+    appAssert(paymentId, BAD_REQUEST, "paymentId is missing");
+
+    const cancellationRequest = await this.cancellationRequestRepository.create(
+      {
+        subscriptionId: new mongoose.Types.ObjectId(subscriptionId),
+        userId: new mongoose.Types.ObjectId(userId),
+        reason: reason as CancellationReason,
+        reasonDetails,
+        totalDays: refundCalc.totalDays,
+        daysUsed: refundCalc.daysUsed,
+        daysRemaining: refundCalc.daysRemaining,
+        totalAmount: refundCalc.totalAmount,
+        amountUsed: refundCalc.amountUsed,
+        refundAmount: refundCalc.refundAmount,
+        paymentId,
+        status: CancellationRequestStatus.Pending,
+      },
+    );
+
+    const user = await this.userRepository.findById({
+      id: subscription.userId.toString(),
+      options: { select: "email", lean: true },
+    });
+
+    // Get user's default address for customer name
+    const address = await this.addressRepository.findOne({
+      filter: {
+        userId: subscription.userId,
+        isDefault: true,
+      },
+      options: { select: "fullName", lean: true },
+    });
+
+    if (user) {
+      try {
+        await this.notificationHandler.createCancellationRequestNotification({
+          customerId: subscription.userId.toString(),
+          customerName: address?.fullName || user.email,
+          customerEmail: user.email,
+          subscriptionId: subscriptionId,
+          subscriptionType: subscription.mealPlanName,
+          reason: reasonDetails || reason,
+          requestedAt: new Date().toISOString(),
+        });
+      } catch (notifError) {
+        // Log but don't fail if notification fails
+        logger.warn(
+          "Failed to create cancellation request notification: %s",
+          (notifError as Error)?.message ?? notifError,
+        );
+      }
+    }
+
+    return cancellationRequest;
+  };
+
+  getCancellationRequests = async ({
+    status,
+    pageIndex,
+    pageSize,
+  }: GetCancellationRequestsParams) => {
+    const filter: Record<string, unknown> = {};
+
+    if (status) {
+      filter.status = status;
+    }
+
+    return this.cancellationRequestCrud.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      sort: { createdAt: -1 },
+      options: {
+        populate: [
+          {
+            path: "subscriptionId",
+            select: "mealPlanName startDate endDate daysOccurences",
+          },
+          {
+            path: "userId",
+            select: "email",
+          },
+          {
+            path: "processedBy",
+            select: "email",
+          },
+        ],
+        lean: true,
+      },
+    });
+  };
+
+  getCancellationRequestById = async (requestId: string) => {
+    const request = await this.cancellationRequestCrud.findById({
+      id: requestId,
+      options: {
+        populate: [
+          {
+            path: "subscriptionId",
+            select:
+              "mealPlanName startDate endDate daysOccurences deliveryDates subscriptionStatus",
+          },
+          {
+            path: "userId",
+            select: "email",
+          },
+          {
+            path: "processedBy",
+            select: "email",
+          },
+        ],
+      },
+    });
+
+    appAssert(request, NOT_FOUND, "Cancellation request not found.");
+
+    return request;
+  };
+
+  processCancellationRequest = async ({
+    requestId,
+    status,
+    adminNotes,
+    processedBy,
+  }: ProcessCancellationRequestParams) => {
+    return this.cancellationRequestCrud.withTransaction(async (session) => {
+      const request = await this.cancellationRequestCrud.findById({
+        id: requestId,
+        options: { populate: "subscriptionId" },
+      });
+
+      appAssert(request, NOT_FOUND, "Cancellation request not found.");
+
+      appAssert(
+        request.status === CancellationRequestStatus.Pending,
+        BAD_REQUEST,
+        "Cancellation request has already been processed.",
+      );
+
+      // Extract subscription ID properly (whether populated or not)
+      const subscriptionId =
+        typeof request.subscriptionId === "object" && request.subscriptionId._id
+          ? request.subscriptionId._id.toString()
+          : request.subscriptionId.toString();
+
+      let refundResponse: PaymongoRefundResponse | null = null;
+
+      // Fetch subscription details for email
+      const subscription = await this.subscriptionRepository.findById({
+        id: subscriptionId,
+        options: {
+          select: "mealPlanName startDate endDate",
+          lean: true,
+        },
+      });
+
+      // Fetch user details for email
+      const user = await this.userRepository.findById({
+        id: request.userId.toString(),
+        options: { select: "email", lean: true },
+      });
+
+      // Get user's default address for customer name
+      const address = await this.addressRepository.findOne({
+        filter: {
+          userId: request.userId,
+          isDefault: true,
+        },
+        options: { select: "fullName", lean: true },
+      });
+
+      const customerName =
+        address?.fullName || user?.email?.split("@")[0] || "Customer";
+
+      if (
+        status === CancellationRequestStatus.Approved &&
+        request.refundAmount > 0
+      ) {
+        // Process refund via Paymongo - if this fails, we should NOT proceed
+        try {
+          refundResponse = await createPaymongoRefundService({
+            paymentId: request.paymentId,
+            amount: request.refundAmount,
+            reason: "requested_by_customer",
+            notes: `Cancellation request approved. Days remaining: ${request.daysRemaining}`,
+            metadata: {
+              cancellationRequestId: requestId,
+              subscriptionId,
+            },
+          });
+        } catch (error) {
+          // Mark request as refund_failed so admin can retry later
+          await this.cancellationRequestRepository.updateById({
+            id: requestId,
+            update: {
+              status: CancellationRequestStatus.RefundFailed,
+              processedAt: new Date(),
+              processedBy: new mongoose.Types.ObjectId(processedBy),
+              adminNotes: adminNotes
+                ? `${adminNotes}\n\nRefund Error: ${(error as Error)?.message}`
+                : `Refund Error: ${(error as Error)?.message}`,
+            },
+            options: { session, lean: true },
+          });
+
+          logger.error(
+            "Refund processing failed for request %s: %s",
+            requestId,
+            (error as Error)?.message ?? error,
+          );
+
+          // Throw to roll back the transaction and notify the caller
+          appAssert(
+            false,
+            BAD_REQUEST,
+            `Refund processing failed: ${(error as Error)?.message}. Request marked as refund_failed for retry.`,
+            AppErrorCode.REFUND_FAILED,
+          );
+        }
+
+        // Only proceed with cancellation if refund succeeded
+        await this.subscriptionRepository.updateById({
+          id: subscriptionId,
+          update: { subscriptionStatus: SubscriptionStatus.Cancelled },
+          options: { session },
+        });
+
+        await this.orderRepository.updateMany({
+          filter: {
+            subscriptionId: new mongoose.Types.ObjectId(subscriptionId),
+            orderStatus: OrderStatus.Scheduled,
+          },
+          update: {
+            orderStatus: OrderStatus.Cancelled,
+          },
+          options: { session },
+        });
+
+        // Send cancellation approved email (non-blocking)
+        if (user?.email && subscription) {
+          try {
+            await sendEmailWithReact({
+              to: user.email,
+              subject: "Your Cancellation Request Has Been Approved",
+              react: CancellationApprovedTemplate({
+                customerName,
+                subscriptionType: subscription.mealPlanName,
+                refundAmount: request.refundAmount,
+                refundDays: request.daysRemaining,
+                endDate: subscription.endDate.toISOString().split("T")[0],
+              }),
+            });
+          } catch (emailError) {
+            logger.warn(
+              "Failed to send cancellation approved email: %s",
+              (emailError as Error)?.message ?? emailError,
+            );
+          }
+        }
+      }
+
+      // Handle approval with zero refund (no payment to refund)
+      if (
+        status === CancellationRequestStatus.Approved &&
+        request.refundAmount === 0
+      ) {
+        await this.subscriptionRepository.updateById({
+          id: subscriptionId,
+          update: { subscriptionStatus: SubscriptionStatus.Cancelled },
+          options: { session },
+        });
+
+        await this.orderRepository.updateMany({
+          filter: {
+            subscriptionId: new mongoose.Types.ObjectId(subscriptionId),
+            orderStatus: OrderStatus.Scheduled,
+          },
+          update: {
+            orderStatus: OrderStatus.Cancelled,
+          },
+          options: { session },
+        });
+
+        // Send cancellation approved email (non-blocking)
+        if (user?.email && subscription) {
+          try {
+            await sendEmailWithReact({
+              to: user.email,
+              subject: "Your Cancellation Request Has Been Approved",
+              react: CancellationApprovedTemplate({
+                customerName,
+                subscriptionType: subscription.mealPlanName,
+                refundAmount: 0,
+                refundDays: request.daysRemaining,
+                endDate: subscription.endDate.toISOString().split("T")[0],
+              }),
+            });
+          } catch (emailError) {
+            logger.warn(
+              "Failed to send cancellation approved email: %s",
+              (emailError as Error)?.message ?? emailError,
+            );
+          }
+        }
+      }
+
+      // Send cancellation rejected email
+      if (
+        status === CancellationRequestStatus.Rejected &&
+        user?.email &&
+        subscription
+      ) {
+        try {
+          await sendEmailWithReact({
+            to: user.email,
+            subject: "Update on Your Cancellation Request",
+            react: CancellationRejectedTemplate({
+              customerName,
+              subscriptionType: subscription.mealPlanName,
+              reason:
+                adminNotes ||
+                "Your request did not meet the cancellation criteria.",
+              contactUrl: `${APP_ORIGIN}/contact`,
+            }),
+          });
+        } catch (emailError) {
+          logger.warn(
+            "Failed to send cancellation rejected email: %s",
+            (emailError as Error)?.message ?? emailError,
+          );
+        }
+      }
+
+      const updatedRequest =
+        await this.cancellationRequestRepository.updateById({
+          id: requestId,
+          update: {
+            status: status as CancellationRequestStatus,
+            processedAt: new Date(),
+            processedBy: new mongoose.Types.ObjectId(processedBy),
+            adminNotes,
+            refundId: refundResponse?.data?.id || null,
+          },
+          options: { session, lean: true },
+        });
+
+      return updatedRequest;
+    });
+  };
+
+  // ============ Delivered Orders Methods ============
+  getDeliveredOrders = async ({
+    deliveryArea,
+    deliveryWindow,
+    startDate,
+    endDate,
+    pageIndex,
+    pageSize,
+  }: {
+    deliveryArea?: string;
+    deliveryWindow?: string;
+    startDate?: string;
+    endDate?: string;
+    pageIndex: number;
+    pageSize: number;
+  }) => {
+    const filter: Record<string, unknown> = {
+      taskStatus: DeliveryTaskStatus.Completed,
+    };
+
+    if (deliveryArea) filter.deliveryArea = deliveryArea;
+    if (deliveryWindow) filter.deliveryWindow = deliveryWindow;
+
+    if (startDate || endDate) {
+      filter.completedAt = {};
+      if (startDate) {
+        (filter.completedAt as any).$gte = new Date(startDate);
+      }
+      if (endDate) {
+        (filter.completedAt as any).$lte = new Date(endDate);
+      }
+    }
+
+    return this.deliveryTaskRepository.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      sort: { completedAt: -1 },
+      options: {
+        populate: [
+          {
+            path: "addressId",
+            select: "line1 line2 city state postalCode fullName phone",
+          },
+          {
+            path: "assignedRiderId",
+            select: "riderName phoneNumber",
+          },
+          {
+            path: "userId",
+            select: "email",
+          },
+        ],
+        lean: true,
+      },
+    });
+  };
+
+  getDeliveredOrderById = async (taskId: string) => {
+    const task = await this.deliveryTaskRepository.findById({
+      id: taskId,
+      options: {
+        populate: [
+          {
+            path: "orderIds",
+            select:
+              "mealPlanName deliveryDate orderStatus amount numberOfMeals calories",
+          },
+          {
+            path: "addressId",
+            select: "line1 line2 city state postalCode fullName phone email",
+          },
+          {
+            path: "userId",
+            select: "email",
+          },
+        ],
+      },
+    });
+
+    appAssert(task, NOT_FOUND, "Delivery task not found.");
+
+    return task;
+  };
+}

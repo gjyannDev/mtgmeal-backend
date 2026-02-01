@@ -1,9 +1,31 @@
 import mongoose, { ClientSession, Document, Model } from "mongoose";
 import { SessionData } from "../../payments/types/payment.types";
 
+// Period filter for analytics
+export type PeriodFilter =
+  | "this_week"
+  | "this_month"
+  | "this_year"
+  | "all_time"
+  | "custom";
+
+// Date range for custom filtering
+export interface DateRange {
+  startDate: Date;
+  endDate: Date;
+}
+
+// Analytics filter parameters - supports both period and custom date range
+export interface AnalyticsFilterParams {
+  period?: PeriodFilter;
+  startDate?: string | Date;
+  endDate?: string | Date;
+}
+
 export interface ISaleTransaction {
   userId: mongoose.Schema.Types.ObjectId;
   paymentIntentId: string;
+  paymentId: string;
   paymentEventId: string;
   amount: number;
   currency: string;
@@ -46,10 +68,12 @@ export interface SaleTransactionsResponse {
 export type PaymentWebhookJob = {
   sessionData: any;
   paymentEventId: string;
+  paymentId: string;
 };
 
 export type SaveSaleTransaction = {
   checkoutData: SessionData;
   paymentEventId: string;
   session: ClientSession;
+  paymentId: string;
 };

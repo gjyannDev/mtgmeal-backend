@@ -1,0 +1,112 @@
+import { Request, Response } from "express";
+import AdminOrderService from "../services/admin-orders.services";
+import catchErrors from "@/utils/catchError.utils";
+import response from "@/utils/response.utils";
+import { logger } from "@/utils/logs.utils";
+
+export default class AdminOrderController {
+  constructor(private readonly adminOrderService: AdminOrderService) {}
+
+  // ============ Cancellation Request Controllers ============
+  createCancellationRequestController = catchErrors(async (req, res) => {
+    const { subscriptionId, reason, reasonDetails } = req.body;
+    const userId = req.userId;
+
+    const cancellationRequest =
+      await this.adminOrderService.createCancellationRequest({
+        subscriptionId,
+        userId: userId!.toString(),
+        reason,
+        reasonDetails,
+      });
+
+    logger.info(
+      "Created cancellation request id=%s userId=%s",
+      cancellationRequest._id,
+      userId,
+    );
+
+    return response.created(
+      res,
+      cancellationRequest,
+      "Cancellation request created successfully",
+    );
+  });
+
+  getCancellationRequestsController = catchErrors(async (req, res) => {
+    const { status, pageIndex = 0, pageSize = 10 } = req.query;
+
+    const result = await this.adminOrderService.getCancellationRequests({
+      status: status as any,
+      pageIndex: Number(pageIndex),
+      pageSize: Number(pageSize),
+    });
+
+    return response.ok(res, result);
+  });
+
+  getCancellationRequestByIdController = catchErrors(async (req, res) => {
+    const { requestId } = req.params;
+
+    const request = await this.adminOrderService.getCancellationRequestById(
+      requestId as string,
+    );
+
+    return response.ok(res, request);
+  });
+
+  processCancellationRequestController = catchErrors(async (req, res) => {
+    const { requestId } = req.params;
+    const { status, adminNotes } = req.body;
+    const processedBy = req.userId;
+
+    const result = await this.adminOrderService.processCancellationRequest({
+      requestId: requestId as string,
+      status,
+      adminNotes,
+      processedBy: processedBy!.toString(),
+    });
+
+    logger.info(
+      "Processed cancellation request id=%s status=%s by=%s",
+      requestId,
+      status,
+      processedBy,
+    );
+
+    return response.ok(res, result, `Cancellation request ${status}`);
+  });
+
+  // ============ Delivered Orders Controllers ============
+  getDeliveredOrdersController = catchErrors(async (req, res) => {
+    const {
+      deliveryArea,
+      deliveryWindow,
+      startDate,
+      endDate,
+      pageIndex = 0,
+      pageSize = 10,
+    } = req.query;
+
+    const result = await this.adminOrderService.getDeliveredOrders({
+      deliveryArea: deliveryArea as string | undefined,
+      deliveryWindow: deliveryWindow as string | undefined,
+      startDate: startDate as string | undefined,
+      endDate: endDate as string | undefined,
+      pageIndex: Number(pageIndex),
+      pageSize: Number(pageSize),
+    });
+
+    return response.ok(res, result);
+  });
+
+  getDeliveredOrderByIdController = catchErrors(async (req, res) => {
+    const { taskId } = req.params;
+
+    const task = await this.adminOrderService.getDeliveredOrderById(
+      taskId as string,
+    );
+
+    return response.ok(res, task);
+  });
+}

@@ -181,4 +181,12 @@ deliveryBoardRouter.get(
   deliveryBoardController.getRiderProfileByIdController,
 );
 
+deliveryBoardRouter.get(
+  "/riders/:userId",
+  validateRequest({
+    params: ParamsUserIdSchema,
+  }),
+  deliveryBoardController.getRiderProfileByUserIdController,
+);
+
 export default deliveryBoardRouter;

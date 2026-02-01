@@ -20,6 +20,12 @@ const saleTransactionSchema = new mongoose.Schema<
       index: true,
       unique: true,
     },
+    paymentId: {
+      type: String,
+      required: true,
+      index: true,
+      unique: true,
+    },
     paymentEventId: {
       type: String,
       required: true,

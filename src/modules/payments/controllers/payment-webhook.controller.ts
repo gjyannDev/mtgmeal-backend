@@ -15,7 +15,7 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
     signature_header && rawBody,
     BAD_REQUEST,
     "Missing signature or Body",
-    AppErrorCode.MISSINGSIGNATUREANDBODY
+    AppErrorCode.MISSINGSIGNATUREANDBODY,
   );
 
   const signature_parts = parseSignatureHeader(signature_header);
@@ -25,7 +25,7 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
     t && signature,
     BAD_REQUEST,
     "Invalid Signature Header.",
-    AppErrorCode.SIGNATUREINVALID
+    AppErrorCode.SIGNATUREINVALID,
   );
 
   const payload = `${t}.${rawBody.toString("utf-8")}`;
@@ -45,6 +45,8 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
   const paymentEventId = event?.data?.id;
   const sessionData = event?.data?.attributes?.data?.attributes;
   const paymentIntent = sessionData.payment_intent;
+  const payments = sessionData?.payments || [];
+  const paymentId = payments[0]?.id;
 
   try {
     switch (type) {
@@ -52,6 +54,7 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
         await agenda.now("process payment webhook", {
           sessionData,
           paymentEventId,
+          paymentId,
         });
         logger.info("Enqueued payment.paid event %s to Agenda", sessionData);
         break;
@@ -60,14 +63,14 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
         logger.warn(
           "Unhandled webhook event type: %s for event %s",
           type,
-          paymentIntent
+          paymentIntent,
         );
         break;
     }
   } catch (error: any) {
     logger.error(
       "Failed to enqueue webhook: %s",
-      (error as Error)?.message ?? error
+      (error as Error)?.message ?? error,
     );
   }
 });
