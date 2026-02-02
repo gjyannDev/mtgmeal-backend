@@ -3,6 +3,7 @@ import DeliveryLabelController from "../controllers/delivery-label.controller";
 import DeliveryLabelService from "../services/delivery-label.services";
 import DeliveryLabelRepository from "../repository/delivery-label.repository";
 import DeliveryTaskRepository from "../repository/delivery-task.repository";
+import OrderRepository from "@/modules/orders/repository/order.repository";
 import { validateRequest } from "@/middleware/validate-request.middleware";
 import authenticate from "@/middleware/authenticate.middleware";
 import {
@@ -16,11 +17,13 @@ const deliveryLabelRouter = Router();
 // Initialize repositories
 const deliveryLabelRepository = new DeliveryLabelRepository();
 const deliveryTaskRepository = new DeliveryTaskRepository();
+const orderRepository = new OrderRepository();
 
 // Initialize service
 const deliveryLabelService = new DeliveryLabelService(
   deliveryLabelRepository,
   deliveryTaskRepository,
+  orderRepository,
 );
 
 // Initialize controller

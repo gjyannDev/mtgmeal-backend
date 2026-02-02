@@ -1,9 +1,13 @@
-import crypto from "crypto";
 import mongoose from "mongoose";
 import QRCode from "qrcode";
 import BaseService from "@/shared/BaseService";
 import DeliveryLabelRepository from "../repository/delivery-label.repository";
 import DeliveryTaskRepository from "../repository/delivery-task.repository";
+import OrderRepository from "@/modules/orders/repository/order.repository";
+import {
+  OrderStatus,
+  IOrderDocument,
+} from "@/modules/orders/types/orders.types";
 import {
   GenerateLabelsParams,
   GenerateLabelsResult,
@@ -28,10 +32,12 @@ import jwt from "jsonwebtoken";
 export default class DeliveryLabelService {
   private readonly deliveryLabelCrud: BaseService<IDeliveryLabelDocument>;
   private readonly deliveryTaskCrud: BaseService<IDeliveryTaskDocument>;
+  private readonly orderCrud: BaseService<IOrderDocument>;
 
   constructor(
     private readonly deliveryLabelRepository: DeliveryLabelRepository,
     private readonly deliveryTaskRepository: DeliveryTaskRepository,
+    private readonly orderRepository: OrderRepository,
   ) {
     this.deliveryLabelCrud = new BaseService<IDeliveryLabelDocument>(
       deliveryLabelRepository,
@@ -39,6 +45,7 @@ export default class DeliveryLabelService {
     this.deliveryTaskCrud = new BaseService<IDeliveryTaskDocument>(
       deliveryTaskRepository,
     );
+    this.orderCrud = new BaseService<IOrderDocument>(orderRepository);
   }
 
   private generateJsonWebToken = (
@@ -439,6 +446,15 @@ export default class DeliveryLabelService {
       AppErrorCode.INVALID_STATUS_TRANSITION,
     );
 
+    // Map task status to order status for synchronization
+    const orderStatusMap: Record<DeliveryTaskStatus, OrderStatus> = {
+      [DeliveryTaskStatus.Pending]: OrderStatus.Prepared,
+      [DeliveryTaskStatus.Assigned]: OrderStatus.Assigned,
+      [DeliveryTaskStatus.OutForDelivery]: OrderStatus.OutForDelivery,
+      [DeliveryTaskStatus.Completed]: OrderStatus.Delivered,
+      [DeliveryTaskStatus.Cancelled]: OrderStatus.Cancelled,
+    };
+
     return this.deliveryLabelCrud.withTransaction(async (session) => {
       const previousStatus = task.taskStatus;
       const updateData: Record<string, unknown> = {
@@ -461,6 +477,15 @@ export default class DeliveryLabelService {
         update: updateData,
         options: { session },
       });
+
+      // Sync order statuses with delivery task status
+      if (task.orderIds && task.orderIds.length > 0) {
+        await this.orderRepository.updateMany({
+          filter: { _id: { $in: task.orderIds } },
+          update: { $set: { orderStatus: orderStatusMap[newStatus] } },
+          options: { session },
+        });
+      }
 
       const labelUpdate: Record<string, unknown> = {};
 
