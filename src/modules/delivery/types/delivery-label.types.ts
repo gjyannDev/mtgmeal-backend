@@ -82,6 +82,7 @@ export type UpdateStatusViaQrParams = {
   riderId?: string;
   notes?: string;
   ipAddress?: string;
+  proofOfDeliveryUrl?: string;
 };
 
 export type LabelData = {

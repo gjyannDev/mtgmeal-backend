@@ -174,6 +174,12 @@ deliveryBoardRouter.get(
 );
 
 deliveryBoardRouter.get(
+  "/rider/tasks/completed",
+  validateRequest({ query: GetRiderTasksQuerySchema }),
+  deliveryBoardController.getRiderCompletedTasksController,
+);
+
+deliveryBoardRouter.get(
   "/rider/:id",
   validateRequest({
     params: ParamsIdSchema,

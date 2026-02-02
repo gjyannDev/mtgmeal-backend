@@ -875,6 +875,42 @@ export default class DeliveryTaskService {
     });
   };
 
+  getRiderCompletedTasks = async ({
+    riderId,
+    deliveryDate,
+    pageIndex,
+    pageSize,
+  }: {
+    riderId: string;
+    deliveryDate?: string;
+    pageIndex: number;
+    pageSize: number;
+  }) => {
+    const filter: Record<string, unknown> = {
+      assignedRiderId: new mongoose.Types.ObjectId(riderId),
+      taskStatus: DeliveryTaskStatus.Completed,
+    };
+
+    if (deliveryDate) filter.deliveryDate = deliveryDate;
+
+    const options = {
+      populate: [
+        {
+          path: "addressId",
+          select: "fullName line1 city state postalCode email phone",
+        },
+      ],
+    };
+
+    return this.deliveryTaskCrud.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      options,
+      sort: { completedAt: -1 },
+    });
+  };
+
   getRiderProfileById = async (id: string | mongoose.Types.ObjectId) => {
     const rider = await this.riderProfileCrud.findById({
       id,

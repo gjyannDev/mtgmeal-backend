@@ -25,14 +25,29 @@ export const TokenParamsSchema = z.object({
 });
 
 // ============ Body Schemas ============
-export const UpdateStatusViaQrBodySchema = z.object({
-  status: z.enum([
-    DeliveryTaskStatus.OutForDelivery,
-    DeliveryTaskStatus.Completed,
-    DeliveryTaskStatus.Cancelled,
-  ]),
-  notes: z.string().max(500).optional(),
-});
+export const UpdateStatusViaQrBodySchema = z
+  .object({
+    status: z.enum([
+      DeliveryTaskStatus.OutForDelivery,
+      DeliveryTaskStatus.Completed,
+      DeliveryTaskStatus.Cancelled,
+    ]),
+    notes: z.string().max(500).optional(),
+    proofOfDeliveryUrl: z.string().url().optional(),
+  })
+  .refine(
+    (data) => {
+      // proofOfDeliveryUrl is required when status is completed
+      if (data.status === DeliveryTaskStatus.Completed) {
+        return !!data.proofOfDeliveryUrl;
+      }
+      return true;
+    },
+    {
+      message: "Proof of delivery photo is required when completing a delivery",
+      path: ["proofOfDeliveryUrl"],
+    },
+  );
 
 // ============ Type Exports ============
 export type GenerateLabelsQuery = z.infer<typeof GenerateLabelsQuerySchema>;

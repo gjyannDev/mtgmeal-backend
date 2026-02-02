@@ -305,6 +305,22 @@ export default class DeliveryBoardController {
     return response.ok(res, data);
   });
 
+  getRiderCompletedTasksController = catchErrors(async (req, res) => {
+    const result = GetRiderTasksQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { riderId, deliveryDate, pageIndex, pageSize } = result.data;
+
+    const data = await this.deliveryTaskService.getRiderCompletedTasks({
+      riderId,
+      deliveryDate,
+      pageIndex,
+      pageSize,
+    });
+
+    return response.ok(res, data);
+  });
+
   getRiderProfileByIdController = catchErrors(async (req, res) => {
     const { id } = req.params as { id: string };
     appAssert(id, BAD_REQUEST, "User ID is required");
