@@ -52,6 +52,13 @@ export type SignInAccountOpts = {
 };
 
 //User Address Types
+export type CoordinatesAccuracy =
+  | "rooftop"
+  | "street"
+  | "city"
+  | "none"
+  | "manual";
+
 export interface IAddress {
   userId: mongoose.Types.ObjectId;
   fullName: string;
@@ -64,6 +71,11 @@ export interface IAddress {
   postalCode: string;
   state: string;
   isDefault: boolean;
+  coordinates: {
+    latitude: number | null;
+    longitude: number | null;
+    accuracy?: CoordinatesAccuracy;
+  };
   createdAt: Date;
   updatedAt: Date;
 }

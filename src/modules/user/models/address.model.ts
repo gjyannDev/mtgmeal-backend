@@ -1,4 +1,4 @@
-import mongoose, { Schema } from "mongoose";
+import mongoose from "mongoose";
 import { IAddressDocument, IAddressModel } from "../types/user.types";
 
 const addressSchema = new mongoose.Schema<IAddressDocument, IAddressModel>(
@@ -18,13 +18,22 @@ const addressSchema = new mongoose.Schema<IAddressDocument, IAddressModel>(
     phone: { type: String },
     isDefault: { type: Boolean, default: false },
     email: { type: String, required: true },
+    coordinates: {
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+      accuracy: {
+        type: String,
+        enum: ["rooftop", "street", "city", "none", "manual"],
+        default: null,
+      },
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const AddressModel = mongoose.model<IAddressDocument, IAddressModel>(
   "Address",
-  addressSchema
+  addressSchema,
 );
 
 export default AddressModel;

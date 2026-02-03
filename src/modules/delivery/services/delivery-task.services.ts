@@ -8,6 +8,7 @@ import {
   AssignRiderToTaskParams,
   CreateDeliveryTasksFromGroupingParams,
   DeliveryTaskStatus,
+  ICoordinates,
   IDeliveryTaskDocument,
   IRiderProfileDocument,
   RiderFilterTypeParams,
@@ -19,7 +20,6 @@ import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
 import { IAddressDocument } from "@/modules/user/types/user.types";
 import AddressRepository from "@/modules/user/repository/address.repository";
-import { populate } from "dotenv";
 
 export default class DeliveryTaskService {
   private readonly deliveryTaskCrud: BaseService<IDeliveryTaskDocument>;
@@ -56,6 +56,30 @@ export default class DeliveryTaskService {
       deliveryArea,
       deliveryWindow,
     });
+  };
+
+  /**
+   * Helper method to get coordinates from an address.
+   * Returns the coordinates stored on the address (set from frontend map picker).
+   */
+  private getCoordinatesFromAddress = (
+    address: IAddressDocument,
+  ): ICoordinates => {
+    // Return coordinates from address (set by frontend map picker)
+    if (
+      address.coordinates &&
+      address.coordinates.latitude !== null &&
+      address.coordinates.longitude !== null
+    ) {
+      return address.coordinates;
+    }
+
+    // No coordinates available - return null values
+    return {
+      latitude: null,
+      longitude: null,
+      accuracy: "none",
+    };
   };
 
   getUnassignedDeliveryOrders = async ({
@@ -138,7 +162,12 @@ export default class DeliveryTaskService {
         options: { session },
       });
 
-      // Create delivery task
+      // Get coordinates from the address
+      const coordinates = addressResult
+        ? this.getCoordinatesFromAddress(addressResult as IAddressDocument)
+        : { latitude: null, longitude: null, accuracy: "none" as const };
+
+      // Create delivery task with coordinates
       const deliveryTask = await this.deliveryTaskRepository.create(
         {
           orderIds: orderIds.map((id) => new mongoose.Types.ObjectId(id)),
@@ -150,6 +179,8 @@ export default class DeliveryTaskService {
           assignedRiderId: null,
           taskStatus: DeliveryTaskStatus.Pending,
           notes: "",
+          coordinates,
+          routeSequence: null,
         },
         session,
       );
@@ -200,6 +231,26 @@ export default class DeliveryTaskService {
           ? new mongoose.Types.ObjectId(riderId)
           : null;
 
+        // Fetch the address to get coordinates
+        let coordinates: ICoordinates = {
+          latitude: null,
+          longitude: null,
+          accuracy: "none",
+        };
+        if (group.key.addressId) {
+          const address = await this.addressCrud.findOne({
+            filter: {
+              _id: new mongoose.Types.ObjectId(group.key.addressId),
+            },
+            options: { session },
+          });
+          if (address) {
+            coordinates = this.getCoordinatesFromAddress(
+              address as IAddressDocument,
+            );
+          }
+        }
+
         try {
           // Try to create the task - will fail if duplicate exists
           const task = await this.deliveryTaskRepository.create(
@@ -216,6 +267,8 @@ export default class DeliveryTaskService {
               mealPlanName: group.mealPlanName,
               mealsPerDay: group.mealsPerDay,
               calories: group.calories,
+              coordinates,
+              routeSequence: null,
             },
             session,
           );

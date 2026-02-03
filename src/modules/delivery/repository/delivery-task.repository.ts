@@ -161,6 +161,8 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
           addressLine: 1,
           riderName: 1,
           riderPhone: 1,
+          coordinates: 1,
+          routeSequence: 1,
         },
       },
 

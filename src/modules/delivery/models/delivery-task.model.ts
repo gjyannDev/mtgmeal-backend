@@ -46,6 +46,16 @@ const DeliveryTaskSchema = new mongoose.Schema<
     calories: { type: Number, default: 0 },
     completedAt: { type: Date, default: null },
     proofOfDeliveryUrl: { type: String, default: null },
+    coordinates: {
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+      accuracy: {
+        type: String,
+        enum: ["rooftop", "street", "city", "none", "manual"],
+        default: "none",
+      },
+    },
+    routeSequence: { type: Number, default: null },
   },
   { timestamps: true },
 );
