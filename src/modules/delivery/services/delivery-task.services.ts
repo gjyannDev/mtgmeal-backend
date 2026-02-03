@@ -217,6 +217,8 @@ export default class DeliveryTaskService {
 
       const tasks = [];
 
+      console.log("groupedOrders: ", groupedOrders);
+
       for (const group of groupedOrders) {
         const candidateIds = (group.orderIds || []).map((id: any) =>
           id instanceof mongoose.Types.ObjectId
@@ -237,6 +239,7 @@ export default class DeliveryTaskService {
           longitude: null,
           accuracy: "none",
         };
+
         if (group.key.addressId) {
           const address = await this.addressCrud.findOne({
             filter: {
@@ -244,6 +247,8 @@ export default class DeliveryTaskService {
             },
             options: { session },
           });
+
+          console.log("Address: ", address);
           if (address) {
             coordinates = this.getCoordinatesFromAddress(
               address as IAddressDocument,
@@ -924,7 +929,7 @@ export default class DeliveryTaskService {
       pageIndex,
       pageSize,
       options,
-      sort: { deliveryDate: 1, deliveryWindow: 1 },
+      sort: { routeSequence: 1, deliveryDate: 1, deliveryWindow: 1 },
     });
   };
 
@@ -992,5 +997,212 @@ export default class DeliveryTaskService {
     appAssert(rider, BAD_REQUEST, "Rider profile not found for this user.");
 
     return rider;
+  };
+
+  // ============ Route Optimizer Methods ============
+
+  /**
+   * Get all delivery tasks for a specific date/area/window for route optimization.
+   * Returns tasks with coordinates for map display.
+   */
+  getTasksForRouteOptimizer = async ({
+    deliveryDate,
+    deliveryArea,
+    deliveryWindow,
+    assignedRiderId,
+  }: {
+    deliveryDate: string;
+    deliveryArea: string;
+    deliveryWindow: string;
+    assignedRiderId?: string;
+  }) => {
+    const filter: Record<string, unknown> = {
+      deliveryDate,
+      deliveryArea,
+      deliveryWindow,
+      taskStatus: {
+        $nin: [DeliveryTaskStatus.Completed, DeliveryTaskStatus.Cancelled],
+      },
+    };
+
+    if (assignedRiderId) {
+      filter.assignedRiderId = new mongoose.Types.ObjectId(assignedRiderId);
+    }
+
+    const tasks = await this.deliveryTaskCrud.findAllDataInCollection({
+      filter,
+      options: {
+        lean: true,
+        select:
+          "_id orderIds addressId userId deliveryArea deliveryWindow deliveryDate assignedRiderId taskStatus notes mealPlanName mealsPerDay calories coordinates routeSequence",
+        populate: [
+          {
+            path: "addressId",
+            select: "fullName line1 city state postalCode email phone",
+          },
+        ],
+        sort: { routeSequence: 1, createdAt: 1 },
+      },
+    });
+
+    // Separate tasks with and without coordinates
+    const tasksWithCoordinates = tasks.filter(
+      (task) =>
+        task.coordinates &&
+        task.coordinates.latitude !== null &&
+        task.coordinates.longitude !== null,
+    );
+
+    const tasksWithoutCoordinates = tasks.filter(
+      (task) =>
+        !task.coordinates ||
+        task.coordinates.latitude === null ||
+        task.coordinates.longitude === null,
+    );
+
+    return {
+      tasksWithCoordinates,
+      tasksWithoutCoordinates,
+      totalCount: tasks.length,
+    };
+  };
+
+  /**
+   * Update route sequences for multiple tasks atomically.
+   * Used by the route optimizer after drag-and-drop reordering.
+   */
+  updateTaskSequences = async (
+    sequences: Array<{ taskId: string; routeSequence: number }>,
+  ) => {
+    return this.deliveryTaskCrud.withTransaction(async (session) => {
+      // Validate all tasks exist
+      const taskIds = sequences.map(
+        (s) => new mongoose.Types.ObjectId(s.taskId),
+      );
+      const tasks = await this.deliveryTaskCrud.findAllDataInCollection({
+        filter: { _id: { $in: taskIds } },
+        options: { session, lean: true },
+      });
+
+      appAssert(
+        tasks.length === sequences.length,
+        NOT_FOUND,
+        "Some delivery tasks were not found",
+        AppErrorCode.DELIVERY_TASK_NOT_FOUND,
+      );
+
+      // Update each task's routeSequence
+      const bulkOps = sequences.map((seq) => ({
+        updateOne: {
+          filter: { _id: new mongoose.Types.ObjectId(seq.taskId) },
+          update: { $set: { routeSequence: seq.routeSequence } },
+        },
+      }));
+
+      await this.deliveryTaskRepository.bulkWrite({
+        operations: bulkOps,
+        options: { session: session as any },
+      });
+
+      // Return updated tasks sorted by new sequence
+      const updatedTasks = await this.deliveryTaskCrud.findAllDataInCollection({
+        filter: { _id: { $in: taskIds } },
+        options: {
+          session,
+          lean: true,
+          sort: { routeSequence: 1 },
+          populate: [
+            {
+              path: "addressId",
+              select: "fullName line1 city state postalCode email phone",
+            },
+          ],
+        },
+      });
+
+      return updatedTasks;
+    });
+  };
+
+  /**
+   * Create delivery tasks from grouping WITHOUT assigning a rider.
+   * This is used in the route optimizer flow:
+   * 1. Create tasks (unassigned)
+   * 2. Arrange sequence on map
+   * 3. Assign rider after sequencing
+   */
+  createDeliveryTasksWithoutRider = async ({
+    deliveryDate,
+    deliveryArea,
+    deliveryWindow,
+  }: {
+    deliveryDate: string;
+    deliveryArea: string;
+    deliveryWindow: string;
+  }) => {
+    // Reuse the existing method but explicitly pass riderId as undefined
+    return this.createDeliveryTasksFromGrouping({
+      deliveryDate,
+      deliveryArea,
+      deliveryWindow,
+      riderId: undefined,
+    });
+  };
+
+  /**
+   * Assign rider to multiple tasks and optionally update their sequences.
+   * Used after route optimization is complete.
+   */
+  assignRiderWithSequences = async ({
+    taskIds,
+    riderId,
+    sequences,
+  }: {
+    taskIds: string[];
+    riderId: string;
+    sequences?: Array<{ taskId: string; routeSequence: number }>;
+  }) => {
+    return this.deliveryTaskCrud.withTransaction(async (session) => {
+      // First update sequences if provided
+      if (sequences && sequences.length > 0) {
+        const bulkOps = sequences.map((seq) => ({
+          updateOne: {
+            filter: { _id: new mongoose.Types.ObjectId(seq.taskId) },
+            update: { $set: { routeSequence: seq.routeSequence } },
+          },
+        }));
+
+        await this.deliveryTaskRepository.bulkWrite({
+          operations: bulkOps,
+          options: { session: session as any },
+        });
+      }
+
+      // Then assign rider to tasks
+      await this.assignRiderToMultipleTask(
+        { taskIds, riderId, skipValidation: true },
+        session,
+      );
+
+      // Return updated tasks
+      const updatedTasks = await this.deliveryTaskCrud.findAllDataInCollection({
+        filter: {
+          _id: { $in: taskIds.map((id) => new mongoose.Types.ObjectId(id)) },
+        },
+        options: {
+          session,
+          lean: true,
+          sort: { routeSequence: 1 },
+          populate: [
+            {
+              path: "addressId",
+              select: "fullName line1 city state postalCode email phone",
+            },
+          ],
+        },
+      });
+
+      return updatedTasks;
+    });
   };
 }

@@ -21,6 +21,8 @@ import {
   GetPickUpOrdersQuerySchema,
   OrderIdsParamsSchema,
   GetRiderTasksQuerySchema,
+  UpdateTaskSequencesBodySchema,
+  GetTasksForRouteOptimizerQuerySchema,
 } from "../delivery-task.schema";
 import {
   ParamsIdSchema,
@@ -193,6 +195,30 @@ deliveryBoardRouter.get(
     params: ParamsUserIdSchema,
   }),
   deliveryBoardController.getRiderProfileByUserIdController,
+);
+
+// ============ Route Optimizer Routes ============
+deliveryBoardRouter.get(
+  "/route-optimizer/tasks",
+  validateRequest({ query: GetTasksForRouteOptimizerQuerySchema }),
+  deliveryBoardController.getTasksForRouteOptimizerController,
+);
+
+deliveryBoardRouter.patch(
+  "/route-optimizer/sequences",
+  validateRequest({ body: UpdateTaskSequencesBodySchema }),
+  deliveryBoardController.updateTaskSequencesController,
+);
+
+deliveryBoardRouter.post(
+  "/route-optimizer/create-tasks",
+  validateRequest({ body: CreateDeliveryTasksFromGroupingBodySchema }),
+  deliveryBoardController.createDeliveryTasksWithoutRiderController,
+);
+
+deliveryBoardRouter.post(
+  "/route-optimizer/assign-with-sequences",
+  deliveryBoardController.assignRiderWithSequencesController,
 );
 
 export default deliveryBoardRouter;

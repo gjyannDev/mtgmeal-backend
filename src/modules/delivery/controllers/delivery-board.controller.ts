@@ -16,6 +16,8 @@ import {
   GetPickUpOrdersQuerySchema,
   OrderIdsParamsSchema,
   GetRiderTasksQuerySchema,
+  UpdateTaskSequencesBodySchema,
+  GetTasksForRouteOptimizerQuerySchema,
 } from "../delivery-task.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST } from "@/constants/httpStatusCode";
@@ -338,5 +340,76 @@ export default class DeliveryBoardController {
       await this.deliveryTaskService.getRiderProfileByUserId(userId);
 
     return response.ok(res, rider);
+  });
+
+  // ============ Route Optimizer Endpoints ============
+
+  getTasksForRouteOptimizerController = catchErrors(async (req, res) => {
+    const result = GetTasksForRouteOptimizerQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { deliveryDate, deliveryArea, deliveryWindow, assignedRiderId } =
+      result.data;
+
+    const data = await this.deliveryTaskService.getTasksForRouteOptimizer({
+      deliveryDate,
+      deliveryArea,
+      deliveryWindow,
+      assignedRiderId,
+    });
+
+    return response.ok(res, data);
+  });
+
+  updateTaskSequencesController = catchErrors(async (req, res) => {
+    const result = UpdateTaskSequencesBodySchema.safeParse(req.body);
+    appAssert(result.success, BAD_REQUEST, "Invalid request body");
+
+    const updatedTasks = await this.deliveryTaskService.updateTaskSequences(
+      result.data.sequences,
+    );
+
+    return response.ok(res, { tasks: updatedTasks });
+  });
+
+  createDeliveryTasksWithoutRiderController = catchErrors(async (req, res) => {
+    const result = CreateDeliveryTasksFromGroupingBodySchema.safeParse(
+      req.body,
+    );
+    appAssert(result.success, BAD_REQUEST, "Invalid request body");
+
+    const { deliveryDate, deliveryArea, deliveryWindow } = result.data;
+
+    const data = await this.deliveryTaskService.createDeliveryTasksWithoutRider(
+      {
+        deliveryDate,
+        deliveryArea,
+        deliveryWindow,
+      },
+    );
+
+    return response.created(res, data);
+  });
+
+  assignRiderWithSequencesController = catchErrors(async (req, res) => {
+    const body = req.body;
+    appAssert(body, BAD_REQUEST, "Invalid request body");
+
+    const { taskIds, riderId, sequences } = body;
+    appAssert(
+      taskIds && Array.isArray(taskIds) && taskIds.length > 0,
+      BAD_REQUEST,
+      "taskIds is required and must be a non-empty array",
+    );
+    appAssert(riderId, BAD_REQUEST, "riderId is required");
+
+    const updatedTasks =
+      await this.deliveryTaskService.assignRiderWithSequences({
+        taskIds,
+        riderId,
+        sequences,
+      });
+
+    return response.ok(res, { tasks: updatedTasks });
   });
 }

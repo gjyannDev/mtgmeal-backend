@@ -121,6 +121,23 @@ export const UpdateTaskStatusBodySchema = z.object({
   status: z.nativeEnum(DeliveryTaskStatus),
 });
 
+// Route Optimizer Schemas
+export const UpdateTaskSequencesBodySchema = z.object({
+  sequences: z.array(
+    z.object({
+      taskId: ObjectIdStringSchema,
+      routeSequence: z.number().min(1),
+    }),
+  ),
+});
+
+export const GetTasksForRouteOptimizerQuerySchema = z.object({
+  deliveryDate: DateSchema,
+  deliveryArea: z.string().min(1, "Delivery area is required"),
+  deliveryWindow: DeliveryWindowSchema,
+  assignedRiderId: ObjectIdStringSchema.optional(),
+});
+
 export const MarkOrderPickedUpBodySchema = z.object({
   orderId: ObjectIdStringSchema,
 });
@@ -182,4 +199,10 @@ export type CreateRiderProfileBody = z.infer<
 >;
 export type UpdateRiderProfileBody = z.infer<
   typeof UpdateRiderProfileBodySchema
+>;
+export type UpdateTaskSequencesBody = z.infer<
+  typeof UpdateTaskSequencesBodySchema
+>;
+export type GetTasksForRouteOptimizerQuery = z.infer<
+  typeof GetTasksForRouteOptimizerQuerySchema
 >;
