@@ -150,6 +150,7 @@ export default class DeliveryLabelService {
             select: "email",
           },
         ],
+        sort: { rootSequence: 1 },
       },
     });
 
@@ -241,6 +242,7 @@ export default class DeliveryLabelService {
         specialInstructions: task.notes || undefined,
         mealPlanName: task.mealPlanName || "",
         qrCodeDataUrl,
+        routeSequence: task.routeSequence ?? null,
       });
     }
 

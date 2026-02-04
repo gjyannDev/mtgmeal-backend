@@ -103,12 +103,34 @@ const drawLabel = (
   const textX = qrX + qrSize + 30;
   const textWidth = innerWidth - qrSize - 35;
 
+  // Route sequence badge (if available)
+  if (label.routeSequence != null) {
+    const sequenceText = `#${label.routeSequence}`;
+    const badgeWidth = 40;
+    const badgeHeight = 24;
+    const badgeX = innerX + innerWidth - badgeWidth - 5;
+    const badgeY = qrY;
+
+    // Draw badge background
+    doc.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 4).fill("#2563eb");
+
+    // Draw badge text
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(14)
+      .fillColor("#ffffff")
+      .text(sequenceText, badgeX, badgeY + 5, {
+        width: badgeWidth,
+        align: "center",
+      });
+  }
+
   doc
     .font("Helvetica-Bold")
     .fontSize(14)
     .fillColor("#000000")
     .text(label.deliveryWindow, textX, qrY + 5, {
-      width: textWidth,
+      width: label.routeSequence != null ? textWidth - 50 : textWidth,
       align: "right",
     });
 
