@@ -148,15 +148,18 @@ export default class UserService {
 
   updateAddress = async (addressId: string, data: AddressValueType) => {
     // Use coordinates from frontend map picker (if provided)
-    const coordinates = data.coordinates
-      ? {
-          latitude: data.coordinates.latitude,
-          longitude: data.coordinates.longitude,
-          accuracy: data.coordinates.accuracy,
-        }
-      : { latitude: null, longitude: null, accuracy: undefined };
-    const dataWithCoordinates = { ...data, coordinates };
+    const dataWithCoordinates: any = { ...data };
 
+    if (data.coordinates != null) {
+      dataWithCoordinates.coordinates = {
+        latitude: data.coordinates.latitude,
+        longitude: data.coordinates.longitude,
+        accuracy: data.coordinates.accuracy,
+      };
+    } else {
+      // Do not modify existing coordinates when not explicitly provided
+      delete dataWithCoordinates.coordinates;
+    }
     if (data.isDefault === true) {
       return this.addressCrud.withTransaction(async (session) => {
         const existing = await this.addressRepository.findById({
