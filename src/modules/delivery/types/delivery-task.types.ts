@@ -15,6 +15,20 @@ export enum DeliveryType {
   Pickup = "pickup",
 }
 
+// ============ Coordinates Interface ============
+export type CoordinatesAccuracy =
+  | "rooftop"
+  | "street"
+  | "city"
+  | "none"
+  | "manual";
+
+export interface ICoordinates {
+  latitude: number | null;
+  longitude: number | null;
+  accuracy?: CoordinatesAccuracy; // rooftop = exact, street = nearby, city = city center only, manual = user pinned
+}
+
 // ============ Delivery Task Interface ============
 export interface IDeliveryTask {
   orderIds: mongoose.Types.ObjectId[];
@@ -31,6 +45,8 @@ export interface IDeliveryTask {
   calories: number;
   completedAt: Date | null;
   proofOfDeliveryUrl: string | null;
+  coordinates: ICoordinates;
+  routeSequence: number | null;
 }
 
 export interface IDeliveryTaskMethods {}

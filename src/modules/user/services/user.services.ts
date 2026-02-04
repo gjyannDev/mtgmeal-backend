@@ -43,6 +43,10 @@ export default class UserService {
     return this.addressRepository.getAllAddress(userId, sort);
   };
 
+  getAddressById = async (id: string | mongoose.Types.ObjectId) => {
+    return this.addressRepository.findById({ id });
+  };
+
   getDefaultAddress = async ({
     filter,
     options,
@@ -64,9 +68,20 @@ export default class UserService {
           });
         }
 
+        // Use coordinates from frontend map picker (if provided)
+        // Convert to the format expected by the model
+        const coordinates = addressData.coordinates
+          ? {
+              latitude: addressData.coordinates.latitude,
+              longitude: addressData.coordinates.longitude,
+              accuracy: addressData.coordinates.accuracy,
+            }
+          : { latitude: null, longitude: null, accuracy: undefined };
+
         const data = {
           ...addressData,
           userId: new mongoose.Types.ObjectId(userId),
+          coordinates,
         };
 
         const address = await this.addressRepository.createAddress(
@@ -132,6 +147,19 @@ export default class UserService {
   };
 
   updateAddress = async (addressId: string, data: AddressValueType) => {
+    // Use coordinates from frontend map picker (if provided)
+    const dataWithCoordinates: any = { ...data };
+
+    if (data.coordinates != null) {
+      dataWithCoordinates.coordinates = {
+        latitude: data.coordinates.latitude,
+        longitude: data.coordinates.longitude,
+        accuracy: data.coordinates.accuracy,
+      };
+    } else {
+      // Do not modify existing coordinates when not explicitly provided
+      delete dataWithCoordinates.coordinates;
+    }
     if (data.isDefault === true) {
       return this.addressCrud.withTransaction(async (session) => {
         const existing = await this.addressRepository.findById({
@@ -148,7 +176,7 @@ export default class UserService {
 
         const updated = await this.addressCrud.findByIdAndUpdate({
           id: addressId,
-          update: { ...data, isDefault: true },
+          update: { ...dataWithCoordinates, isDefault: true },
           options: { new: true, runValidators: true, session },
         });
         appAssert(updated, BAD_REQUEST, "Failed to update");
@@ -164,7 +192,7 @@ export default class UserService {
 
     const updateAddress = await this.addressCrud.findByIdAndUpdate({
       id: addressId,
-      update: data,
+      update: dataWithCoordinates,
       options,
     });
     appAssert(updateAddress, BAD_REQUEST, "Failed to update");

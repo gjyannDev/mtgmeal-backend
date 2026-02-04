@@ -107,6 +107,7 @@ export type LabelData = {
   specialInstructions?: string;
   mealPlanName?: string;
   qrCodeDataUrl: string;
+  routeSequence: number | null;
 };
 
 export type GenerateLabelsResult = {

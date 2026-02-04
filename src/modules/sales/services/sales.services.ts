@@ -48,6 +48,12 @@ export default class SalesService {
           deliveryType: checkoutData.metadata.deliveryType,
           label: checkoutData.metadata.label,
           startDate: checkoutData.metadata.startDate,
+          coordinates: checkoutData.metadata.coordinates
+            ? {
+                latitude: checkoutData.metadata.coordinates.latitude,
+                longitude: checkoutData.metadata.coordinates.longitude,
+              }
+            : null,
           address: {
             city: checkoutData.billing?.address.city,
             country: checkoutData.billing?.address.country,

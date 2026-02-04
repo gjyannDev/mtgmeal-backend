@@ -44,6 +44,14 @@ export const PaymentBillingSchema = z.object({
   phone: z.string().optional(),
 });
 
+export const CoordinatesSchema = z
+  .object({
+    latitude: z.number(),
+    longitude: z.number(),
+  })
+  .nullable()
+  .optional();
+
 export const MetaDataSchema = z.object({
   userId: z.string().min(1, "User id Required"),
   mealPlanId: z.string().min(1, "Meal plan id Required"),
@@ -61,6 +69,7 @@ export const MetaDataSchema = z.object({
   deliveryArea: z.string().min(1, "Delivery area name is required"),
   addressId: z.string().min(1, "Address id is required"),
   customerNotes: z.string().optional().default(""),
+  coordinates: CoordinatesSchema,
 });
 
 export const CreateSessionSchema = z.object({

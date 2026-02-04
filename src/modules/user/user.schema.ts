@@ -26,6 +26,12 @@ export const signUpSchema = signInSchema
   });
 
 //Address Schema
+export const CoordinatesSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.enum(["rooftop", "street", "city", "none", "manual"]).optional(),
+});
+
 export const AddressSchema = z.object({
   userId: z.instanceof(mongoose.Types.ObjectId).optional(),
   fullName: z.string().min(1, "Name is required"),
@@ -38,13 +44,15 @@ export const AddressSchema = z.object({
   phone: z.string().optional(),
   isDefault: z.boolean().optional().default(false),
   email: z.string().email({ message: "Invalid email address" }),
+  // Manual coordinates from map picker (optional)
+  coordinates: CoordinatesSchema.optional().nullable(),
 });
 
 export const CreateAddressSchema = AddressSchema;
 
 export const UpdateAddressSchema = CreateAddressSchema.partial().refine(
   (data) => Object.keys(data).length > 0,
-  { message: "At least one field must be provided for update" }
+  { message: "At least one field must be provided for update" },
 );
 
 //Delivery Area Schema
