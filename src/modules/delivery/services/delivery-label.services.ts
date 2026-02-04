@@ -150,7 +150,7 @@ export default class DeliveryLabelService {
             select: "email",
           },
         ],
-        sort: { rootSequence: 1 },
+        sort: { routeSequence: 1 },
       },
     });
 

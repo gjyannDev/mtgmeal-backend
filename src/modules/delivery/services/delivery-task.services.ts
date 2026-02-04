@@ -217,8 +217,6 @@ export default class DeliveryTaskService {
 
       const tasks = [];
 
-      console.log("groupedOrders: ", groupedOrders);
-
       for (const group of groupedOrders) {
         const candidateIds = (group.orderIds || []).map((id: any) =>
           id instanceof mongoose.Types.ObjectId
@@ -248,7 +246,6 @@ export default class DeliveryTaskService {
             options: { session },
           });
 
-          console.log("Address: ", address);
           if (address) {
             coordinates = this.getCoordinatesFromAddress(
               address as IAddressDocument,

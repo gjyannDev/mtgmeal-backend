@@ -131,6 +131,19 @@ export const UpdateTaskSequencesBodySchema = z.object({
   ),
 });
 
+export const AssignRiderWithSequencesBodySchema = z.object({
+  taskIds: z.array(ObjectIdStringSchema).min(1, "At least one task required"),
+  riderId: ObjectIdStringSchema,
+  sequences: z
+    .array(
+      z.object({
+        taskId: ObjectIdStringSchema,
+        routeSequence: z.number().min(1),
+      }),
+    )
+    .optional(),
+});
+
 export const GetTasksForRouteOptimizerQuerySchema = z.object({
   deliveryDate: DateSchema,
   deliveryArea: z.string().min(1, "Delivery area is required"),
@@ -202,6 +215,9 @@ export type UpdateRiderProfileBody = z.infer<
 >;
 export type UpdateTaskSequencesBody = z.infer<
   typeof UpdateTaskSequencesBodySchema
+>;
+export type AssignRiderWithSequencesBody = z.infer<
+  typeof AssignRiderWithSequencesBodySchema
 >;
 export type GetTasksForRouteOptimizerQuery = z.infer<
   typeof GetTasksForRouteOptimizerQuerySchema

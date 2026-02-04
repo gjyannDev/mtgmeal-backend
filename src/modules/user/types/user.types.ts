@@ -71,11 +71,11 @@ export interface IAddress {
   postalCode: string;
   state: string;
   isDefault: boolean;
-  coordinates: {
+  coordinates?: {
     latitude: number | null;
     longitude: number | null;
     accuracy?: CoordinatesAccuracy;
-  };
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }

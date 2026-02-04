@@ -23,6 +23,7 @@ import {
   GetRiderTasksQuerySchema,
   UpdateTaskSequencesBodySchema,
   GetTasksForRouteOptimizerQuerySchema,
+  AssignRiderWithSequencesBodySchema,
 } from "../delivery-task.schema";
 import {
   ParamsIdSchema,
@@ -218,6 +219,7 @@ deliveryBoardRouter.post(
 
 deliveryBoardRouter.post(
   "/route-optimizer/assign-with-sequences",
+  validateRequest({ body: AssignRiderWithSequencesBodySchema }),
   deliveryBoardController.assignRiderWithSequencesController,
 );
 
