@@ -192,6 +192,23 @@ export const UpdateRiderProfileBodySchema = z.object({
   isActive: z.boolean().optional(),
 });
 
+// ============ GPS Tracking Schemas ============
+export const UpdateRiderLocationBodySchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.number().optional(),
+  speed: z.number().optional(),
+  heading: z.number().min(0).max(360).optional(),
+});
+
+export const StartShiftBodySchema = z.object({});
+
+export const EndShiftBodySchema = z.object({});
+
+export const GetOnlineRidersQuerySchema = z.object({
+  deliveryArea: z.string().optional(),
+});
+
 // ============ Type Exports ============
 export type GetUnassignedOrdersQuery = z.infer<
   typeof GetUnassignedOrdersQuerySchema
@@ -222,3 +239,9 @@ export type AssignRiderWithSequencesBody = z.infer<
 export type GetTasksForRouteOptimizerQuery = z.infer<
   typeof GetTasksForRouteOptimizerQuerySchema
 >;
+
+// GPS Tracking Types
+export type UpdateRiderLocationBody = z.infer<
+  typeof UpdateRiderLocationBodySchema
+>;
+export type GetOnlineRidersQuery = z.infer<typeof GetOnlineRidersQuerySchema>;

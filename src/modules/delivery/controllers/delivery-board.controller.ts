@@ -18,6 +18,8 @@ import {
   GetRiderTasksQuerySchema,
   UpdateTaskSequencesBodySchema,
   GetTasksForRouteOptimizerQuerySchema,
+  UpdateRiderLocationBodySchema,
+  GetOnlineRidersQuerySchema,
 } from "../delivery-task.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST } from "@/constants/httpStatusCode";
@@ -411,5 +413,76 @@ export default class DeliveryBoardController {
       });
 
     return response.ok(res, { tasks: updatedTasks });
+  });
+
+  // ============ GPS Tracking Endpoints ============
+
+  /**
+   * Start rider shift - sets rider as online
+   * POST /api/delivery-board/shift/start
+   */
+  startShiftController = catchErrors(async (req, res) => {
+    const userId = req.userId!.toString();
+    const riderProfile = await this.deliveryTaskService.startRiderShift(userId);
+
+    return response.ok(res, riderProfile, "Shift started successfully");
+  });
+
+  /**
+   * End rider shift - sets rider as offline
+   * POST /api/delivery-board/shift/end
+   */
+  endShiftController = catchErrors(async (req, res) => {
+    const userId = req.userId!.toString();
+    const riderProfile = await this.deliveryTaskService.endRiderShift(userId);
+
+    return response.ok(res, riderProfile, "Shift ended successfully");
+  });
+
+  /**
+   * Update rider location
+   * POST /api/delivery-board/location
+   */
+  updateLocationController = catchErrors(async (req, res) => {
+    const userId = req.userId!.toString();
+    const result = UpdateRiderLocationBodySchema.safeParse(req.body);
+    appAssert(result.success, BAD_REQUEST, "Invalid location data");
+
+    const { latitude, longitude, accuracy, speed, heading } = result.data;
+
+    const riderProfile = await this.deliveryTaskService.updateRiderLocation({
+      userId,
+      latitude,
+      longitude,
+      accuracy,
+      speed,
+      heading,
+    });
+
+    return response.ok(res, riderProfile, "Location updated");
+  });
+
+  /**
+   * Get rider's current shift status
+   * GET /api/delivery-board/shift/status
+   */
+  getShiftStatusController = catchErrors(async (req, res) => {
+    const userId = req.userId!.toString();
+    const status = await this.deliveryTaskService.getRiderShiftStatus(userId);
+
+    return response.ok(res, status);
+  });
+
+  /**
+   * Get all online riders with locations (admin only)
+   * GET /api/delivery-board/riders/online
+   */
+  getOnlineRidersController = catchErrors(async (req, res) => {
+    const result = GetOnlineRidersQuerySchema.safeParse(req.query);
+    const deliveryArea = result.success ? result.data.deliveryArea : undefined;
+
+    const riders = await this.deliveryTaskService.getOnlineRiders(deliveryArea);
+
+    return response.ok(res, riders);
   });
 }
