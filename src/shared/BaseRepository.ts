@@ -70,10 +70,13 @@ class BaseRepository<T extends Document> {
   };
 
   findOne = async ({ filter, options }: FindOneParams<T>) => {
-    const { lean, session } = options ?? {};
+    const { lean, session, select, populate, sort } = options ?? {};
 
     let query = this.model.findOne(filter);
 
+    if (select) query = query.select(select);
+    if (populate) query = query.populate(populate as any);
+    if (sort) query = query.sort(sort);
     if (session) query = query.session(session);
 
     return lean ? query.lean() : query;

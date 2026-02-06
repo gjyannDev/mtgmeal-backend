@@ -67,6 +67,8 @@ export type FindOneParams<T extends Document> = {
     lean?: boolean;
     session?: ClientSession;
     select?: string | string[] | Record<string, 0 | 1>;
+    populate?: PopulateOptions | PopulateOptions[] | string | string[];
+    sort?: Record<string, SortOrder>;
   };
 };
 

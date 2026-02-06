@@ -165,7 +165,7 @@ export default class OrderService {
         },
       };
 
-      const order = await this.orderRepository.updateOrCreateOrders({
+      const order = await this.orderRepository.findOrCreate({
         filter,
         update,
         session,

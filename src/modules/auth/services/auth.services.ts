@@ -58,9 +58,9 @@ export default class AuthService {
   async createCustomerAccount(userData: CreateAccountParams) {
     return this.userBaseService.withTransaction(
       async (session, registerPostCommit) => {
-        const is_existing_user = await this.userRepository.checkIfUserExist(
-          userData.email,
-        );
+        const is_existing_user = await this.userRepository.findOne({
+          filter: { email: userData.email },
+        });
         appAssert(
           !is_existing_user,
           CONFLICT,
@@ -68,7 +68,7 @@ export default class AuthService {
           AppErrorCode.EmailAlreadyInUse,
         );
 
-        const user = await this.userRepository.createUser(
+        const user = await this.userRepository.create(
           {
             email: userData.email,
             password: userData.password,

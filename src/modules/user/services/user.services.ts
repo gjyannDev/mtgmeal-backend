@@ -40,7 +40,10 @@ export default class UserService {
       updatedAt: -1,
     },
   ) => {
-    return this.addressRepository.getAllAddress(userId, sort);
+    return this.addressRepository.findAllDataInCollection({
+      filter: { userId },
+      options: { sort, lean: true },
+    });
   };
 
   getAddressById = async (id: string | mongoose.Types.ObjectId) => {
@@ -61,7 +64,7 @@ export default class UserService {
     return this.userCrud.withTransaction(
       async (session, registerPostCommit) => {
         if (addressData.isDefault) {
-          await this.addressRepository.updateAddressIsDefaultToFalse({
+          await this.addressRepository.updateMany({
             filter: { userId, isDefault: true },
             update: { $set: { isDefault: false } },
             options: { session },
@@ -84,10 +87,7 @@ export default class UserService {
           coordinates,
         };
 
-        const address = await this.addressRepository.createAddress(
-          data,
-          session,
-        );
+        const address = await this.addressRepository.create(data, session);
         appAssert(address, BAD_REQUEST, "Address not created.");
 
         const created = address
@@ -122,7 +122,7 @@ export default class UserService {
       lean: true,
     };
 
-    const set_default = await this.addressRepository.setDefaultAddress({
+    const set_default = await this.addressRepository.findByIdAndUpdate({
       id: addressId,
       update,
       options,
@@ -139,11 +139,14 @@ export default class UserService {
     filter,
     options,
   }: FindAllDataInCollectionParams<IDeliveryAreaDocument>) => {
-    return this.deliveryAreaRepository.getAllDeliveryArea({ filter, options });
+    return this.deliveryAreaRepository.findAllDataInCollection({
+      filter,
+      options,
+    });
   };
 
   createDeliveryArea = async (data: DeliveryAreaValueType) => {
-    return this.deliveryAreaRepository.createDeliveryArea(data);
+    return this.deliveryAreaRepository.create(data);
   };
 
   updateAddress = async (addressId: string, data: AddressValueType) => {
@@ -168,7 +171,7 @@ export default class UserService {
         });
         appAssert(existing, BAD_REQUEST, "Address not found.");
 
-        await this.addressRepository.updateAddressIsDefaultToFalse({
+        await this.addressRepository.updateMany({
           filter: { userId: (existing as any).userId, isDefault: true },
           update: { $set: { isDefault: false } },
           options: { session },

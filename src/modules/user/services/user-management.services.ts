@@ -44,9 +44,9 @@ export default class UserManagementService {
   createAdminUser = async (data: CreateAdminUserParams) => {
     return this.userCrud.withTransaction(async (session) => {
       // Check if user exists
-      const existingUser = await this.userRepository.checkIfUserExist(
-        data.email,
-      );
+      const existingUser = await this.userRepository.findOne({
+        filter: { email: data.email },
+      });
       appAssert(
         !existingUser,
         CONFLICT,
@@ -55,7 +55,7 @@ export default class UserManagementService {
       );
 
       // Create user
-      const user = await this.userRepository.createUser(
+      const user = await this.userRepository.create(
         {
           email: data.email,
           password: data.password,
@@ -85,9 +85,9 @@ export default class UserManagementService {
   createKitchenUser = async (data: CreateKitchenUserParams) => {
     return this.userCrud.withTransaction(async (session) => {
       // Check if user exists
-      const existingUser = await this.userRepository.checkIfUserExist(
-        data.email,
-      );
+      const existingUser = await this.userRepository.findOne({
+        filter: { email: data.email },
+      });
       appAssert(
         !existingUser,
         CONFLICT,
@@ -96,7 +96,7 @@ export default class UserManagementService {
       );
 
       // Create user
-      const user = await this.userRepository.createUser(
+      const user = await this.userRepository.create(
         {
           email: data.email,
           password: data.password,
@@ -126,9 +126,9 @@ export default class UserManagementService {
   createRiderUser = async (data: CreateRiderUserParams) => {
     return this.userCrud.withTransaction(async (session) => {
       // Check if user exists
-      const existingUser = await this.userRepository.checkIfUserExist(
-        data.email,
-      );
+      const existingUser = await this.userRepository.findOne({
+        filter: { email: data.email },
+      });
       appAssert(
         !existingUser,
         CONFLICT,
@@ -137,7 +137,7 @@ export default class UserManagementService {
       );
 
       // Create user
-      const user = await this.userRepository.createUser(
+      const user = await this.userRepository.create(
         {
           email: data.email,
           password: data.password,
@@ -300,9 +300,9 @@ export default class UserManagementService {
 
       // Update email if provided
       if (data.email && data.email !== user.email) {
-        const existingUser = await this.userRepository.checkIfUserExist(
-          data.email,
-        );
+        const existingUser = await this.userRepository.findOne({
+          filter: { email: data.email },
+        });
         appAssert(
           !existingUser,
           CONFLICT,
@@ -366,9 +366,9 @@ export default class UserManagementService {
 
       // Update email if provided
       if (data.email && data.email !== user.email) {
-        const existingUser = await this.userRepository.checkIfUserExist(
-          data.email,
-        );
+        const existingUser = await this.userRepository.findOne({
+          filter: { email: data.email },
+        });
         appAssert(
           !existingUser,
           CONFLICT,

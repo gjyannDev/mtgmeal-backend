@@ -1,4 +1,3 @@
-import { FindOneAndUpdateParams } from "@/shared/types/db-types";
 import { Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import SaleTransactions from "../models/sale-transactions.model";
@@ -13,15 +12,6 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
   constructor(model: Model<ISaleTransactionDocument> = SaleTransactions) {
     super(model);
   }
-
-  //  Upsert / create transaction
-  updateOrCreateTransaction = async ({
-    filter,
-    update,
-    session,
-  }: FindOneAndUpdateParams<ISaleTransactionDocument>) => {
-    return await this.findOrCreate({ filter, update, session });
-  };
 
   getDateRangeFromPeriod = (period: PeriodFilter): DateRange | null => {
     const now = new Date();

@@ -7,21 +7,4 @@ export default class AdminProfileRepository extends BaseRepository<IAdminProfile
   constructor(model: Model<IAdminProfileDocument> = AdminProfile) {
     super(model);
   }
-
-  /**
-   * Get admin profile with user details
-   */
-  async getAdminProfileWithUser(userId: string) {
-    return this.model
-      .findOne({ userId })
-      .populate("userId", "email role")
-      .lean();
-  }
-
-  /**
-   * Get all admin/kitchen profiles
-   */
-  async getAllAdminProfiles(filter: { isActive?: boolean } = {}) {
-    return this.model.find(filter).populate("userId", "email role").lean();
-  }
 }
