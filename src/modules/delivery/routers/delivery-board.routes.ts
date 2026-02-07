@@ -24,6 +24,8 @@ import {
   UpdateTaskSequencesBodySchema,
   GetTasksForRouteOptimizerQuerySchema,
   AssignRiderWithSequencesBodySchema,
+  UpdateRiderLocationBodySchema,
+  GetOnlineRidersQuerySchema,
 } from "../delivery-task.schema";
 import {
   ParamsIdSchema,
@@ -155,6 +157,13 @@ deliveryBoardRouter.get(
   deliveryBoardController.getAvailableRidersForOptionsController,
 );
 
+// GPS Tracking: Get online riders (must be before /riders/:userId)
+deliveryBoardRouter.get(
+  "/riders/online",
+  validateRequest({ query: GetOnlineRidersQuerySchema }),
+  deliveryBoardController.getOnlineRidersController,
+);
+
 deliveryBoardRouter.post(
   "/riders",
   validateRequest({ body: CreateRiderProfileBodySchema }),
@@ -221,6 +230,28 @@ deliveryBoardRouter.post(
   "/route-optimizer/assign-with-sequences",
   validateRequest({ body: AssignRiderWithSequencesBodySchema }),
   deliveryBoardController.assignRiderWithSequencesController,
+);
+
+// ============ GPS Tracking Routes ============
+deliveryBoardRouter.post(
+  "/shift/start",
+  deliveryBoardController.startShiftController,
+);
+
+deliveryBoardRouter.post(
+  "/shift/end",
+  deliveryBoardController.endShiftController,
+);
+
+deliveryBoardRouter.get(
+  "/shift/status",
+  deliveryBoardController.getShiftStatusController,
+);
+
+deliveryBoardRouter.post(
+  "/location",
+  validateRequest({ body: UpdateRiderLocationBodySchema }),
+  deliveryBoardController.updateLocationController,
 );
 
 export default deliveryBoardRouter;

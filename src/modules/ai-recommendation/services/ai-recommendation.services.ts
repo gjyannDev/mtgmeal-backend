@@ -15,6 +15,7 @@ import UserRecommendationRepository from "../repository/user-recommendation.repo
 import {
   GenerateRecommendationParams,
   IHealthProfile,
+  IUserRecommendationDocument,
   RecommendationResult,
   SaveHealthProfileParams,
 } from "../types/ai-recommendation.types";
@@ -87,7 +88,7 @@ export default class AIRecommendationService {
     );
 
     // Save recommendation to history
-    await this.userRecommendationRepository.createRecommendation({
+    await this.userRecommendationRepository.create({
       userId,
       recommendedMealPlanId: new mongoose.Types.ObjectId(
         recommendation.recommendedMealPlanId,
@@ -95,7 +96,7 @@ export default class AIRecommendationService {
       recommendedMealPlanName: recommendation.recommendedMealPlanName,
       explanation: recommendation.explanation,
       healthProfileSnapshot: healthProfile,
-    });
+    } as Partial<IUserRecommendationDocument>);
 
     return recommendation;
   }
@@ -245,10 +246,16 @@ export default class AIRecommendationService {
   }
 
   async getRecommendationHistory(userId: mongoose.Types.ObjectId) {
-    return this.userRecommendationRepository.findByUserId(userId);
+    return this.userRecommendationRepository.findAllDataInCollection({
+      filter: { userId },
+      options: { sort: { createdAt: -1 }, populate: "recommendedMealPlanId" },
+    });
   }
 
   async getLatestRecommendation(userId: mongoose.Types.ObjectId) {
-    return this.userRecommendationRepository.findLatestByUserId(userId);
+    return this.userRecommendationRepository.findOne({
+      filter: { userId },
+      options: { sort: { createdAt: -1 }, populate: "recommendedMealPlanId" },
+    });
   }
 }

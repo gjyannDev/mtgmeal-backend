@@ -306,13 +306,4 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       totalCount: countResult[0]?.totalCount ?? 0,
     };
   }
-
-  /**
-   * Check if orders are already assigned to a delivery task
-   */
-  async findTasksContainingOrders(orderIds: string[]) {
-    return this.model.find({
-      orderIds: { $in: orderIds },
-    });
-  }
 }

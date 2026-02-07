@@ -72,7 +72,7 @@ export default class SalesService {
       },
     };
 
-    const doc = await this.salesRepository.updateOrCreateTransaction({
+    const doc = await this.salesRepository.findOrCreate({
       filter,
       update,
       session,

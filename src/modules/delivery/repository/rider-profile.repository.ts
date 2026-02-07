@@ -1,4 +1,4 @@
-import { Model } from "mongoose";
+import { FilterQuery, Model, QueryOptions, UpdateQuery } from "mongoose";
 import BaseRepository from "@/shared/BaseRepository";
 import RiderProfile from "../models/rider-profile.model";
 import { IRiderProfileDocument } from "../types/delivery-task.types";
@@ -9,59 +9,20 @@ export default class RiderProfileRepository extends BaseRepository<IRiderProfile
   }
 
   /**
-   * Get riders available for a specific delivery area and window
+   * Find one rider profile and update
    */
-  async getAvailableRiders({
-    deliveryArea,
-    deliveryWindow,
-    isActive = true,
+  async findOneAndUpdate({
+    filter,
+    update,
+    options,
   }: {
-    deliveryArea?: string;
-    deliveryWindow?: string;
-    isActive?: boolean;
+    filter: FilterQuery<IRiderProfileDocument>;
+    update: UpdateQuery<IRiderProfileDocument>;
+    options?: QueryOptions;
   }) {
-    const filter: Record<string, unknown> = { isActive };
-
-    if (deliveryArea) {
-      filter.deliveryAreas = { $in: [deliveryArea] };
-    }
-
-    if (deliveryWindow) {
-      filter.availableWindows = { $in: [deliveryWindow] };
-    }
-
-    return this.model.find(filter).populate("userId", "email").lean();
-  }
-
-  /**
-   * Get rider profile with user details
-   */
-  async getRiderProfileWithUser(userId: string) {
-    return this.model
-      .findOne({ userId })
-      .populate("userId", "email role")
-      .lean();
-  }
-
-  /**
-   * Check if rider can handle delivery in a specific area and window
-   */
-  async canRiderHandleDelivery({
-    riderId,
-    deliveryArea,
-    deliveryWindow,
-  }: {
-    riderId: string;
-    deliveryArea: string;
-    deliveryWindow: string;
-  }): Promise<boolean> {
-    const rider = await this.model.findOne({
-      userId: riderId,
-      isActive: true,
-      deliveryAreas: { $in: [deliveryArea] },
-      availableWindows: { $in: [deliveryWindow] },
+    return this.model.findOneAndUpdate(filter, update, {
+      new: true,
+      ...options,
     });
-
-    return !!rider;
   }
 }

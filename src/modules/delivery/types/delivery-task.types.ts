@@ -29,6 +29,16 @@ export interface ICoordinates {
   accuracy?: CoordinatesAccuracy; // rooftop = exact, street = nearby, city = city center only, manual = user pinned
 }
 
+// ============ Rider Location Tracking Interface ============
+export interface IRiderLocation {
+  latitude: number;
+  longitude: number;
+  timestamp: Date;
+  accuracy?: number; // GPS accuracy in meters
+  speed?: number; // Speed in m/s
+  heading?: number; // Heading in degrees
+}
+
 // ============ Delivery Task Interface ============
 export interface IDeliveryTask {
   orderIds: mongoose.Types.ObjectId[];
@@ -74,6 +84,11 @@ export interface IRiderProfile {
   isActive: boolean;
   phoneNumber: string;
   riderName: string;
+  // GPS Tracking Fields
+  isOnline: boolean;
+  currentLocation: IRiderLocation | null;
+  lastLocationUpdate: Date | null;
+  trackingStartedAt: Date | null;
 }
 
 export interface IRiderProfileMethods {}
@@ -176,4 +191,26 @@ export type CreateDeliveryTasksFromGroupingParams = {
   deliveryArea: string;
   deliveryWindow: string;
   riderId?: string;
+};
+
+// ============ GPS Tracking Params Types ============
+export type UpdateRiderLocationParams = {
+  riderId: string;
+  latitude: number;
+  longitude: number;
+  accuracy?: number;
+  speed?: number;
+  heading?: number;
+};
+
+export type StartShiftParams = {
+  riderId: string;
+};
+
+export type EndShiftParams = {
+  riderId: string;
+};
+
+export type GetOnlineRidersParams = {
+  deliveryArea?: string;
 };

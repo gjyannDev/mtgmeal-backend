@@ -448,15 +448,17 @@ export default class DeliveryTaskService {
 
       // Validate rider can handle this delivery
       if (!skipValidation) {
-        const canHandle =
-          await this.riderProfileRepository.canRiderHandleDelivery({
-            riderId,
-            deliveryArea: task.deliveryArea,
-            deliveryWindow: task.deliveryWindow,
-          });
+        const rider = await this.riderProfileRepository.findOne({
+          filter: {
+            userId: riderId,
+            isActive: true,
+            deliveryAreas: { $in: [task.deliveryArea] },
+            availableWindows: { $in: [task.deliveryWindow] },
+          },
+        });
 
         appAssert(
-          canHandle,
+          rider,
           BAD_REQUEST,
           "Rider cannot handle deliveries in this area/window",
           AppErrorCode.RIDER_CANNOT_HANDLE_DELIVERY,
@@ -519,15 +521,17 @@ export default class DeliveryTaskService {
       // Validate rider can handle each task (unless skipValidation)
       if (!skipValidation) {
         for (const task of tasks) {
-          const canHandle =
-            await this.riderProfileRepository.canRiderHandleDelivery({
-              riderId,
-              deliveryArea: task.deliveryArea,
-              deliveryWindow: task.deliveryWindow,
-            });
+          const rider = await this.riderProfileRepository.findOne({
+            filter: {
+              userId: riderId,
+              isActive: true,
+              deliveryAreas: { $in: [task.deliveryArea] },
+              availableWindows: { $in: [task.deliveryWindow] },
+            },
+          });
 
           appAssert(
-            canHandle,
+            rider,
             BAD_REQUEST,
             "Rider cannot handle deliveries in one of the task's area/window",
             AppErrorCode.RIDER_CANNOT_HANDLE_DELIVERY,
@@ -1201,5 +1205,136 @@ export default class DeliveryTaskService {
 
       return updatedTasks;
     });
+  };
+
+  // ============ GPS Tracking Methods ============
+
+  /**
+   * Start rider shift - sets rider as online and starts tracking
+   */
+  startRiderShift = async (userId: string) => {
+    const riderProfile = await this.riderProfileRepository.findOneAndUpdate({
+      filter: { userId: new mongoose.Types.ObjectId(userId) },
+      update: {
+        $set: {
+          isOnline: true,
+          trackingStartedAt: new Date(),
+        },
+      },
+    });
+
+    appAssert(riderProfile, NOT_FOUND, "Rider profile not found");
+
+    return riderProfile;
+  };
+
+  /**
+   * End rider shift - sets rider as offline and clears tracking data
+   */
+  endRiderShift = async (userId: string) => {
+    const riderProfile = await this.riderProfileRepository.findOneAndUpdate({
+      filter: { userId: new mongoose.Types.ObjectId(userId) },
+      update: {
+        $set: {
+          isOnline: false,
+          currentLocation: null,
+          lastLocationUpdate: null,
+          trackingStartedAt: null,
+        },
+      },
+    });
+
+    appAssert(riderProfile, NOT_FOUND, "Rider profile not found");
+
+    return riderProfile;
+  };
+
+  /**
+   * Update rider location - called periodically by mobile app
+   */
+  updateRiderLocation = async ({
+    userId,
+    latitude,
+    longitude,
+    accuracy,
+    speed,
+    heading,
+  }: {
+    userId: string;
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+    speed?: number;
+    heading?: number;
+  }) => {
+    const now = new Date();
+
+    const riderProfile = await this.riderProfileRepository.findOneAndUpdate({
+      filter: {
+        userId: new mongoose.Types.ObjectId(userId),
+        isOnline: true, // Only update if rider is online
+      },
+      update: {
+        $set: {
+          currentLocation: {
+            latitude,
+            longitude,
+            timestamp: now,
+            accuracy: accuracy ?? null,
+            speed: speed ?? null,
+            heading: heading ?? null,
+          },
+          lastLocationUpdate: now,
+        },
+      },
+    });
+
+    appAssert(
+      riderProfile,
+      BAD_REQUEST,
+      "Rider is not online or profile not found",
+    );
+
+    return riderProfile;
+  };
+
+  /**
+   * Get all online riders with their current locations
+   */
+  getOnlineRiders = async (deliveryArea?: string) => {
+    const filter: Record<string, unknown> = {
+      isOnline: true,
+      isActive: true,
+    };
+
+    if (deliveryArea) {
+      filter.deliveryAreas = { $in: [deliveryArea] };
+    }
+
+    return this.riderProfileRepository.findAllDataInCollection({
+      filter,
+      options: {
+        populate: { path: "userId", select: "email firstName lastName" },
+        lean: true,
+      },
+    });
+  };
+
+  /**
+   * Get rider's current shift status
+   */
+  getRiderShiftStatus = async (userId: string) => {
+    const riderProfile = await this.riderProfileCrud.findOne({
+      filter: { userId: new mongoose.Types.ObjectId(userId) },
+      options: {
+        select:
+          "isOnline currentLocation lastLocationUpdate trackingStartedAt riderName",
+        lean: true,
+      },
+    });
+
+    appAssert(riderProfile, NOT_FOUND, "Rider profile not found");
+
+    return riderProfile;
   };
 }

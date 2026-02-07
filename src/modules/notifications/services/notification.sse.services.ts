@@ -23,10 +23,29 @@ interface DeliveryTaskChangeData {
   orderCount?: number;
 }
 
+interface RiderLocationChangeData {
+  _id: mongoose.Types.ObjectId;
+  userId: mongoose.Types.ObjectId;
+  riderName: string;
+  isOnline: boolean;
+  currentLocation: {
+    latitude: number;
+    longitude: number;
+    timestamp: Date;
+    accuracy?: number;
+    speed?: number;
+    heading?: number;
+  } | null;
+  lastLocationUpdate: Date | null;
+  trackingStartedAt: Date | null;
+  deliveryAreas: string[];
+}
+
 export default class NotificationSSEService {
   private eventEmitter = new EventEmitter();
   private changeStream: any;
   private deliveryTaskChangeStream: any;
+  private riderLocationChangeStream: any;
   private clients: Map<string, SSEClient[]> = new Map(); // userId -> clients[]
   private isInitialized = false;
 
@@ -94,6 +113,9 @@ export default class NotificationSSEService {
       // Initialize delivery task change stream
       this.initializeDeliveryTaskChangeStream();
 
+      // Initialize rider location change stream
+      this.initializeRiderLocationChangeStream();
+
       this.isInitialized = true;
       console.log("Notification change stream initialized successfully");
     } catch (error) {
@@ -138,7 +160,7 @@ export default class NotificationSSEService {
             this.sendDeliveryTaskUpdateToRider(
               task.assignedRiderId.toString(),
               task,
-              change.operationType
+              change.operationType,
             );
           }
         } catch (error) {
@@ -163,12 +185,82 @@ export default class NotificationSSEService {
   }
 
   /**
+   * Initialize MongoDB Change Stream to watch for rider location changes
+   */
+  private initializeRiderLocationChangeStream() {
+    try {
+      const RiderProfileModel = mongoose.model("RiderProfile");
+
+      this.riderLocationChangeStream = RiderProfileModel.watch(
+        [
+          {
+            $match: {
+              operationType: "update",
+              "updateDescription.updatedFields": {
+                $exists: true,
+              },
+            },
+          },
+        ],
+        { fullDocument: "updateLookup" },
+      );
+
+      this.riderLocationChangeStream.on("change", (change: any) => {
+        try {
+          const rider = change.fullDocument as RiderLocationChangeData;
+          const updatedFields = change.updateDescription?.updatedFields || {};
+
+          if (!rider) return;
+
+          // Only broadcast if location or online status changed
+          const locationUpdated =
+            updatedFields.currentLocation !== undefined ||
+            updatedFields["currentLocation.latitude"] !== undefined ||
+            updatedFields["currentLocation.longitude"] !== undefined;
+
+          const onlineStatusUpdated = updatedFields.isOnline !== undefined;
+
+          if (locationUpdated || onlineStatusUpdated) {
+            console.log("Rider location/status change detected:", {
+              riderId: rider._id,
+              isOnline: rider.isOnline,
+              hasLocation: !!rider.currentLocation,
+            });
+
+            // Send rider location update to all admins
+            this.sendRiderLocationUpdateToAdmins(rider);
+          }
+        } catch (error) {
+          console.error("Error processing rider location change:", error);
+        }
+      });
+
+      this.riderLocationChangeStream.on("error", (error: any) => {
+        console.error("Rider location change stream error:", error);
+        // Attempt to reinitialize after delay
+        setTimeout(() => this.initializeRiderLocationChangeStream(), 5000);
+      });
+
+      this.riderLocationChangeStream.on("close", () => {
+        console.log("Rider location change stream closed");
+      });
+
+      console.log("Rider location change stream initialized successfully");
+    } catch (error) {
+      console.error(
+        "Failed to initialize rider location change stream:",
+        error,
+      );
+    }
+  }
+
+  /**
    * Register a new SSE client
    */
   addClient(
     userId: string | mongoose.Types.ObjectId,
     userRole: string,
-    response: Response
+    response: Response,
   ) {
     const userIdStr = userId.toString();
     const client: SSEClient = { userId, userRole, response };
@@ -181,7 +273,7 @@ export default class NotificationSSEService {
     this.clients.get(userIdStr)!.push(client);
 
     console.log(
-      `SSE client added for user ${userIdStr}. Total clients: ${this.getTotalClients()}`
+      `SSE client added for user ${userIdStr}. Total clients: ${this.getTotalClients()}`,
     );
 
     // Setup headers
@@ -221,7 +313,7 @@ export default class NotificationSSEService {
     }
 
     console.log(
-      `SSE client removed for user ${userId}. Total clients: ${this.getTotalClients()}`
+      `SSE client removed for user ${userId}. Total clients: ${this.getTotalClients()}`,
     );
   }
 
@@ -237,7 +329,7 @@ export default class NotificationSSEService {
     }
 
     console.log(
-      `Sending notification to ${userClients.length} client(s) for user ${userId}`
+      `Sending notification to ${userClients.length} client(s) for user ${userId}`,
     );
 
     const data = {
@@ -281,7 +373,7 @@ export default class NotificationSSEService {
    */
   private sendDeliveryTaskUpdateToAdmins(
     task: DeliveryTaskChangeData,
-    operationType: string
+    operationType: string,
   ) {
     let adminCount = 0;
 
@@ -319,7 +411,7 @@ export default class NotificationSSEService {
   private sendDeliveryTaskUpdateToRider(
     riderId: string,
     task: DeliveryTaskChangeData,
-    operationType: string
+    operationType: string,
   ) {
     const riderClients = this.clients.get(riderId);
 
@@ -346,8 +438,57 @@ export default class NotificationSSEService {
     });
 
     console.log(
-      `Delivery task update sent to ${riderClients.length} rider client(s)`
+      `Delivery task update sent to ${riderClients.length} rider client(s)`,
     );
+  }
+
+  /**
+   * Send rider location update to all admin clients
+   */
+  private sendRiderLocationUpdateToAdmins(rider: RiderLocationChangeData) {
+    let adminCount = 0;
+
+    this.clients.forEach((userClients) => {
+      const adminClients = userClients.filter((c) => c.userRole === "admin");
+
+      if (adminClients.length > 0) {
+        adminCount += adminClients.length;
+
+        const data = {
+          type: "rider_location_update",
+          data: {
+            _id: rider._id.toString(),
+            riderId: rider._id.toString(),
+            userId: rider.userId?.toString() ?? null,
+            riderName: rider.riderName,
+            isOnline: rider.isOnline,
+            currentLocation: rider.currentLocation
+              ? {
+                  latitude: rider.currentLocation.latitude,
+                  longitude: rider.currentLocation.longitude,
+                  timestamp: rider.currentLocation.timestamp,
+                  accuracy: rider.currentLocation.accuracy,
+                  speed: rider.currentLocation.speed,
+                  heading: rider.currentLocation.heading,
+                }
+              : null,
+            lastLocationUpdate: rider.lastLocationUpdate,
+            trackingStartedAt: rider.trackingStartedAt,
+            deliveryAreas: rider.deliveryAreas,
+          },
+        };
+
+        adminClients.forEach((client) => {
+          this.sendToClient(client.response, data);
+        });
+      }
+    });
+
+    if (adminCount > 0) {
+      console.log(
+        `Rider location update sent to ${adminCount} admin client(s)`,
+      );
+    }
   }
 
   /**
@@ -430,6 +571,10 @@ export default class NotificationSSEService {
 
     if (this.deliveryTaskChangeStream) {
       this.deliveryTaskChangeStream.close();
+    }
+
+    if (this.riderLocationChangeStream) {
+      this.riderLocationChangeStream.close();
     }
 
     // Close all client connections
