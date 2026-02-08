@@ -1,0 +1,24 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.GEMINI_API_KEY = exports.QR_CODE_JWT_SECRET = exports.LOG_LEVEL = exports.PAYMONGO_WEBHOOK_SECRET_KEY = exports.PAYMONGO_SECRET_KEY = exports.RESEND_API_KEY = exports.JWT_REFRESH_SECRET = exports.JWT_SECRET = exports.APP_ORIGIN = exports.MONGO_URL = exports.PORT = exports.NODE_ENV = void 0;
+const getEnv = (key, defaultValue) => {
+    const value = process.env[key] || defaultValue;
+    if (value === undefined) {
+        throw Error(`Missing String environment variable for ${key}`);
+    }
+    return value;
+};
+exports.NODE_ENV = getEnv("NODE_ENV", "development");
+exports.PORT = getEnv("PORT", "3000");
+exports.MONGO_URL = getEnv("MONGO_URL");
+exports.APP_ORIGIN = process.env.NODE_ENV === "production"
+    ? getEnv("APP_ORIGIN") // must be https://yourdomain.com
+    : "http://localhost:5173";
+exports.JWT_SECRET = getEnv("JWT_SECRET");
+exports.JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
+exports.RESEND_API_KEY = getEnv("RESEND_API_KEY");
+exports.PAYMONGO_SECRET_KEY = getEnv("PAYMONGO_SECRET_KEY");
+exports.PAYMONGO_WEBHOOK_SECRET_KEY = getEnv("PAYMONGO_WEBHOOK_SECRET_KEY");
+exports.LOG_LEVEL = getEnv("LOG_LEVEL");
+exports.QR_CODE_JWT_SECRET = getEnv("QR_CODE_JWT_SECRET");
+exports.GEMINI_API_KEY = getEnv("GEMINI_API_KEY");

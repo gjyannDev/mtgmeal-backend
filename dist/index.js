@@ -1,0 +1,164 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const cookie_parser_1 = __importDefault(require("cookie-parser"));
+const cors_1 = __importDefault(require("cors"));
+require("dotenv/config");
+const auth_rider_routes_1 = __importDefault(require("./modules/auth/routers/auth.rider.routes"));
+const express_1 = __importDefault(require("express"));
+const mongoose_1 = __importDefault(require("mongoose"));
+const morgan_1 = __importDefault(require("morgan"));
+const path_1 = __importDefault(require("path"));
+const db_connection_1 = __importDefault(require("./config/db.connection"));
+const env_1 = require("./config/env");
+const httpStatusCode_1 = require("./constants/httpStatusCode");
+const authenticate_middleware_1 = __importDefault(require("./middleware/authenticate.middleware"));
+const error_middleware_1 = __importDefault(require("./middleware/error.middleware"));
+const auth_admin_routes_1 = __importDefault(require("./modules/auth/routers/auth.admin.routes"));
+const auth_routes_1 = __importDefault(require("./modules/auth/routers/auth.routes"));
+const inventory_routes_1 = __importDefault(require("./modules/inventory/routers/inventory.routes"));
+const meal_plan_routes_1 = __importDefault(require("./modules/meal-plans/routers/meal.plan.routes"));
+const order_routes_1 = __importDefault(require("./modules/orders/routers/order.routes"));
+const admin_orders_routes_1 = __importDefault(require("./modules/orders/routers/admin-orders.routes"));
+const delivery_board_routes_1 = __importDefault(require("./modules/delivery/routers/delivery-board.routes"));
+const delivery_label_routes_1 = __importDefault(require("./modules/delivery/routers/delivery-label.routes"));
+const payment_webhook_controller_1 = require("./modules/payments/controllers/payment-webhook.controller");
+const payment_routes_1 = __importDefault(require("./modules/payments/routers/payment.routes"));
+const sales_routes_1 = __importDefault(require("./modules/sales/routers/sales.routes"));
+const uploads_routes_1 = __importDefault(require("./modules/uploads/routers/uploads.routes"));
+const user_routes_1 = __importDefault(require("./modules/user/routers/user.routes"));
+const user_management_routes_1 = __importDefault(require("./modules/user/routers/user-management.routes"));
+const customer_feedback_routes_1 = __importDefault(require("./modules/user/routers/customer-feedback.routes"));
+const app_settings_routes_1 = __importDefault(require("./modules/user/routers/app-settings.routes"));
+require("./queues/jobs");
+const agenda_client_1 = __importDefault(require("./queues/agenda.client"));
+const logs_utils_1 = require("./utils/logs.utils");
+const schedules_1 = require("./queues/schedules");
+const notification_routes_1 = __importDefault(require("./modules/notifications/routers/notification.routes"));
+const ai_recommendation_routes_1 = __importDefault(require("./modules/ai-recommendation/routers/ai-recommendation.routes"));
+const sse_instance_1 = require("./modules/notifications/config/sse.instance");
+const app = (0, express_1.default)();
+const SHUTDOWN_TIMEOUT_MS = 10000;
+let server;
+// Called before adding the express.json middleware
+app.post("/payment/webhooks/paymongo", express_1.default.raw({ type: "application/json" }), payment_webhook_controller_1.paymentWebhookController);
+app.use(express_1.default.json());
+app.use(express_1.default.urlencoded({ extended: true }));
+app.use((0, cookie_parser_1.default)());
+app.use((0, cors_1.default)({
+    origin: env_1.APP_ORIGIN,
+    credentials: true,
+}));
+app.get("/", (req, res) => {
+    return res.status(httpStatusCode_1.OK).json({
+        status: "Good",
+    });
+});
+morgan_1.default.token("req-body", (req) => {
+    if (req.method === "POST" || req.method === "PUT") {
+        if (Buffer.isBuffer(req.body))
+            return "<raw buffer>";
+        return JSON.stringify(req.body);
+    }
+    return "";
+});
+app.use((0, morgan_1.default)(logs_utils_1.customColoredFormat));
+app.use("/auth", auth_routes_1.default);
+app.use("/auth/admin", auth_admin_routes_1.default);
+app.use("/auth/rider", auth_rider_routes_1.default);
+app.use("/user", authenticate_middleware_1.default, user_routes_1.default);
+app.use("/user-management", user_management_routes_1.default);
+app.use("/customer-feedback", customer_feedback_routes_1.default);
+app.use("/app-settings", app_settings_routes_1.default);
+app.use("/meal-plan", meal_plan_routes_1.default);
+app.use("/api/uploads", uploads_routes_1.default);
+app.use("/payment", payment_routes_1.default);
+app.use("/sales", sales_routes_1.default);
+app.use("/order", order_routes_1.default);
+app.use("/admin/orders", authenticate_middleware_1.default, admin_orders_routes_1.default);
+app.use("/delivery-board", authenticate_middleware_1.default, delivery_board_routes_1.default);
+app.use("/delivery-labels", delivery_label_routes_1.default);
+app.use("/inventory", inventory_routes_1.default);
+app.use("/notifications", authenticate_middleware_1.default, notification_routes_1.default);
+app.use("/ai-recommendation", ai_recommendation_routes_1.default);
+app.use("/uploads", express_1.default.static(path_1.default.join(__dirname, "./uploads")));
+app.use(error_middleware_1.default);
+// ------- Graceful startup & shutdown -------
+async function initMongo() {
+    console.log("Connecting to MongoDB...");
+    await (0, db_connection_1.default)();
+    console.log("MongoDB connected");
+    console.log("Registered models:", mongoose_1.default.modelNames());
+}
+async function initAgenda() {
+    console.log("Starting Agenda...");
+    await agenda_client_1.default.start();
+    await (0, schedules_1.registerSchedules)();
+    console.log("Agenda scheduler started");
+}
+async function initSSE() {
+    console.log("Initializing SSE notifications...");
+    (0, sse_instance_1.initializeSSE)();
+    console.log("SSE notifications initialized");
+}
+async function startServer() {
+    server = app.listen(env_1.PORT, () => {
+        console.log(`Server listening on port ${env_1.PORT} in ${env_1.NODE_ENV} environment`);
+        console.log(`Server is running on http://localhost:${env_1.PORT}`);
+    });
+}
+async function shutdown(signal) {
+    console.log(`\nShutdown signal received: ${signal}`);
+    const timeout = setTimeout(() => {
+        console.error("Shutdown timed out, forcing exit");
+        process.exit(1);
+    }, SHUTDOWN_TIMEOUT_MS);
+    try {
+        if (server) {
+            console.log("Closing Express server...");
+            await new Promise((resolve, reject) => {
+                server.close((err) => {
+                    if (err)
+                        return reject(err);
+                    console.log("Express server closed");
+                    resolve();
+                });
+            });
+        }
+        console.log("Cleaning up SSE connections...");
+        (0, sse_instance_1.cleanupSSE)();
+        console.log("SSE connections cleaned up");
+        console.log("Stopping Agenda...");
+        await agenda_client_1.default.stop();
+        console.log("Agenda stopped");
+        console.log("Closing MongoDB connection...");
+        await mongoose_1.default.connection.close();
+        console.log("MongoDB connection closed");
+        clearTimeout(timeout);
+    }
+    catch (err) {
+        console.error("Error during shutdown:", err);
+        clearTimeout(timeout);
+        process.exit(1);
+    }
+}
+async function bootstrap() {
+    console.log("Bootstrapping application...");
+    try {
+        await initMongo();
+        await initAgenda();
+        await startServer();
+        await initSSE();
+        console.log("Application started successfully");
+    }
+    catch (err) {
+        console.error("Failed to start server:", err);
+        process.exit(1);
+    }
+}
+// Global signal handlers (registered once)
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+bootstrap();
