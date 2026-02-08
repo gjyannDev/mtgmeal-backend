@@ -4,6 +4,8 @@
   "description": "MtgMeal — A Capstone Thesis Project built with the MERN stack. An online ordering system for the MTG Meal Plan that enables customers to browse, order, and manage meal plans seamlessly through a web application.",
   "main": "index.js",
   "scripts": {
+    "build": "tsc && tsc-alias",
+    "start": "node dist/index.js",
     "server": "ts-node-dev -r tsconfig-paths/register --files src/index.ts",
     "seed": "ts-node-dev -r tsconfig-paths/register --files src/seeds/seed.ts",
     "seed:items": "npm run seed items",
@@ -67,6 +69,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.10",
     "ts-node-dev": "^2.0.0",
+    "tsc-alias": "^1.8.16",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.3"
   }
