@@ -17,7 +17,7 @@ exports.getAccessTokenCookieOptions = getAccessTokenCookieOptions;
 const getRefreshTokenCookieOptions = () => ({
     ...defaults,
     expires: (0, date_utils_1.thirtyDaysFromNow)(),
-    path: "/auth/refresh",
+    path: "/api/auth/refresh",
 });
 exports.getRefreshTokenCookieOptions = getRefreshTokenCookieOptions;
 const setAuthCookies = (params) => {
