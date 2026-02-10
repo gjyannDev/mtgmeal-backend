@@ -45,7 +45,7 @@ let server: ReturnType<typeof app.listen> | undefined;
 
 // Called before adding the express.json middleware
 app.post(
-  "/payment/webhooks/paymongo",
+  "/api/payment/webhooks/paymongo",
   express.raw({ type: "application/json" }),
   paymentWebhookController,
 );
@@ -76,24 +76,24 @@ morgan.token("req-body", (req: Request) => {
 
 app.use(morgan(customColoredFormat as any));
 
-app.use("/auth", authRouter);
-app.use("/auth/admin", authAdminRouter);
-app.use("/auth/rider", riderAdminRouter);
-app.use("/user", authenticate, userRouter);
-app.use("/user-management", userManagementRouter);
-app.use("/customer-feedback", customerFeedbackRouter);
-app.use("/app-settings", appSettingsRouter);
-app.use("/meal-plan", mealPlanRouter);
+app.use("/api/auth", authRouter);
+app.use("/api/auth/admin", authAdminRouter);
+app.use("/api/auth/rider", riderAdminRouter);
+app.use("/api/user", authenticate, userRouter);
+app.use("/api/user-management", userManagementRouter);
+app.use("/api/customer-feedback", customerFeedbackRouter);
+app.use("/api/app-settings", appSettingsRouter);
+app.use("/api/meal-plan", mealPlanRouter);
 app.use("/api/uploads", uploadRouter);
-app.use("/payment", paymentRouter);
-app.use("/sales", salesRouter);
-app.use("/order", ordersRouter);
-app.use("/admin/orders", authenticate, adminOrdersRouter);
-app.use("/delivery-board", authenticate, deliveryBoardRouter);
-app.use("/delivery-labels", deliveryLabelRouter);
-app.use("/inventory", inventoryRouter);
-app.use("/notifications", authenticate, notificationRouter);
-app.use("/ai-recommendation", aiRecommendationRouter);
+app.use("/api/payment", paymentRouter);
+app.use("/api/sales", salesRouter);
+app.use("/api/order", ordersRouter);
+app.use("/api/admin/orders", authenticate, adminOrdersRouter);
+app.use("/api/delivery-board", authenticate, deliveryBoardRouter);
+app.use("/api/delivery-labels", deliveryLabelRouter);
+app.use("/api/inventory", inventoryRouter);
+app.use("/api/notifications", authenticate, notificationRouter);
+app.use("/api/ai-recommendation", aiRecommendationRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
