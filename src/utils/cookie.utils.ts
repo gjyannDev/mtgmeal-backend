@@ -19,7 +19,7 @@ export const getAccessTokenCookieOptions = (): CookieOptions => ({
 export const getRefreshTokenCookieOptions = (): CookieOptions => ({
   ...defaults,
   expires: thirtyDaysFromNow(),
-  path: "/auth/refresh",
+  path: "/api/auth/refresh",
 });
 
 export const setAuthCookies = (params: SetAuthCookiesParams) => {
