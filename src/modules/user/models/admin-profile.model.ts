@@ -22,8 +22,6 @@ const AdminProfileSchema = new mongoose.Schema<
   { timestamps: true },
 );
 
-AdminProfileSchema.index({ userId: 1 });
-
 const AdminProfile = mongoose.model<IAdminProfileDocument, IAdminProfileModel>(
   "AdminProfile",
   AdminProfileSchema,

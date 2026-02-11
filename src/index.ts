@@ -1,6 +1,6 @@
+import "./config/env-loader.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import "dotenv/config";
 import riderAdminRouter from "@/modules/auth/routers/auth.rider.routes";
 import express, { Request } from "express";
 import mongoose from "mongoose";
