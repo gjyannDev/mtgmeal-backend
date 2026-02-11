@@ -48,7 +48,7 @@ export const CreateItemSchema = ItemSchema;
 
 export const UpdateItemSchema = CreateItemSchema.partial().refine(
   (data) => Object.keys(data).length > 0,
-  { message: "At least one field must be provided for update" }
+  { message: "At least one field must be provided for update" },
 );
 
 const ItemFilterQuerySchema = z.object({
@@ -64,7 +64,7 @@ const ItemSortQuerySchema = z.object({
 });
 
 export const PaginatedItemQuerySchema = PaginationQuerySchema.and(
-  ItemFilterQuerySchema
+  ItemFilterQuerySchema,
 )
   .and(ItemSortQuerySchema)
   .transform((query) => {
@@ -139,7 +139,7 @@ const MealSortQuerySchema = z.object({
 });
 
 export const PaginatedMealQuerySchema = PaginationQuerySchema.and(
-  MealFilterQuerySchema
+  MealFilterQuerySchema,
 )
   .and(MealSortQuerySchema)
   .transform((query) => {
@@ -159,7 +159,7 @@ export const CreateMealSchema = MealSchema;
 
 export const UpdateMealSchema = CreateMealSchema.partial().refine(
   (data) => Object.keys(data).length > 0,
-  { message: "At least one field must be provided for update" }
+  { message: "At least one field must be provided for update" },
 );
 
 export type IngredientEntry = z.infer<typeof IngredientEntrySchema>;
@@ -183,7 +183,7 @@ const MealCategorySortQuerySchema = z.object({
 });
 
 export const PaginatedMealCategoryQuerySchema = PaginationQuerySchema.and(
-  MealCategoryFilterQuerySchema
+  MealCategoryFilterQuerySchema,
 )
   .and(MealCategorySortQuerySchema)
   .transform((query) => {
@@ -203,7 +203,7 @@ export const CreateMealCategorySchema = MealCategorySchema;
 export const UpdateMealCategorySchema =
   CreateMealCategorySchema.partial().refine(
     (data) => Object.keys(data).length > 0,
-    { message: "At least one field must be provided for update" }
+    { message: "At least one field must be provided for update" },
   );
 export type MealCategoryValueType = z.infer<typeof MealCategorySchema>;
 
@@ -219,7 +219,7 @@ export type MealPlanMealValueType = z.infer<typeof CreateMealPlanMealSchema>;
 export const UpdateMealPlanMealSchema =
   CreateMealPlanMealSchema.partial().refine(
     (data) => Object.keys(data).length > 0,
-    { message: "At least one field must be provided for update" }
+    { message: "At least one field must be provided for update" },
   );
 
 export const MacrosByMealIdQuerySchema = z.object({
@@ -252,7 +252,7 @@ const NotificationSortQuerySchema = z.object({
 });
 
 export const PaginatedNotificationQuerySchema = PaginationQuerySchema.and(
-  NotificationFilterQuerySchema
+  NotificationFilterQuerySchema,
 )
   .and(NotificationSortQuerySchema)
   .transform((query) => {
@@ -276,4 +276,9 @@ export const StockAlertSummarySchema = PaginationQuerySchema.extend({
     .union([z.literal("true"), z.literal("false"), z.boolean()])
     .transform((val) => val === "true" || val === true)
     .optional(),
+});
+
+// Meal Options
+export const MealOptionsQuerySchema = z.object({
+  slot: z.enum(["breakfast", "snack", "meal1", "meal2", "meal3"]).optional(),
 });

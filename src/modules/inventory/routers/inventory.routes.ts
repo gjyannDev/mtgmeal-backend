@@ -11,6 +11,7 @@ import {
   CreateMealSchema,
   DeductKitchenStockSchema,
   MacrosByMealIdQuerySchema,
+  MealOptionsQuerySchema,
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
   PaginatedMealQuerySchema,
@@ -153,6 +154,9 @@ inventoryRouter.get(
 );
 inventoryRouter.get(
   "/inventory-meals/get-options",
+  validateRequest({
+    query: MealOptionsQuerySchema,
+  }),
   inventoryController.getMealOptionsController,
 );
 inventoryRouter.get(

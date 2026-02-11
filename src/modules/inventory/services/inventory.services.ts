@@ -27,6 +27,7 @@ import {
   MealValueType,
 } from "../inventory.schema";
 import MealRepository from "../repository/meal.repository";
+import { slotToCategoryName } from "../utils/inventory.utils";
 import {
   IItemsDocument,
   IMealCategoryDocument,
@@ -57,7 +58,7 @@ export default class InventoryService {
       ingredientId: any;
       unit: UnitEnum;
       quantity: number;
-    }>
+    }>,
   ) {
     if (!ingredientEntry || ingredientEntry.length === 0) return;
 
@@ -80,7 +81,7 @@ export default class InventoryService {
       appAssert(
         item,
         BAD_REQUEST,
-        `Ingredient not found: ${String(ing.ingredientId)}`
+        `Ingredient not found: ${String(ing.ingredientId)}`,
       );
 
       const itemCategory = getUnitCategory(item.unit);
@@ -91,7 +92,7 @@ export default class InventoryService {
       appAssert(
         itemCategory === mealCategory,
         BAD_REQUEST,
-        `Unit mismatch for "${item.itemName}". Item unit is "${item.unit}" (${itemCategory}) but meal provided "${ing.unit}" (${mealCategory}).`
+        `Unit mismatch for "${item.itemName}". Item unit is "${item.unit}" (${itemCategory}) but meal provided "${ing.unit}" (${mealCategory}).`,
       );
     }
   }
@@ -127,7 +128,7 @@ export default class InventoryService {
       appAssert(
         currentUnit === nextIng.unit,
         BAD_REQUEST,
-        `You cannot change unit for an existing ingredient (${key}). Current unit is "${currentUnit}" but provided "${nextIng.unit}".`
+        `You cannot change unit for an existing ingredient (${key}). Current unit is "${currentUnit}" but provided "${nextIng.unit}".`,
       );
     }
   }
@@ -136,15 +137,15 @@ export default class InventoryService {
     private readonly itemRepository: ItemRepository,
     private readonly mealRepository: MealRepository,
     private readonly mealCategoryRepository: MealCategoryRepository,
-    private readonly mealPlanMealRepository: MealPlanMealRespository
+    private readonly mealPlanMealRepository: MealPlanMealRespository,
   ) {
     this.itemCrud = new BaseService<IItemsDocument>(itemRepository);
     this.mealCrud = new BaseService<IMealsDocument>(mealRepository);
     this.mealCategoryCrud = new BaseService<IMealCategoryDocument>(
-      mealCategoryRepository
+      mealCategoryRepository,
     );
     this.mealPlanMealCrud = new BaseService<IMealPlanMealDocument>(
-      mealPlanMealRepository
+      mealPlanMealRepository,
     );
   }
 
@@ -156,7 +157,7 @@ export default class InventoryService {
       !isItemExisting,
       CONFLICT,
       "Item Name Already Exist.",
-      AppErrorCode.ItemNameExist
+      AppErrorCode.ItemNameExist,
     );
 
     // Normalize or auto-generate SKU if missing
@@ -215,7 +216,7 @@ export default class InventoryService {
     appAssert(
       deletedItem,
       NOT_FOUND,
-      "Deleted item not found or Already Deleted"
+      "Deleted item not found or Already Deleted",
     );
 
     if (deletedItem.isDeleted) {
@@ -259,7 +260,7 @@ export default class InventoryService {
       !isMealExisting,
       CONFLICT,
       "Meal Name Already Exist.",
-      AppErrorCode.MealNameExist
+      AppErrorCode.MealNameExist,
     );
 
     // Allow conversion later, but only if ingredient units are compatible by category.
@@ -348,7 +349,7 @@ export default class InventoryService {
         appAssert(
           deletedMeal,
           NOT_FOUND,
-          "Deleted meal not found or Already Deleted"
+          "Deleted meal not found or Already Deleted",
         );
 
         const deleted = deletedMeal
@@ -359,7 +360,7 @@ export default class InventoryService {
           deletedMeal,
           deleted,
         };
-      }
+      },
     );
   };
 
@@ -388,12 +389,11 @@ export default class InventoryService {
       !isCategoryExisting,
       CONFLICT,
       "Category Already Exist.",
-      AppErrorCode.MealCategoryExist
+      AppErrorCode.MealCategoryExist,
     );
 
-    const mealCategory = await this.mealCategoryRepository.createMealCategory(
-      data
-    );
+    const mealCategory =
+      await this.mealCategoryRepository.createMealCategory(data);
 
     const created = mealCategory
       ? mealCategory.createdAt.getTime() === mealCategory.updatedAt.getTime()
@@ -438,7 +438,7 @@ export default class InventoryService {
     appAssert(
       deletedMealCategory,
       NOT_FOUND,
-      "Deleted meal category not found or Already Deleted"
+      "Deleted meal category not found or Already Deleted",
     );
 
     const deleted = deletedMealCategory
@@ -558,18 +558,37 @@ export default class InventoryService {
     appAssert(
       deletedMacros,
       NOT_FOUND,
-      "Deleted macros not found or Already Deleted"
+      "Deleted macros not found or Already Deleted",
     );
 
     return deletedMacros;
   };
 
-  getMealOptions = async () => {
+  getMealOptions = async (slot?: string) => {
     const options = {
       select: "_id mealName createdAt",
     };
 
-    return this.mealCrud.findAllDataInCollection({ filter: {}, options });
+    const filter: Record<string, unknown> = {};
+
+    if (slot) {
+      const categoryName = slotToCategoryName(slot);
+      appAssert(categoryName, BAD_REQUEST, `Invalid slot: ${slot}`);
+
+      const category = await this.mealCategoryCrud.findOne({
+        filter: { name: categoryName },
+        options: { lean: true },
+      });
+      appAssert(
+        category,
+        NOT_FOUND,
+        `Meal category not found for slot: ${slot}`,
+      );
+
+      filter.mealCategoryId = category._id;
+    }
+
+    return this.mealCrud.findAllDataInCollection({ filter, options });
   };
 
   buildMealSnapShot = async (mealId: string, mealPlanId: string) => {
