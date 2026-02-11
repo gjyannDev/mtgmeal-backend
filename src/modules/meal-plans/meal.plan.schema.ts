@@ -51,6 +51,16 @@ export type MealPlanCategoryType = z.infer<typeof MealPlanCategorySchema>;
 
 export const CreateMealPlanCategorySchema = MealPlanCategorySchema;
 
+export const UpdateMealPlanCategorySchema =
+  MealPlanCategorySchema.partial().refine(
+    (data) => Object.keys(data).length > 0,
+    { message: "At least one field must be provided for update" },
+  );
+
+export type UpdateMealPlanCategoryType = z.infer<
+  typeof UpdateMealPlanCategorySchema
+>;
+
 // Weekly Menu Schema
 const WeeklyMenuSlotSchema = z.object({
   slot: z.enum([
@@ -82,7 +92,7 @@ const UpdateWeeklyMenuSchema = WeeklyMenuDaySchema.extend({
 
 const WeeklyMenuFilterQuerySchema = z.object({
   startDate: DateSchema.optional(),
-  mealPlan: z.string().optional()
+  mealPlan: z.string().optional(),
 });
 
 const WeeklyMenuSortQuerySchema = z.object({
@@ -91,7 +101,7 @@ const WeeklyMenuSortQuerySchema = z.object({
 });
 
 export const PaginatedWeeklyMenuQuerySchema = PaginationQuerySchema.merge(
-  WeeklyMenuFilterQuerySchema
+  WeeklyMenuFilterQuerySchema,
 )
   .merge(WeeklyMenuSortQuerySchema)
   .transform((query) => {
@@ -111,4 +121,5 @@ export const PaginatedWeeklyMenuQuerySchema = PaginationQuerySchema.merge(
 export type WeeklyMenuValueTypes = z.infer<typeof WeeklyMenuSchema>;
 
 export const CreateWeeklyMenuSchema = WeeklyMenuSchema;
+export const FullUpdateWeeklyMenuSchema = WeeklyMenuSchema;
 export const UpdateWeeklyMenuValueTypes = UpdateWeeklyMenuSchema.partial();

@@ -1,5 +1,6 @@
 import {
   FindAllDataInCollectionParams,
+  FindByIdAndUpdateParams,
   FindByIdParams,
 } from "@/shared/types/db-types";
 import { SortOrder } from "mongoose";
@@ -28,13 +29,13 @@ export default class MealPlanService {
 
   constructor(
     private readonly mealPlanRepository: MealPlanRepository,
-    private readonly weeklyMenuRepository: WeeklyMenuRepository
+    private readonly weeklyMenuRepository: WeeklyMenuRepository,
   ) {
     this.mealPlanCategoryCrud = new BaseService<IMealPlanCategoryDocument>(
-      mealPlanRepository
+      mealPlanRepository,
     );
     this.weeklyMenuCrud = new BaseService<IWeeklyMenuDocument>(
-      weeklyMenuRepository
+      weeklyMenuRepository,
     );
   }
 
@@ -46,7 +47,7 @@ export default class MealPlanService {
       !isNameExisting,
       CONFLICT,
       "Meal Plan Name Already Exist.",
-      AppErrorCode.MealPlanNameExist
+      AppErrorCode.MealPlanNameExist,
     );
 
     const mealPlan = await this.mealPlanRepository.createMealPlan(data);
@@ -89,6 +90,46 @@ export default class MealPlanService {
       filter,
       options,
     });
+  };
+
+  updateMealPlanCategory = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IMealPlanCategoryDocument>) => {
+    const updatedMealPlanCategory =
+      await this.mealPlanCategoryCrud.findByIdAndUpdate({
+        id,
+        update,
+        options,
+      });
+    appAssert(
+      updatedMealPlanCategory,
+      NOT_FOUND,
+      "Meal plan category not found or already deleted",
+    );
+
+    return { updatedMealPlanCategory };
+  };
+
+  deleteMealPlanCategory = async ({
+    id,
+    update,
+    options,
+  }: FindByIdAndUpdateParams<IMealPlanCategoryDocument>) => {
+    const deletedMealPlanCategory =
+      await this.mealPlanCategoryCrud.findByIdAndUpdate({
+        id,
+        update,
+        options,
+      });
+    appAssert(
+      deletedMealPlanCategory,
+      NOT_FOUND,
+      "Meal plan category not found or already deleted",
+    );
+
+    return { deletedMealPlanCategory };
   };
 
   createWeeklyMenu = async (data: WeeklyMenuValueTypes) => {
@@ -142,7 +183,7 @@ export default class MealPlanService {
       appAssert(
         [WeeklyMenuStatus.Published, WeeklyMenuStatus.Draft].includes(status),
         NOT_FOUND,
-        "Invalid status value"
+        "Invalid status value",
       );
       (doc as any).status = status;
     }
@@ -192,12 +233,49 @@ export default class MealPlanService {
     appAssert(
       deletedWeeklyMenu,
       NOT_FOUND,
-      "Deleted weekly menu not found or Already Deleted"
+      "Deleted weekly menu not found or Already Deleted",
     );
 
     return {
       deletedWeeklyMenu,
     };
+  };
+
+  fullUpdateWeeklyMenu = async (id: string, data: WeeklyMenuValueTypes) => {
+    const doc = await this.weeklyMenuCrud.findById({
+      id,
+      options: { lean: false },
+    });
+    appAssert(doc, NOT_FOUND, "Weekly menu not found");
+
+    const priorStatus = (doc as any).status as WeeklyMenuStatus;
+
+    (doc as any).mealPlanId = data.mealPlanId;
+    (doc as any).weekStart = data.weekStart;
+    (doc as any).weekEnd = data.weekEnd;
+    (doc as any).status = data.status;
+    (doc as any).days = data.days;
+
+    const saved = (await (doc as any).save()) as IWeeklyMenuDocument;
+
+    if (
+      saved.status === WeeklyMenuStatus.Published &&
+      priorStatus !== WeeklyMenuStatus.Published
+    ) {
+      await agenda.now("backfill missing orders", {
+        mealPlanId: saved.mealPlanId,
+        weekStartISO: saved.weekStart,
+      });
+    }
+
+    return saved;
+  };
+
+  getWeeklyMenuById = async ({
+    id,
+    options,
+  }: FindByIdParams<IWeeklyMenuDocument>) => {
+    return await this.weeklyMenuCrud.findById({ id, options });
   };
 
   getWeeklyMenuTableData = async (pageIndex: number, pageSize: number) => {
