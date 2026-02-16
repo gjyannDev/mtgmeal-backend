@@ -15,7 +15,7 @@ const ThumbnailImageSchema = new mongoose.Schema<ThumbnailImage>(
     mimeType: String,
     sizeInKb: Number,
   },
-  { _id: false }
+  { _id: false },
 );
 
 const PricePerBundleSchema = new mongoose.Schema<PricePerBundle>(
@@ -23,7 +23,7 @@ const PricePerBundleSchema = new mongoose.Schema<PricePerBundle>(
     days: { type: Number, required: true },
     price: { type: Number, required: true },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const MealPlanOptionSchema = new mongoose.Schema<MealPlanOption>(
@@ -36,7 +36,7 @@ const MealPlanOptionSchema = new mongoose.Schema<MealPlanOption>(
       default: [],
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const MealPlanCategorySchema = new mongoose.Schema<
@@ -67,8 +67,10 @@ const MealPlanCategorySchema = new mongoose.Schema<
       default: [],
       required: true,
     },
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const MealPlanCategoryModel = mongoose.model<

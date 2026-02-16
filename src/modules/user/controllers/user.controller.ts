@@ -115,6 +115,15 @@ export default class UserController {
     return response.ok(res, udpatedAddresss);
   });
 
+  deleteAddressController = catchErrors(async (req, res) => {
+    const { addressId } = req.query as { addressId: string };
+    appAssert(addressId, NOT_FOUND, "Address ID is Missing.");
+
+    const deletedAddress = await this.userService.deleteAddress(addressId);
+
+    return response.ok(res, deletedAddress);
+  });
+
   getAllCustomersController = catchErrors(async (req, res) => {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;

@@ -1,4 +1,17 @@
+import { MenuSlots } from "@/modules/meal-plans/types/meal.plan.types";
 import { UnitEnum } from "../types/inventory.types";
+
+const slotToCategoryNameMap: Record<string, string> = {
+  [MenuSlots.Breakfast]: "Breakfast",
+  [MenuSlots.Snack]: "Snack",
+  [MenuSlots.MealOne]: "Meal One",
+  [MenuSlots.MealTwo]: "Meal Two",
+  [MenuSlots.MealThree]: "Meal Three",
+};
+
+export function slotToCategoryName(slot: string): string | undefined {
+  return slotToCategoryNameMap[slot];
+}
 
 type UnitCategory = "mass" | "volume" | "count";
 
@@ -61,7 +74,7 @@ function factorToBase(unit: UnitEnum): number {
 export function convertQuantityStrict(
   quantity: number,
   fromUnit: UnitEnum,
-  toUnit: UnitEnum
+  toUnit: UnitEnum,
 ): number {
   if (!Number.isFinite(quantity))
     throw new Error(`Invalid quantity: ${quantity}`);
@@ -173,7 +186,7 @@ export const generateStockAlertMessage = (forecast: any): string => {
       `${itemName} stock (${currentStock} ${unit}) will not cover the next 2 weeks. ` +
       `Need: ${totalNeeded} ${unit} for ${ordersAffected} orders. ` +
       `Shortage: ${Math.abs(
-        shortage
+        shortage,
       )} ${unit}. Recommend ordering ${recommendedOrder} ${unit}.`
     );
   } else if (priority === "medium") {
@@ -189,7 +202,7 @@ export const generateStockAlertMessage = (forecast: any): string => {
 
 export const generateAlertStockTitle = (
   priority: string,
-  itemName: string
+  itemName: string,
 ): string => {
   switch (priority) {
     case "critical":

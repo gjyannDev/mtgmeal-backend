@@ -390,7 +390,8 @@ export default class InventoryController {
   });
 
   getMealOptionsController = catchErrors(async (req, res) => {
-    const getMealOptions = await this.inventoryService.getMealOptions();
+    const { slot } = req.query as { slot?: string };
+    const getMealOptions = await this.inventoryService.getMealOptions(slot);
     appAssert(
       getMealOptions,
       NOT_FOUND,

@@ -5,6 +5,7 @@ import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
 import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
+import { DateTime } from "luxon";
 
 export default class MealPlanController {
   constructor(private readonly mealPlanService: MealPlanService) {}
@@ -74,6 +75,46 @@ export default class MealPlanController {
     return response.ok(res, category_options);
   });
 
+  updateMealPlanCategoryController = catchErrors(async (req, res) => {
+    const { id } = req.params as { id: string };
+    const data = req.body;
+    const options = { new: true, runValidators: true };
+
+    const { updatedMealPlanCategory } =
+      await this.mealPlanService.updateMealPlanCategory({
+        id,
+        update: data,
+        options,
+      });
+    logger.info(
+      "Processed meal plan category update mealPlan=%s",
+      updatedMealPlanCategory?._id,
+    );
+
+    return response.ok(res, updatedMealPlanCategory);
+  });
+
+  deleteMealPlanCategoryController = catchErrors(async (req, res) => {
+    const { id } = req.params as { id: string };
+    const options = { new: true, runValidators: true };
+
+    const { deletedMealPlanCategory } =
+      await this.mealPlanService.deleteMealPlanCategory({
+        id,
+        update: {
+          isDeleted: true,
+          deletedAt: DateTime.now().setZone("Asia/Manila"),
+        },
+        options,
+      });
+    logger.info(
+      "Processed meal plan category delete mealPlan=%s",
+      deletedMealPlanCategory?._id,
+    );
+
+    return response.ok(res, deletedMealPlanCategory);
+  });
+
   createWeeklyMenuController = catchErrors(async (req, res) => {
     const data = req.body;
 
@@ -118,6 +159,45 @@ export default class MealPlanController {
     );
 
     return response.ok(res, deletedWeeklyMenu);
+  });
+
+  fullUpdateWeeklyMenuController = catchErrors(async (req, res) => {
+    const { id } = req.params as { id: string };
+    const data = req.body;
+
+    appAssert(id, NOT_FOUND, "Missing ID.");
+
+    const updatedWeeklyMenu = await this.mealPlanService.fullUpdateWeeklyMenu(
+      id,
+      data,
+    );
+    logger.info(
+      "Full update weekly menu successfull weeklyMenu=%s",
+      updatedWeeklyMenu?._id,
+    );
+
+    return response.ok(res, updatedWeeklyMenu);
+  });
+
+  getWeeklyMenuByIdController = catchErrors(async (req, res) => {
+    const { id } = req.params as { id: string };
+    appAssert(id, NOT_FOUND, "Missing ID.");
+
+    const options = {
+      lean: true,
+      populate: {
+        path: "mealPlanId",
+        select: "mealPlanName",
+      },
+    };
+
+    const weeklyMenu = await this.mealPlanService.getWeeklyMenuById({
+      id,
+      options,
+    });
+    appAssert(weeklyMenu, NOT_FOUND, "Weekly menu not found");
+
+    return response.ok(res, weeklyMenu);
   });
 
   getWeeklyMenuTableDataController = catchErrors(async (req, res) => {
