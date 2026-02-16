@@ -14,7 +14,8 @@ export default class OrderController {
     appAssert(result.success, NOT_FOUND, "Result failed.");
 
     const { pageIndex, pageSize, filter, sort } = result.data;
-    const { kitchenDate, deliveryArea, deliveryWindow } = filter ?? {};
+    const { kitchenDate, deliveryArea, deliveryWindow, customerNotes } =
+      filter ?? {};
 
     if (!kitchenDate) {
       return res.status(OK).json({
@@ -28,6 +29,7 @@ export default class OrderController {
         kitchenDate,
         deliveryArea,
         deliveryWindow,
+        customerNotes,
         pageIndex,
         pageSize,
       });

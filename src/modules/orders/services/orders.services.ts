@@ -181,6 +181,7 @@ export default class OrderService {
     kitchenDate,
     deliveryArea,
     deliveryWindow,
+    customerNotes,
     pageIndex,
     pageSize,
   }: DKVOrderTableParams) => {
@@ -206,9 +207,15 @@ export default class OrderService {
       query.deliveryWindow = deliveryWindow;
     }
 
+    if (customerNotes === "with_notes") {
+      query.customerNotes = { $nin: [null, ""] };
+    } else if (customerNotes === "without_notes") {
+      query.customerNotes = { $in: [null, ""] };
+    }
+
     const options = {
       select:
-        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea",
+        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea customerNotes",
       populate: {
         path: "saleTransactionId",
         select: "customerName",

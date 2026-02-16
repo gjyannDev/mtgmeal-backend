@@ -5,6 +5,7 @@ const DKVFilterQuerySchema = z.object({
   kitchenDate: z.string().optional(),
   deliveryArea: z.string().optional(),
   deliveryWindow: z.string().optional(),
+  customerNotes: z.enum(["with_notes", "without_notes"]).optional(),
 });
 
 const DKVSortQuerySchema = z.object({

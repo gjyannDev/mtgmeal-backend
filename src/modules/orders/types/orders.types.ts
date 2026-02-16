@@ -130,6 +130,7 @@ export type DKVOrderTableParams = {
   kitchenDate: string;
   deliveryArea?: string;
   deliveryWindow?: string;
+  customerNotes?: "with_notes" | "without_notes";
   pageIndex: number;
   pageSize: number;
 };
