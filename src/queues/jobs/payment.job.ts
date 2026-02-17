@@ -18,6 +18,13 @@ agenda.define(
 
     if (!event) return;
 
+    if (!session?.metadata) {
+      logger.warn(
+        "Payment webhook job received session data with missing metadata (event: %s)",
+        paymentEventId,
+      );
+    }
+
     try {
       await handleCheckoutProcessPaid({
         sessionData: session,
