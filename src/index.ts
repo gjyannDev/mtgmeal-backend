@@ -12,6 +12,7 @@ import { OK } from "./constants/httpStatusCode";
 import authenticate from "./middleware/authenticate.middleware";
 import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
+import authKitchenRouter from "./modules/auth/routers/auth.kitchen.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
 import inventoryRouter from "./modules/inventory/routers/inventory.routes";
 import mealPlanRouter from "./modules/meal-plans/routers/meal.plan.routes";
@@ -78,6 +79,7 @@ app.use(morgan(customColoredFormat as any));
 
 app.use("/api/auth", authRouter);
 app.use("/api/auth/admin", authAdminRouter);
+app.use("/api/auth/kitchen", authKitchenRouter);
 app.use("/api/auth/rider", riderAdminRouter);
 app.use("/api/user", authenticate, userRouter);
 app.use("/api/user-management", userManagementRouter);
