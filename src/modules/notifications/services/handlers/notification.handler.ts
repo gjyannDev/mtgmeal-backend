@@ -58,7 +58,7 @@ export default class NotificationHandler {
       title: generateAlertStockTitle(priority, itemName),
       message,
       metadata,
-      actionUrl: `/inventory/item-library`,
+      actionUrl: `/admin/inventory/item-library`,
       actionLabel: "View Item",
       status,
     });
@@ -90,7 +90,7 @@ export default class NotificationHandler {
       title: `New Subscription: ${customerName}`,
       message: `${customerName} has subscribed to the ${subscriptionType} plan starting ${startDate}.`,
       metadata,
-      actionUrl: `/customers`,
+      actionUrl: `/admin/customers`,
       actionLabel: "View Customer",
       status: NotificationStatus.Unread,
     });
@@ -126,7 +126,7 @@ export default class NotificationHandler {
       title: `Cancellation Request: ${customerName}`,
       message: `${customerName} has requested to cancel their ${subscriptionType} subscription.${reason ? ` Reason: ${reason}` : ""}`,
       metadata,
-      actionUrl: `/my-orders/cancellations/${subscriptionId}`,
+      actionUrl: `/admin/my-orders/cancellations/${subscriptionId}`,
       actionLabel: "Review Request",
       status: NotificationStatus.Unread,
     });
@@ -161,7 +161,7 @@ export default class NotificationHandler {
       title: "Weekly Menu Publication Reminder",
       message: `Reminder: Please publish the weekly menu for ${weekStartDate} - ${weekEndDate}. ${daysUntilDeadline} day(s) remaining until deadline.`,
       metadata,
-      actionUrl: "/weekly-menu-builder/create-menu",
+      actionUrl: "/admin/weekly-menu-builder/create-menu",
       actionLabel: "Publish Menu",
       status: NotificationStatus.Unread,
     });
