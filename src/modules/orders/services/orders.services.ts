@@ -122,7 +122,8 @@ export default class OrderService {
           daySlots,
           mealsPerDay,
         );
-      } else if (subscriptionData.mealPlanName === "Life Style Plan") {
+      } else {
+        // Default to Life Style Plan slot picking for all other plans
         selectedMealsPerDay = pickSlotsForMealsPerDayLifeStylePlan(
           daySlots,
           mealsPerDay,
