@@ -123,3 +123,18 @@ export type WeeklyMenuValueTypes = z.infer<typeof WeeklyMenuSchema>;
 export const CreateWeeklyMenuSchema = WeeklyMenuSchema;
 export const FullUpdateWeeklyMenuSchema = WeeklyMenuSchema;
 export const UpdateWeeklyMenuValueTypes = UpdateWeeklyMenuSchema.partial();
+
+// Chatbot Schema
+const ChatbotMessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().min(1, "Message content is required"),
+});
+
+export const ChatbotQuestionSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(1, "Question is required")
+    .max(500, "Question must be under 500 characters"),
+  conversationHistory: z.array(ChatbotMessageSchema).default([]),
+});
