@@ -47,6 +47,10 @@ ordersRouter.get(
   orderController.getAllSubscriptionsWithUsersController,
 );
 ordersRouter.get(
+  "/subscriptions/weekly-counts",
+  orderController.getActiveSubscriptionCountsByWeekController,
+);
+ordersRouter.get(
   "/get-subscriptions/:userId/list",
   validateRequest({
     params: ParamsUserIdSchema,

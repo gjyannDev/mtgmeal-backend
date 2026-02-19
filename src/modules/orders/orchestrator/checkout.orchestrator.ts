@@ -122,7 +122,6 @@ export const handleCheckoutProcessPaid = async ({
 
             if (error) console.error(error);
           } catch (notifError) {
-            // Log but don't fail transaction if notification fails
             logger.warn(
               "Failed to create subscription notification: %s",
               (notifError as Error)?.message ?? notifError,

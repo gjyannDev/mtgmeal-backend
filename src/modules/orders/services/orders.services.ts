@@ -353,6 +353,17 @@ export default class OrderService {
     };
   };
 
+  /**
+   * Returns active subscription counts grouped by week start date (Monday),
+   * only for weeks from today onward.
+   */
+  getActiveSubscriptionCountsByWeek = async () => {
+    const now = new Date();
+    // Start from the beginning of today
+    now.setHours(0, 0, 0, 0);
+    return this.subscriptionRepository.countActiveSubscriptionsByWeek(now);
+  };
+
   cancelSubscription = async (subscriptionId: string) => {
     // Update subscription status to cancelled
     const subscription = await this.subscriptionRepository.updateById({

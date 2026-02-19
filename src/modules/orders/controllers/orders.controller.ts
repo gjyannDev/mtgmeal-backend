@@ -71,6 +71,14 @@ export default class OrderController {
     );
   });
 
+  getActiveSubscriptionCountsByWeekController = catchErrors(
+    async (_req, res) => {
+      const counts =
+        await this.orderService.getActiveSubscriptionCountsByWeek();
+      return response.ok(res, counts);
+    },
+  );
+
   getAllSubscriptionsWithUsersController = catchErrors(async (req, res) => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
