@@ -6,6 +6,7 @@ import {
   NOT_FOUND,
   TOO_MANY_REQUESTS,
   UNAUTHORIZED,
+  UNPROCESSABLE_CONTENT,
 } from "../../../constants/httpStatusCode";
 import {
   accessTokenSignOptions,
@@ -479,6 +480,54 @@ export default class AuthService {
 
     return {
       user: update_password.omitPassword(),
+    };
+  };
+
+  resendVerificationEmail = async (email: string) => {
+    const user = await this.userRepository.findOne({ filter: { email } });
+    appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
+
+    appAssert(
+      !user.verified,
+      UNPROCESSABLE_CONTENT,
+      "Email is already verified",
+    );
+
+    const recentCode = await this.verificationCodeRepository.countDoc({
+      filter: {
+        userId: user._id,
+        type: VerificationCodeType.EmailVerification,
+        createdAt: { $gt: fiveMinutesAgo() },
+      },
+    });
+    appAssert(
+      recentCode <= 1,
+      TOO_MANY_REQUESTS,
+      "Too many requests, please try again later",
+    );
+
+    const verification_code =
+      await this.verificationCodeRepository.createVerificationCode({
+        userId: user._id,
+        type: VerificationCodeType.EmailVerification,
+        expiresAt: fifteenMinutesFromNow(),
+      });
+
+    const verification_url = `${APP_ORIGIN}/email/verify/${verification_code._id}`;
+
+    const { data, error } = await sendEmailWithReact({
+      to: user.email,
+      subject: "Verify Your Email Address",
+      react: VerifyEmailTemplate({
+        customerName: user.email.split("@")[0],
+        verificationUrl: verification_url,
+      }),
+    });
+
+    if (error) console.error(error);
+
+    return {
+      emailSent: true,
     };
   };
 }

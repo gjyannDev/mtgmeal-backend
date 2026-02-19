@@ -21,22 +21,27 @@ const authController = new AuthController(authService);
 authRouter.post(
   "/signup",
   validateRequest({ body: signUpSchema }),
-  authController.signUpController
+  authController.signUpController,
 );
 authRouter.post(
   "/signin",
   validateRequest({ body: signInSchema }),
-  authController.customerSignInController
+  authController.customerSignInController,
 );
 authRouter.post(
   "/password/forgot",
   validateRequest({ body: sendEmailRequestSchema }),
-  authController.sendEmailPasswordResetController
+  authController.sendEmailPasswordResetController,
+);
+authRouter.post(
+  "/email/resend-verification",
+  validateRequest({ body: sendEmailRequestSchema }),
+  authController.resendVerificationEmailController,
 );
 authRouter.post(
   "/password/reset",
   validateRequest({ body: resetPasswordSchema }),
-  authController.resetPasswordController
+  authController.resetPasswordController,
 );
 authRouter.patch(
   "/password/reset/:userId",
@@ -44,7 +49,7 @@ authRouter.patch(
     body: resetPasswordByIdSchema,
     params: ParamsUserIdSchema,
   }),
-  authController.resetPasswordByUserIdController
+  authController.resetPasswordByUserIdController,
 );
 authRouter.patch(
   "/password/change/:userId",
@@ -52,7 +57,7 @@ authRouter.patch(
     body: resetPasswordSelfServiceSchema,
     params: ParamsUserIdSchema,
   }),
-  authController.changePasswordSelfServiceController
+  authController.changePasswordSelfServiceController,
 );
 
 //Get
@@ -61,7 +66,7 @@ authRouter.get("/refresh", authController.refreshController);
 authRouter.get(
   "/email/verify/:code",
   validateRequest({ params: VerifyEmailParamsSchema }),
-  authController.verifyEmailController
+  authController.verifyEmailController,
 );
 
 export default authRouter;
