@@ -35,6 +35,7 @@ import InventoryDeductionRepository from "@/modules/inventory/repository/invento
 import { IInventoryDeductionRunDocument } from "@/modules/inventory/types/kitchen.stock.types";
 import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
 import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
+import StockAdjustmentRepository from "@/modules/inventory/repository/stock-adjustment.repository";
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
@@ -43,6 +44,7 @@ const mealPlanMealRepository = new MealPlanMealRespository();
 const orderRepository = new OrderRepository();
 const kitchenStockRepository = new KitchenStockRepository();
 const inventoryDeductionRepository = new InventoryDeductionRepository();
+const stockAdjustmentRepository = new StockAdjustmentRepository();
 
 const kitchenStockService = new KitchenStockService(
   kitchenStockRepository,
@@ -83,6 +85,7 @@ export default class OrderService {
       mealRepository,
       mealCategoryRepository,
       mealPlanMealRepository,
+      stockAdjustmentRepository,
     );
 
     const orders: any[] = [];

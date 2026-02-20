@@ -400,4 +400,20 @@ export default class InventoryController {
 
     return response.ok(res, getMealOptions);
   });
+
+  adjustStockController = catchErrors(async (req, res) => {
+    const data = req.body;
+
+    const { updatedItem, adjustmentLog } =
+      await this.inventoryService.adjustStock(data);
+
+    logger.info(
+      "Stock adjustment processed item=%s type=%s quantity=%d",
+      updatedItem?.id,
+      adjustmentLog?.type,
+      adjustmentLog?.quantity,
+    );
+
+    return response.ok(res, { updatedItem, adjustmentLog });
+  });
 }

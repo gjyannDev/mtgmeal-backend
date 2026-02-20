@@ -278,6 +278,17 @@ export const StockAlertSummarySchema = PaginationQuerySchema.extend({
     .optional(),
 });
 
+// Stock Adjustment
+export const StockAdjustmentSchema = z.object({
+  itemId: ObjectIdSchema,
+  type: z.enum(["stock_in", "stock_out"]),
+  quantity: z.number().positive("Quantity must be greater than 0."),
+  reason: z.string().min(1, "Reason is required.").trim(),
+  notes: z.string().optional(),
+});
+
+export type StockAdjustmentValueType = z.infer<typeof StockAdjustmentSchema>;
+
 // Meal Options
 export const MealOptionsQuerySchema = z.object({
   slot: z.enum(["breakfast", "snack", "meal1", "meal2", "meal3"]).optional(),
