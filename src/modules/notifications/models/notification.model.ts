@@ -67,10 +67,14 @@ const notificationSchema = new mongoose.Schema<INotificationDocument>(
       type: Date,
       default: null,
     },
+    lastAlertedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // Compound indexes for common queries

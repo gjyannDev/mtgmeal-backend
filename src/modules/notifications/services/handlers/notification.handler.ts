@@ -3,12 +3,14 @@ import {
   CancellationRequestNotificationMetadata,
   CreateCancellationRequestNotificationParams,
   CreateStockAlertParams,
+  CreateStockDeductionNotificationParams,
   CreateSubscriptionNotificationParams,
   CreateWeeklyMenuReminderNotificationParams,
   NotificationCategory,
   NotificationPriority,
   NotificationRecipientType,
   NotificationStatus,
+  StockDeductionNotificationMetadata,
   StockNotificationMetadata,
   SubscriptionNotificationMetadata,
   WeeklyMenuReminderNotificationMetadata,
@@ -34,6 +36,7 @@ export default class NotificationHandler {
     unit,
     daysUntilStockout,
     ordersAffected,
+    previousPriority,
     message,
   }: CreateStockAlertParams) {
     const metadata: StockNotificationMetadata = {
@@ -48,6 +51,7 @@ export default class NotificationHandler {
       totalNeeded,
       unit,
       ordersAffected,
+      ...(previousPriority ? { previousPriority } : {}),
     };
 
     return await this.notificationService.createNotification({
@@ -163,6 +167,45 @@ export default class NotificationHandler {
       metadata,
       actionUrl: "/admin/weekly-menu-builder/create-menu",
       actionLabel: "Publish Menu",
+      status: NotificationStatus.Unread,
+    });
+  }
+
+  async createStockDeductionNotification({
+    kitchenDate,
+    status,
+    ingredientsDeducted,
+    shortages,
+  }: CreateStockDeductionNotificationParams) {
+    const isCompleted = status === "completed";
+
+    const metadata: StockDeductionNotificationMetadata = {
+      kitchenDate,
+      status,
+      ...(ingredientsDeducted !== undefined ? { ingredientsDeducted } : {}),
+      ...(shortages?.length ? { shortages } : {}),
+    };
+
+    const title = isCompleted
+      ? `Stock Deduction Completed: ${kitchenDate}`
+      : `Stock Deduction Failed: ${kitchenDate}`;
+
+    const message = isCompleted
+      ? `End-of-day stock deduction ran successfully for ${kitchenDate}. ${ingredientsDeducted} ingredient(s) deducted from inventory.`
+      : `End-of-day stock deduction failed for ${kitchenDate} due to insufficient stock. Shortages: ${shortages?.join(", ") ?? "unknown"}.`;
+
+    return await this.notificationService.createNotification({
+      category: NotificationCategory.Stock,
+      type: "stock_deduction",
+      priority: isCompleted
+        ? NotificationPriority.Low
+        : NotificationPriority.High,
+      recipientType: NotificationRecipientType.AllAdmins,
+      title,
+      message,
+      metadata,
+      actionUrl: `/admin/inventory`,
+      actionLabel: isCompleted ? "View Inventory" : "Review Stock",
       status: NotificationStatus.Unread,
     });
   }

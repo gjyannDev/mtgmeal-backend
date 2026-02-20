@@ -23,6 +23,7 @@ import { IOrderDocument } from "@/modules/orders/types/orders.types";
 import BaseService from "@/shared/BaseService";
 import appAssert from "@/utils/appAssert.utils";
 import { DateTime } from "luxon";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 
 export default class KitchenStockService {
   private readonly kitchenStockCrud: BaseService<IInventoryDeductionRunDocument>;
@@ -35,6 +36,7 @@ export default class KitchenStockService {
     private readonly itemRepository: ItemRepository,
     private readonly orderRepository: OrderRepository,
     private readonly inventoryDeductionRepository: InventoryDeductionRepository,
+    private readonly notificationHandler?: NotificationHandler,
   ) {
     this.kitchenStockCrud = new BaseService<IInventoryDeductionRunDocument>(
       kitchenStockRepository,
@@ -218,6 +220,12 @@ export default class KitchenStockService {
         },
       });
 
+      await this.notificationHandler?.createStockDeductionNotification({
+        kitchenDate,
+        status: "failed",
+        shortages,
+      });
+
       return {
         skipped: true,
         reason: "insufficient_stock",
@@ -246,6 +254,12 @@ export default class KitchenStockService {
           },
         },
         options: { session },
+      });
+
+      await this.notificationHandler?.createStockDeductionNotification({
+        kitchenDate,
+        status: "completed",
+        ingredientsDeducted: ingredientsToDeduct.length,
       });
 
       return {

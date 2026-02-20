@@ -75,16 +75,17 @@ export interface IMealCategory {
 export interface IMealCategoryMethods {}
 
 export interface IMealCategoryDocument
-  extends IMealCategory,
-    Document,
-    IMealCategoryMethods {
+  extends IMealCategory, Document, IMealCategoryMethods {
   _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface IMealCategoryModel
-  extends Model<IMealCategoryDocument, {}, IMealCategoryMethods> {}
+export interface IMealCategoryModel extends Model<
+  IMealCategoryDocument,
+  {},
+  IMealCategoryMethods
+> {}
 
 // Kitchen Stock Types
 export type AggregateIngredientParams = {
@@ -112,7 +113,7 @@ export interface TwoWeekForecastResult {
   // Calculations
   safetyBuffer: number; // 20% of twoWeekDemand
   totalNeeded: number; // twoWeekDemand + safetyBuffer
-  shortage: number; // currentStock - totalNeeded (negative = short)
+  shortage: number; // totalNeeded - currentStock (positive = short)
 
   // Recommendations
   recommendedOrder: number; // Suggested quantity to order

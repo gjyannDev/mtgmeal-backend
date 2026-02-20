@@ -19,7 +19,14 @@ export async function registerSchedules() {
   // 8 AM - Morning check (start day with alert awareness)
   // 4 PM - Afternoon check (after day's activity)
   await agenda.every(
-    "0 8,16 * * *",
+    "0 8 * * *",
+    "check stock alerts",
+    {},
+    { timezone: "Asia/Manila", skipImmediate: true },
+  );
+
+  await agenda.every(
+    "59 23 * * *",
     "check stock alerts",
     {},
     { timezone: "Asia/Manila", skipImmediate: true },

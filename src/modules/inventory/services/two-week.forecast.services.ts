@@ -35,7 +35,7 @@ export default class TwoWeekForecastService {
 
   constructor(
     private readonly orderRepository: OrderRepository,
-    private readonly itemRepository: ItemRepository
+    private readonly itemRepository: ItemRepository,
   ) {
     this.orderCrud = new BaseService<IOrderDocument>(orderRepository);
     this.itemCrud = new BaseService<IItemsDocument>(itemRepository);
@@ -43,7 +43,7 @@ export default class TwoWeekForecastService {
 
   async calculateItemForecast(
     itemId: string,
-    params: TwoWeekForecastParams = {}
+    params: TwoWeekForecastParams = {},
   ): Promise<TwoWeekForecastResult> {
     const {
       startDate = DateTime.now().setZone("Asia/Manila").toISODate(),
@@ -64,7 +64,15 @@ export default class TwoWeekForecastService {
           $gte: start.toISODate(),
           $lte: end.toISODate(),
         },
-        orderStatus: "scheduled",
+        orderStatus: {
+          $in: [
+            "scheduled",
+            "in_kitchen",
+            "prepared",
+            "assigned",
+            "out_for_delivery",
+          ],
+        },
       } as any,
       options: { lean: true } as any,
     });
@@ -87,7 +95,7 @@ export default class TwoWeekForecastService {
             const convertedQty = convertQuantityStrict(
               ingredient.quantity,
               normalizedUnit,
-              item.unit
+              item.unit,
             );
 
             totalDemand += convertedQty;
@@ -100,13 +108,6 @@ export default class TwoWeekForecastService {
     const safetyBuffer = (totalDemand * safetyBufferPercent) / 100;
     const totalNeeded = totalDemand + safetyBuffer;
     const shortage = totalNeeded - item.currentStock;
-
-    // If short, order the shortage + some extra
-    // If sufficient, no need to order
-    const recommendedOrder =
-      shortage > 0
-        ? Math.ceil(shortage + totalDemand * 0.1) // Add 10% extra cushion
-        : 0;
 
     const averageDailyUsage = totalDemand / forecastDays;
     const daysUntilStockout =
@@ -140,6 +141,34 @@ export default class TwoWeekForecastService {
       priority = NotificationPriority.Good; // Sufficient stock
     }
 
+    // Calculate recommended order AFTER priority so we can give context-aware suggestions
+    let recommendedOrder: number;
+
+    if (shortage > 0) {
+      // Definite shortage — order to cover gap + 10% extra cushion
+      recommendedOrder = Math.ceil(shortage + totalDemand * 0.1);
+    } else if (priority === NotificationPriority.Medium) {
+      // Barely covers or below reorder with no demand — top up to full totalNeeded
+      const topUp = totalNeeded - item.currentStock;
+      if (topUp > 0) {
+        recommendedOrder = Math.ceil(topUp);
+      } else if (belowReorderLevel && item.reorderLevel) {
+        // No demand scenario: order up to reorder level
+        recommendedOrder = Math.ceil(item.reorderLevel - item.currentStock);
+      } else {
+        recommendedOrder = 0;
+      }
+    } else if (priority === NotificationPriority.Low) {
+      // Has some buffer but below reorder level — order to restore to reorder level
+      if (belowReorderLevel && item.reorderLevel) {
+        recommendedOrder = Math.ceil(item.reorderLevel - item.currentStock);
+      } else {
+        recommendedOrder = 0;
+      }
+    } else {
+      recommendedOrder = 0;
+    }
+
     return {
       itemId: item._id,
       itemName: item.itemName,
@@ -158,7 +187,7 @@ export default class TwoWeekForecastService {
   }
 
   async calculateAllItemsForecasts(
-    params: TwoWeekForecastParams = {}
+    params: TwoWeekForecastParams = {},
   ): Promise<TwoWeekForecastResult[]> {
     // Get all active (non-deleted) items
     const items = await this.itemCrud.findAllDataInCollection({
@@ -173,13 +202,13 @@ export default class TwoWeekForecastService {
       try {
         const forecast = await this.calculateItemForecast(
           String(item._id),
-          params
+          params,
         );
         forecasts.push(forecast);
       } catch (error) {
         console.error(
           `Failed to calculate forecast for ${item.itemName}:`,
-          error
+          error,
         );
       }
     }
@@ -188,7 +217,7 @@ export default class TwoWeekForecastService {
   }
 
   async getItemsNeedingReorder(
-    params: TwoWeekForecastParams = {}
+    params: TwoWeekForecastParams = {},
   ): Promise<TwoWeekForecastResult[]> {
     const allForecasts = await this.calculateAllItemsForecasts(params);
 
@@ -250,21 +279,36 @@ export default class TwoWeekForecastService {
         | StockAlertCategoryEnum.ReorderNeeded
         | null;
 
-      if (forecast.currentStock <= 0) {
-        remark = "Out of Stock";
-        category = StockAlertCategoryEnum.OutOfStock;
-      } else if (forecast.daysUntilStockout <= 2) {
-        remark = "Critical - Reorder Immediately";
-        category = StockAlertCategoryEnum.LowsStock;
-      } else if (forecast.priority === NotificationPriority.High) {
-        remark = "Reorder Needed";
-        category = StockAlertCategoryEnum.ReorderNeeded;
-      } else if (forecast.priority === NotificationPriority.Medium) {
-        remark = "Low Stock";
-        category = StockAlertCategoryEnum.LowsStock;
-      } else {
-        adequateCount++;
-        continue;
+      switch (forecast.priority) {
+        case NotificationPriority.Critical:
+          if (forecast.currentStock <= 0) {
+            remark = "Out of Stock";
+            category = StockAlertCategoryEnum.OutOfStock;
+          } else {
+            remark = "Critical - Reorder Immediately";
+            category = StockAlertCategoryEnum.LowsStock;
+          }
+          break;
+
+        case NotificationPriority.High:
+          remark = "Reorder Needed";
+          category = StockAlertCategoryEnum.ReorderNeeded;
+          break;
+
+        case NotificationPriority.Medium:
+          remark = "Reorder Needed";
+          category = StockAlertCategoryEnum.ReorderNeeded;
+          break;
+
+        case NotificationPriority.Low:
+          remark = "Low Stock";
+          category = StockAlertCategoryEnum.LowsStock;
+          break;
+
+        case NotificationPriority.Good:
+        default:
+          adequateCount++;
+          continue;
       }
 
       if (category === StockAlertCategoryEnum.OutOfStock) outOfStockCount++;
