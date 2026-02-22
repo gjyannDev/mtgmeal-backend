@@ -436,7 +436,9 @@ export default class AdminOrderService {
             update: {
               status: CancellationRequestStatus.RefundFailed,
               processedAt: new Date(),
-              processedBy: new mongoose.Types.ObjectId(processedBy ?? ""),
+              processedBy: processedBy
+                ? new mongoose.Types.ObjectId(processedBy)
+                : null,
               adminNotes: adminNotes
                 ? `${adminNotes}\n\nRefund Error: ${(error as Error)?.message}`
                 : `Refund Error: ${(error as Error)?.message}`,

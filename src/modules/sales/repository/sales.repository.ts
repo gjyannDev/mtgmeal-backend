@@ -1,6 +1,8 @@
 import { Model } from "mongoose";
 import BaseRepository from "../../../shared/BaseRepository";
 import SaleTransactions from "../models/sale-transactions.model";
+import CancellationRequest from "../../orders/models/cancellation-request.model";
+import { CancellationRequestStatus } from "../../orders/types/cancellation-request.types";
 import {
   DateRange,
   ISaleTransactionDocument,
@@ -189,5 +191,47 @@ export class SalesRepository extends BaseRepository<ISaleTransactionDocument> {
       { $sort: { totalTransactions: -1 } },
       { $limit: limit },
     ]);
+  };
+
+  /**
+   * Aggregate approved cancellation refunds within the same date window.
+   * Uses `processedAt` so only actually-processed refunds are counted.
+   */
+  getTotalRefunds = async (params?: AnalyticsFilterParams) => {
+    const refundMatch: any = {
+      status: CancellationRequestStatus.Approved,
+      refundAmount: { $gt: 0 },
+    };
+
+    if (params?.startDate && params?.endDate) {
+      const startDate = new Date(params.startDate);
+      startDate.setHours(0, 0, 0, 0);
+      const endDate = new Date(params.endDate);
+      endDate.setHours(23, 59, 59, 999);
+      refundMatch.processedAt = { $gte: startDate, $lte: endDate };
+    } else if (params?.period && params.period !== "all_time") {
+      const dateRange = this.getDateRangeFromPeriod(
+        params.period as PeriodFilter,
+      );
+      if (dateRange) {
+        refundMatch.processedAt = {
+          $gte: dateRange.startDate,
+          $lte: dateRange.endDate,
+        };
+      }
+    }
+
+    const result = await CancellationRequest.aggregate([
+      { $match: refundMatch },
+      {
+        $group: {
+          _id: null,
+          totalRefunds: { $sum: "$refundAmount" },
+          totalRefundCount: { $sum: 1 },
+        },
+      },
+    ]);
+
+    return result[0] ?? { totalRefunds: 0, totalRefundCount: 0 };
   };
 }
