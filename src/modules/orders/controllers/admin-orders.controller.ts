@@ -109,4 +109,20 @@ export default class AdminOrderController {
 
     return response.ok(res, task);
   });
+
+  // ============ Bulk Order Status Controllers ============
+  bulkUpdateOrderStatusController = catchErrors(async (req, res) => {
+    const { orderIds, orderStatus } = req.body;
+
+    const updatedOrders = await this.adminOrderService.bulkUpdateOrderStatus(
+      orderIds,
+      orderStatus,
+    );
+
+    return response.ok(
+      res,
+      updatedOrders,
+      `Orders updated to ${orderStatus} successfully`,
+    );
+  });
 }

@@ -61,6 +61,18 @@ export const GetCancellationRequestsQuerySchema = PaginationQuerySchema.extend({
   status: CancellationRequestStatusEnum.optional(),
 });
 
+// ============ Bulk Order Status Schemas ============
+const ObjectIdStringSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId");
+
+export const BulkUpdateOrderStatusSchema = z.object({
+  orderIds: z
+    .array(ObjectIdStringSchema)
+    .min(1, "At least one order is required"),
+  orderStatus: z.enum(["in_kitchen", "prepared"]),
+});
+
 // ============ Delivered Orders Schemas ============
 export const GetDeliveredOrdersQuerySchema = PaginationQuerySchema.extend({
   deliveryArea: z.string().optional(),

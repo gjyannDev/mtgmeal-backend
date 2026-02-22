@@ -642,4 +642,48 @@ export default class AdminOrderService {
 
     return task;
   };
+
+  // ============ Bulk Order Status Methods ============
+  bulkUpdateOrderStatus = async (
+    orderIds: string[],
+    orderStatus: OrderStatus.InKitchen | OrderStatus.Prepared,
+  ) => {
+    const allowedTransitions: Record<string, string[]> = {
+      [OrderStatus.InKitchen]: [OrderStatus.Scheduled],
+      [OrderStatus.Prepared]: [OrderStatus.InKitchen],
+    };
+
+    const requiredStatuses = allowedTransitions[orderStatus];
+
+    const orders = await this.orderRepository.findAllDataInCollection({
+      filter: { _id: { $in: orderIds } },
+      options: { select: "orderStatus", lean: true },
+    });
+
+    appAssert(
+      orders.length === orderIds.length,
+      NOT_FOUND,
+      "Some orders were not found",
+    );
+
+    for (const order of orders) {
+      appAssert(
+        requiredStatuses.includes(order.orderStatus),
+        BAD_REQUEST,
+        `Order must be in ${requiredStatuses.join(" or ")} status to transition to ${orderStatus}`,
+      );
+    }
+
+    await this.orderRepository.updateMany({
+      filter: { _id: { $in: orderIds } },
+      update: { orderStatus },
+    });
+
+    const updatedOrders = await this.orderRepository.findAllDataInCollection({
+      filter: { _id: { $in: orderIds } },
+      options: { lean: true },
+    });
+
+    return updatedOrders;
+  };
 }

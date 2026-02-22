@@ -6,6 +6,8 @@ export async function registerSchedules() {
   await agenda.cancel({ name: "check stock alerts" });
   await agenda.cancel({ name: "weekly menu reminder" });
   await agenda.cancel({ name: "subscription ending reminder" });
+  await agenda.cancel({ name: "expire subscriptions" });
+  await agenda.cancel({ name: "flag stale orders" });
 
   // 23:59 every day
   await agenda.every(
@@ -46,6 +48,24 @@ export async function registerSchedules() {
   await agenda.every(
     "0 9 * * *",
     "subscription ending reminder",
+    {},
+    { timezone: "Asia/Manila", skipImmediate: true },
+  );
+
+  // Expire subscriptions - Every day at midnight
+  // Marks active subscriptions past their endDate as completed
+  await agenda.every(
+    "0 0 * * *",
+    "expire subscriptions",
+    {},
+    { timezone: "Asia/Manila", skipImmediate: true },
+  );
+
+  // Flag stale orders - Every day at 11:59 PM
+  // Detects orders still in_kitchen or prepared past their deliveryDate
+  await agenda.every(
+    "59 23 * * *",
+    "flag stale orders",
     {},
     { timezone: "Asia/Manila", skipImmediate: true },
   );

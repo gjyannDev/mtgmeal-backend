@@ -11,6 +11,7 @@ import {
   ProcessCancellationRequestSchema,
   GetCancellationRequestsQuerySchema,
   GetDeliveredOrdersQuerySchema,
+  BulkUpdateOrderStatusSchema,
 } from "../order.schema";
 import {
   ParamsRequestIdSchema,
@@ -93,6 +94,15 @@ adminOrdersRouter.get(
     params: ParamsTaskIdSchema,
   }),
   adminOrderController.getDeliveredOrderByIdController,
+);
+
+// ============ Bulk Order Status Routes ============
+
+// Bulk update order status (Admin endpoint)
+adminOrdersRouter.patch(
+  "/orders/bulk-status",
+  validateRequest({ body: BulkUpdateOrderStatusSchema }),
+  adminOrderController.bulkUpdateOrderStatusController,
 );
 
 export default adminOrdersRouter;
