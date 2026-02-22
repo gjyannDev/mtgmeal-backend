@@ -298,7 +298,7 @@ export default class InventoryController {
 
   getItemOptionsController = catchErrors(async (req, res) => {
     const options = {
-      select: "_id itemName createdAt",
+      select: "_id itemName unit createdAt",
     };
 
     const getItemOptions = await this.inventoryService.getItemOptions({
