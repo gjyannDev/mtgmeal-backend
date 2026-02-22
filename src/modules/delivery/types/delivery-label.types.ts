@@ -26,6 +26,7 @@ export interface IScanHistoryEntry {
 // ============ Delivery Label Interface ============
 export interface IDeliveryLabel {
   deliveryTaskId: mongoose.Types.ObjectId;
+  orderId: mongoose.Types.ObjectId;
   token: string;
   validDate: string;
   tokenStatus: LabelTokenStatus;
@@ -92,6 +93,8 @@ export type LabelData = {
   orderId: string;
   orderIds: string[];
   orderCount: number;
+  bagNumber: number;
+  totalBags: number;
   customerName: string;
   customerPhone: string;
   deliveryAddress: {

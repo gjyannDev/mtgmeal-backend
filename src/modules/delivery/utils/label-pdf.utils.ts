@@ -251,16 +251,31 @@ const drawLabel = (
 
   const footerY = y + LABEL_HEIGHT - MARGIN - 30;
 
+  // Bag counter badge (e.g. "BAG 2 / 3")
+  if (label.totalBags > 1) {
+    const bagText = `BAG ${label.bagNumber} / ${label.totalBags}`;
+    const badgeW = 80;
+    const badgeH = 18;
+    const badgeX = innerX + innerWidth - badgeW;
+    const badgeY = footerY;
+    doc.roundedRect(badgeX, badgeY, badgeW, badgeH, 3).fill("#1e40af");
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(9)
+      .fillColor("#ffffff")
+      .text(bagText, badgeX, badgeY + 4, { width: badgeW, align: "center" });
+  }
+
   doc
     .font("Helvetica")
     .fontSize(8)
     .fillColor("#999999")
     .text(
-      `Task: ${label.taskId.slice(-8).toUpperCase()}`,
+      `Task: ${label.taskId.slice(-8).toUpperCase()} · Order: ${label.orderId.slice(-8).toUpperCase()}`,
       innerX,
       footerY + 10,
       {
-        width: innerWidth,
+        width: innerWidth - (label.totalBags > 1 ? 90 : 0),
         align: "left",
       },
     );

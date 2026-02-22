@@ -157,93 +157,103 @@ export default class DeliveryLabelService {
     const labels: LabelData[] = [];
 
     for (const task of tasks) {
-      const existingLabel = await this.deliveryLabelCrud.findOne({
-        filter: { deliveryTaskId: task._id },
-      });
+      const address = task.addressId as any;
+      const orderIds = task.orderIds as any[];
+      const totalBags = orderIds.length;
 
-      let label: any;
+      for (let bagIndex = 0; bagIndex < orderIds.length; bagIndex++) {
+        const order = orderIds[bagIndex];
+        const orderId = order._id;
 
-      if (existingLabel) {
-        if (
-          existingLabel.validDate !== deliveryDate ||
-          existingLabel.tokenStatus === LabelTokenStatus.Expired
-        ) {
-          // Generate new token with existing label ID
+        const existingLabel = await this.deliveryLabelCrud.findOne({
+          filter: { orderId },
+        });
+
+        let label: any;
+
+        if (existingLabel) {
+          if (
+            existingLabel.validDate !== deliveryDate ||
+            existingLabel.tokenStatus === LabelTokenStatus.Expired
+          ) {
+            // Generate new token with existing label ID
+            const newToken = this.generateJsonWebToken(
+              existingLabel._id.toString(),
+              task?.assignedRiderId ?? "",
+              deliveryArea ?? "",
+              deliveryWindow ?? "",
+            );
+            label = await this.deliveryLabelCrud.findByIdAndUpdate({
+              id: existingLabel._id.toString(),
+              update: {
+                token: newToken,
+                validDate: deliveryDate,
+                tokenStatus: LabelTokenStatus.Active,
+                usedAt: null,
+                generatedAt: new Date(),
+                scanHistory: [],
+              },
+            });
+          } else {
+            label = existingLabel;
+          }
+        } else {
+          // Create label first with placeholder token
+          const newLabel = await this.deliveryLabelRepository.create({
+            deliveryTaskId: task._id,
+            orderId,
+            token: "pending", // Temporary placeholder
+            validDate: deliveryDate,
+            tokenStatus: LabelTokenStatus.Active,
+            usedAt: null,
+            generatedAt: new Date(),
+            scanHistory: [],
+          } as any);
+
+          // Generate token with the new label ID
           const newToken = this.generateJsonWebToken(
-            existingLabel._id.toString(),
+            newLabel._id.toString(),
             task?.assignedRiderId ?? "",
             deliveryArea ?? "",
             deliveryWindow ?? "",
           );
+
+          // Update label with actual token
           label = await this.deliveryLabelCrud.findByIdAndUpdate({
-            id: existingLabel._id.toString(),
-            update: {
-              token: newToken,
-              validDate: deliveryDate,
-              tokenStatus: LabelTokenStatus.Active,
-              usedAt: null,
-              generatedAt: new Date(),
-              scanHistory: [],
-            },
+            id: newLabel._id.toString(),
+            update: { token: newToken },
           });
-        } else {
-          label = existingLabel;
         }
-      } else {
-        // Create label first with placeholder token
-        const newLabel = await this.deliveryLabelRepository.create({
-          deliveryTaskId: task._id,
-          token: "pending", // Temporary placeholder
-          validDate: deliveryDate,
-          tokenStatus: LabelTokenStatus.Active,
-          usedAt: null,
-          generatedAt: new Date(),
-          scanHistory: [],
-        } as any);
 
-        // Generate token with the new label ID
-        const newToken = this.generateJsonWebToken(
-          newLabel._id.toString(),
-          task?.assignedRiderId ?? "",
-          deliveryArea ?? "",
-          deliveryWindow ?? "",
-        );
+        const qrCodeDataUrl = await this.generateQrCodeDataUrl(label.token);
 
-        // Update label with actual token
-        label = await this.deliveryLabelCrud.findByIdAndUpdate({
-          id: newLabel._id.toString(),
-          update: { token: newToken },
+        labels.push({
+          labelId: label._id.toString(),
+          token: label.token,
+          taskId: task._id.toString(),
+          orderId: orderId.toString(),
+          orderIds: orderIds.map((o: any) => o._id.toString()),
+          orderCount: totalBags,
+          bagNumber: bagIndex + 1,
+          totalBags,
+          customerName: address?.fullName || "N/A",
+          customerPhone: address?.phone || "N/A",
+          deliveryAddress: {
+            line1: address?.line1 || "",
+            line2: address?.line2 || "",
+            city: address?.city || "",
+            state: address?.state || "",
+            postalCode: address?.postalCode || "",
+          },
+          deliveryDate: task.deliveryDate,
+          deliveryWindow: task.deliveryWindow,
+          deliveryArea: task.deliveryArea,
+          specialInstructions: task.notes || undefined,
+          mealPlanName: order.mealPlanName || task.mealPlanName || "",
+          qrCodeDataUrl,
+          routeSequence: task.routeSequence ?? null,
         });
       }
-
-      const address = task.addressId as any;
-      const orderIds = task.orderIds as any[];
-      const qrCodeDataUrl = await this.generateQrCodeDataUrl(label.token);
-
-      labels.push({
-        labelId: label._id.toString(),
-        token: label.token,
-        taskId: task._id.toString(),
-        orderId: orderIds[0]?._id?.toString() || "",
-        orderIds: orderIds.map((o) => o._id.toString()),
-        orderCount: orderIds.length,
-        customerName: address?.fullName || "N/A",
-        customerPhone: address?.phone || "N/A",
-        deliveryAddress: {
-          line1: address?.line1 || "",
-          line2: address?.line2 || "",
-          city: address?.city || "",
-          state: address?.state || "",
-          postalCode: address?.postalCode || "",
-        },
-        deliveryDate: task.deliveryDate,
-        deliveryWindow: task.deliveryWindow,
-        deliveryArea: task.deliveryArea,
-        specialInstructions: task.notes || undefined,
-        mealPlanName: task.mealPlanName || "",
-        qrCodeDataUrl,
-        routeSequence: task.routeSequence ?? null,
-      });
     }
 
     return {
@@ -393,6 +403,7 @@ export default class DeliveryLabelService {
     return {
       isReadOnly: validation.isReadOnly,
       deliveryTaskId: validation.label!.deliveryTaskId,
+      orderId: validation.label!.orderId,
       tokenStatus: validation.label!.tokenStatus,
     };
   };
@@ -459,28 +470,28 @@ export default class DeliveryLabelService {
 
     return this.deliveryLabelCrud.withTransaction(async (session) => {
       const previousStatus = task.taskStatus;
-      const updateData: Record<string, unknown> = {
+
+      // ── All status changes are task-level ────────────────────────────
+      // Scanning ANY one QR for a stop affects the whole task + all its orders.
+      // (Same behaviour for out_for_delivery, completed, and cancelled.)
+      const taskUpdateData: Record<string, unknown> = {
         taskStatus: newStatus,
       };
-
-      if (notes) {
-        updateData.notes = notes;
-      }
+      if (notes) taskUpdateData.notes = notes;
 
       if (newStatus === DeliveryTaskStatus.Completed) {
-        updateData.completedAt = new Date();
-        if (proofOfDeliveryUrl) {
-          updateData.proofOfDeliveryUrl = proofOfDeliveryUrl;
-        }
+        taskUpdateData.completedAt = new Date();
+        if (proofOfDeliveryUrl)
+          taskUpdateData.proofOfDeliveryUrl = proofOfDeliveryUrl;
       }
 
       await this.deliveryTaskRepository.findByIdAndUpdate({
         id: task._id.toString(),
-        update: updateData,
+        update: taskUpdateData,
         options: { session },
       });
 
-      // Sync order statuses with delivery task status
+      // Sync ALL orders in the task
       if (task.orderIds && task.orderIds.length > 0) {
         await this.orderRepository.updateMany({
           filter: { _id: { $in: task.orderIds } },
@@ -489,17 +500,18 @@ export default class DeliveryLabelService {
         });
       }
 
-      const labelUpdate: Record<string, unknown> = {};
+      // Mark ALL labels for this task as Used when completed, log scan on all
+      const labelSetFields: Record<string, unknown> =
+        newStatus === DeliveryTaskStatus.Completed
+          ? { tokenStatus: LabelTokenStatus.Used, usedAt: new Date() }
+          : {};
 
-      if (newStatus === DeliveryTaskStatus.Completed) {
-        labelUpdate.tokenStatus = LabelTokenStatus.Used;
-        labelUpdate.usedAt = new Date();
-      }
-
-      await this.deliveryLabelRepository.updateOne({
-        filter: { _id: validation.label!._id },
+      await this.deliveryLabelRepository.updateMany({
+        filter: { deliveryTaskId: task._id },
         update: {
-          $set: labelUpdate,
+          ...(Object.keys(labelSetFields).length
+            ? { $set: labelSetFields }
+            : {}),
           $push: {
             scanHistory: {
               scannedAt: new Date(),
@@ -545,8 +557,8 @@ export default class DeliveryLabelService {
     });
   };
 
-  getLabelByTaskId = async (taskId: string) => {
-    return this.deliveryLabelCrud.findOne({
+  getLabelsByTaskId = async (taskId: string) => {
+    return this.deliveryLabelRepository.findAllDataInCollection({
       filter: { deliveryTaskId: new mongoose.Types.ObjectId(taskId) },
     });
   };
