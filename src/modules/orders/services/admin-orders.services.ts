@@ -247,7 +247,7 @@ export default class AdminOrderService {
           customerId: subscription.userId.toString(),
           customerName: address?.fullName || user.email,
           customerEmail: user.email,
-          subscriptionId: subscriptionId,
+          notificationId: cancellationRequest._id.toString(),
           subscriptionType: subscription.mealPlanName,
           reason: reasonDetails || reason,
           requestedAt: new Date().toISOString(),

@@ -116,7 +116,7 @@ export interface CancellationRequestNotificationMetadata {
   customerId: string;
   customerName: string;
   customerEmail: string;
-  subscriptionId: string;
+  notificationId: string;
   subscriptionType: string;
   reason?: string;
   requestedAt: string;
@@ -155,7 +155,7 @@ export type CreateCancellationRequestNotificationParams = {
   customerId: string;
   customerName: string;
   customerEmail: string;
-  subscriptionId: string;
+  notificationId: string;
   subscriptionType: string;
   reason?: string;
   requestedAt: string;
