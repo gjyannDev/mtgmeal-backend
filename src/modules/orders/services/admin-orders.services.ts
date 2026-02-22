@@ -102,9 +102,13 @@ export default class AdminOrderService {
         : 0;
 
     // Calculate amounts
+    const cancellationFee = 50000;
     const pricePerDay = totalDays > 0 ? Math.round(totalAmount / totalDays) : 0;
     const amountUsed = pricePerDay * daysUsed;
-    const refundAmount = Math.max(0, pricePerDay * daysRemaining);
+    const refundAmount = Math.max(
+      0,
+      pricePerDay * daysRemaining - cancellationFee,
+    );
 
     return {
       totalDays,
@@ -112,6 +116,7 @@ export default class AdminOrderService {
       daysRemaining,
       totalAmount,
       amountUsed,
+      cancellationFee,
       refundAmount,
     };
   };
@@ -204,6 +209,7 @@ export default class AdminOrderService {
         daysRemaining: refundCalc.daysRemaining,
         totalAmount: refundCalc.totalAmount,
         amountUsed: refundCalc.amountUsed,
+        cancellationFee: refundCalc.cancellationFee,
         refundAmount: refundCalc.refundAmount,
         paymentId,
         status: CancellationRequestStatus.Pending,
@@ -355,14 +361,39 @@ export default class AdminOrderService {
 
       let refundResponse: PaymongoRefundResponse | null = null;
 
-      // Fetch subscription details for email
+      // Fetch subscription details for email AND to recalculate refund at approval time
       const subscription = await this.subscriptionRepository.findById({
         id: subscriptionId,
         options: {
-          select: "mealPlanName startDate endDate",
+          populate: { path: "saleTransactionId", select: "amount paymentId" },
           lean: true,
         },
       });
+
+      // --- Live refund recalculation ---
+      // Always recompute based on actual orders at the moment of approval/processing
+      // so that days consumed while the request was pending are properly accounted for.
+      if (status === CancellationRequestStatus.Approved && subscription) {
+        const freshCalc = await this.calculateRefund(subscription as any);
+
+        // Patch the in-memory request object so all downstream code uses fresh values
+        request.daysUsed = freshCalc.daysUsed;
+        request.daysRemaining = freshCalc.daysRemaining;
+        request.amountUsed = freshCalc.amountUsed;
+        request.refundAmount = freshCalc.refundAmount;
+
+        // Persist the recalculated values to the DB before issuing the refund
+        await this.cancellationRequestRepository.updateById({
+          id: requestId,
+          update: {
+            daysUsed: freshCalc.daysUsed,
+            daysRemaining: freshCalc.daysRemaining,
+            amountUsed: freshCalc.amountUsed,
+            refundAmount: freshCalc.refundAmount,
+          },
+          options: { session, lean: true },
+        });
+      }
 
       // Fetch user details for email
       const user = await this.userRepository.findById({
@@ -405,7 +436,7 @@ export default class AdminOrderService {
             update: {
               status: CancellationRequestStatus.RefundFailed,
               processedAt: new Date(),
-              processedBy: new mongoose.Types.ObjectId(processedBy),
+              processedBy: new mongoose.Types.ObjectId(processedBy ?? ""),
               adminNotes: adminNotes
                 ? `${adminNotes}\n\nRefund Error: ${(error as Error)?.message}`
                 : `Refund Error: ${(error as Error)?.message}`,
@@ -547,7 +578,9 @@ export default class AdminOrderService {
           update: {
             status: status as CancellationRequestStatus,
             processedAt: new Date(),
-            processedBy: new mongoose.Types.ObjectId(processedBy),
+            processedBy: processedBy
+              ? new mongoose.Types.ObjectId(processedBy)
+              : null,
             adminNotes,
             refundId: refundResponse?.data?.id || null,
           },

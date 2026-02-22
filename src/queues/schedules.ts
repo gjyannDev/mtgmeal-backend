@@ -8,6 +8,7 @@ export async function registerSchedules() {
   await agenda.cancel({ name: "subscription ending reminder" });
   await agenda.cancel({ name: "expire subscriptions" });
   await agenda.cancel({ name: "flag stale orders" });
+  await agenda.cancel({ name: "auto approve stale cancellations" });
 
   // 23:59 every day
   await agenda.every(
@@ -66,6 +67,16 @@ export async function registerSchedules() {
   await agenda.every(
     "59 23 * * *",
     "flag stale orders",
+    {},
+    { timezone: "Asia/Manila", skipImmediate: true },
+  );
+
+  // Auto-approve stale cancellation requests - Every hour
+  // Cancellation requests that remain pending for more than 48 hours are
+  // automatically approved so days consumed during the wait are not lost.
+  await agenda.every(
+    "0 * * * *",
+    "auto approve stale cancellations",
     {},
     { timezone: "Asia/Manila", skipImmediate: true },
   );
