@@ -30,6 +30,7 @@ import customerFeedbackRouter from "./modules/user/routers/customer-feedback.rou
 import appSettingsRouter from "./modules/user/routers/app-settings.routes";
 import "./queues/jobs";
 import agenda from "./queues/agenda.client";
+import Agendash from "agendash";
 import { customColoredFormat } from "./utils/logs.utils";
 import { registerSchedules } from "@/queues/schedules";
 import notificationRouter from "@/modules/notifications/routers/notification.routes";
@@ -98,6 +99,9 @@ app.use("/api/notifications", authenticate, notificationRouter);
 app.use("/api/ai-recommendation", aiRecommendationRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
+
+// Agendash job monitor dashboard — http://localhost:PORT/dash
+app.use("/dash", Agendash(agenda));
 
 app.use(errorHandler);
 
