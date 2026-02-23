@@ -86,6 +86,20 @@ export type UpdateStatusViaQrParams = {
   proofOfDeliveryUrl?: string;
 };
 
+export type LabelMealNutritional = {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+};
+
+export type LabelMeal = {
+  slot: string;
+  mealName: string;
+  mealId: string;
+  nutritional?: LabelMealNutritional;
+};
+
 export type LabelData = {
   labelId: string;
   token: string;
@@ -109,6 +123,7 @@ export type LabelData = {
   deliveryArea: string;
   specialInstructions?: string;
   mealPlanName?: string;
+  meals: LabelMeal[];
   qrCodeDataUrl: string;
   routeSequence: number | null;
 };

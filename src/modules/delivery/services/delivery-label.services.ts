@@ -24,9 +24,9 @@ import {
   IDeliveryTaskDocument,
 } from "../types/delivery-task.types";
 import appAssert from "@/utils/appAssert.utils";
-import { BAD_REQUEST, FORBIDDEN, NOT_FOUND } from "@/constants/httpStatusCode";
+import { BAD_REQUEST, FORBIDDEN } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
-import { APP_ORIGIN, QR_CODE_JWT_SECRET } from "@/config/env";
+import { QR_CODE_JWT_SECRET } from "@/config/env";
 import jwt from "jsonwebtoken";
 
 export default class DeliveryLabelService {
@@ -77,15 +77,11 @@ export default class DeliveryLabelService {
 
   private generateQrCodeDataUrl = async (token: string): Promise<string> => {
     return await QRCode.toDataURL(token, {
-      errorCorrectionLevel: "H",
+      errorCorrectionLevel: "L",
       type: "image/png",
       width: 300,
-      margin: 1,
+      margin: 4,
     });
-  };
-
-  private getTodayDate = (): string => {
-    return new Date().toISOString().split("T")[0];
   };
 
   private isValidRiderStatusTransition = (
@@ -139,7 +135,6 @@ export default class DeliveryLabelService {
         populate: [
           {
             path: "orderIds",
-            select: "mealPlanName amount meals customerNotes",
           },
           {
             path: "addressId",
@@ -151,10 +146,11 @@ export default class DeliveryLabelService {
           },
         ],
         sort: { routeSequence: 1 },
+        lean: true,
       },
     });
 
-    const labels: LabelData[] = [];
+    const labelsWithoutQr: Omit<LabelData, "qrCodeDataUrl">[] = [];
 
     for (const task of tasks) {
       const address = task.addressId as any;
@@ -225,9 +221,8 @@ export default class DeliveryLabelService {
           });
         }
 
-        const qrCodeDataUrl = await this.generateQrCodeDataUrl(label.token);
-
-        labels.push({
+        // Collect label data without QR code first (QR codes are generated in parallel below)
+        labelsWithoutQr.push({
           labelId: label._id.toString(),
           token: label.token,
           taskId: task._id.toString(),
@@ -250,10 +245,29 @@ export default class DeliveryLabelService {
           deliveryArea: task.deliveryArea,
           specialInstructions: task.notes || undefined,
           mealPlanName: order.mealPlanName || task.mealPlanName || "",
-          qrCodeDataUrl,
+          meals: (order.meals || []).map((m: any) => ({
+            slot: m.slot,
+            mealName: m.snapshot?.mealName || "",
+            mealId: m.snapshot?.mealId?.toString() || "",
+            nutritional: m.snapshot?.nutritional ?? undefined,
+          })),
           routeSequence: task.routeSequence ?? null,
         });
       }
+    }
+
+    // Generate QR codes in parallel batches for performance at scale
+    const QR_BATCH_SIZE = 50;
+    const labels: LabelData[] = [];
+
+    for (let i = 0; i < labelsWithoutQr.length; i += QR_BATCH_SIZE) {
+      const batch = labelsWithoutQr.slice(i, i + QR_BATCH_SIZE);
+      const qrCodes = await Promise.all(
+        batch.map((l) => this.generateQrCodeDataUrl(l.token)),
+      );
+      batch.forEach((l, idx) => {
+        labels.push({ ...l, qrCodeDataUrl: qrCodes[idx] });
+      });
     }
 
     return {

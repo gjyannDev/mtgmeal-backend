@@ -52,6 +52,9 @@ app.post(
   paymentWebhookController,
 );
 
+// Agendash job monitor dashboard — http://localhost:PORT/dash
+app.use("/dash", Agendash(agenda));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -99,9 +102,6 @@ app.use("/api/notifications", authenticate, notificationRouter);
 app.use("/api/ai-recommendation", aiRecommendationRouter);
 
 app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
-
-// Agendash job monitor dashboard — http://localhost:PORT/dash
-app.use("/dash", Agendash(agenda));
 
 app.use(errorHandler);
 
