@@ -83,7 +83,15 @@ agenda.define(
           options: { lean: true },
         } as any);
 
-        if (existing) continue;
+        // Only skip if an existing order already has meals filled.
+        // If the order exists but meals are empty (created earlier), we should
+        // allow backfill to populate the meals.
+        if (
+          existing &&
+          Array.isArray((existing as any).meals) &&
+          (existing as any).meals.length > 0
+        )
+          continue;
 
         // Find the matching kitchenDate for this deliveryDate
         const dateIndex = (sub.deliveryDates ?? []).indexOf(deliveryDate);
