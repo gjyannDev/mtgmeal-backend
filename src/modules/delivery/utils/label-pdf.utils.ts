@@ -5,7 +5,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { getStyles } from "@/modules/delivery/utils/pdf.styles.utils";
 
-const LABELS_PER_PAGE = 3;
+const LABELS_PER_PAGE = 2;
 
 /**
  * Maximum labels rendered in a single Puppeteer page.
