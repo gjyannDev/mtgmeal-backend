@@ -196,7 +196,6 @@ const buildLabelHtml = (
               ? `<img class="logo-img" src="${logoBase64}" alt="Logo" />`
               : `<div class="logo-placeholder">LOGO</div>`
           }
-          <span class="logo-brand-name">MTG <span>MEAL</span></span>
         </div>
 
         <div class="meal-plan-title">${escapeHtml(label.mealPlanName ?? "")}</div>

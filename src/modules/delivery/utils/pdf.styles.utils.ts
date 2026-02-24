@@ -52,8 +52,8 @@ export const getStyles = (): string => `
   }
 
   .logo-img {
-    max-height: 52px;
-    max-width: 52px;
+    max-height: 124px;
+    max-width: 124px;
     object-fit: contain;
   }
 
