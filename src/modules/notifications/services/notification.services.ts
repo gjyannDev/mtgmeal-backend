@@ -3,6 +3,7 @@ import NotificationRepository from "../repository/notification.repository";
 import {
   CreateNotificationParams,
   INotificationDocument,
+  NotificationCategory,
   NotificationRecipientType,
   NotificationStatus,
 } from "../types/notification.types";
@@ -66,6 +67,16 @@ export default class NotificationService {
         { recipientType: NotificationRecipientType.AllAdmins },
       ];
       delete query.recipientId;
+    } else if (userRole === "kitchen") {
+      // Kitchen can only see stock-category AllAdmins notifications
+      query.$or = [
+        { recipientId: userId },
+        {
+          recipientType: NotificationRecipientType.AllAdmins,
+          category: NotificationCategory.Stock,
+        },
+      ];
+      delete query.recipientId;
     }
 
     if (status && typeof status === "string") {
@@ -113,6 +124,15 @@ export default class NotificationService {
         { recipientId: userId },
         { recipientType: NotificationRecipientType.AllAdmins },
       ];
+    } else if (userRole === "kitchen") {
+      // Kitchen only counts stock-category AllAdmins notifications
+      filter.$or = [
+        { recipientId: userId },
+        {
+          recipientType: NotificationRecipientType.AllAdmins,
+          category: NotificationCategory.Stock,
+        },
+      ];
     } else {
       filter.recipientId = userId;
     }
@@ -157,6 +177,15 @@ export default class NotificationService {
       filter.$or = [
         { recipientId: userId },
         { recipientType: NotificationRecipientType.AllAdmins },
+      ];
+    } else if (userRole === "kitchen") {
+      // Kitchen can only mark stock AllAdmins notifications as read
+      filter.$or = [
+        { recipientId: userId },
+        {
+          recipientType: NotificationRecipientType.AllAdmins,
+          category: NotificationCategory.Stock,
+        },
       ];
     } else {
       filter.recipientId = userId;
