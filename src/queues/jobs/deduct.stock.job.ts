@@ -43,6 +43,7 @@ agenda.define(
     const result = await kitchenStockService.duductEndOfDayKitchenStock(
       data.kitchenDate as string,
     );
+
     console.log("Deduct result:", result);
   },
 );

@@ -119,6 +119,7 @@ async function initAgenda() {
   await registerSchedules();
 
   console.log("Agenda scheduler started");
+  console.log(agenda._definitions);
 }
 
 async function initSSE() {

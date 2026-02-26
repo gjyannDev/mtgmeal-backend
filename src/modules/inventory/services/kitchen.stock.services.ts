@@ -236,37 +236,41 @@ export default class KitchenStockService {
     }
 
     // all stock is sufficient - proceed with deduction in a transaction
-    return this.itemCrud.withTransaction(async (session) => {
-      // apply deductions
-      await this.itemCrud.bulkWrite({
-        operations: updates,
-        options: { session: session as any },
-      });
+    const transactionResult = await this.itemCrud.withTransaction(
+      async (session) => {
+        // apply deductions
+        await this.itemCrud.bulkWrite({
+          operations: updates,
+          options: { session: session as any },
+        });
 
-      // mark deduction as completed
-      await this.inventoryDeductionCrud.updateOne({
-        filter: { _id: runDeductProcess.id },
-        update: {
-          $set: {
-            status: DeductionRunStatus.Completed,
-            processedAt: new Date(),
-            meta: { ingredientLines: ingredientsToDeduct.length },
+        // mark deduction as completed
+        await this.inventoryDeductionCrud.updateOne({
+          filter: { _id: runDeductProcess.id },
+          update: {
+            $set: {
+              status: DeductionRunStatus.Completed,
+              processedAt: new Date(),
+              meta: { ingredientLines: ingredientsToDeduct.length },
+            },
           },
-        },
-        options: { session },
-      });
+          options: { session },
+        });
 
-      await this.notificationHandler?.createStockDeductionNotification({
-        kitchenDate,
-        status: "completed",
-        ingredientsDeducted: ingredientsToDeduct.length,
-      });
+        return { deducted: ingredientsToDeduct.length };
+      },
+    );
 
-      return {
-        skipped: false,
-        kitchenDate,
-        deducted: ingredientsToDeduct.length,
-      };
+    await this.notificationHandler?.createStockDeductionNotification({
+      kitchenDate,
+      status: "completed",
+      ingredientsDeducted: transactionResult.deducted,
     });
+
+    return {
+      skipped: false,
+      kitchenDate,
+      deducted: transactionResult.deducted,
+    };
   };
 }

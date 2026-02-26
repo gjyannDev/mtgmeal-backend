@@ -9,7 +9,7 @@ export async function registerSchedules() {
   await agenda.every(
     "59 23 * * *",
     "deduct daily kitchen stock",
-    {},
+    { cronTime: "59 23 * * *" },
     {
       ...baseOptions,
       unique: {
@@ -22,7 +22,7 @@ export async function registerSchedules() {
   await agenda.every(
     "0 8 * * *",
     "check stock alerts",
-    {},
+    { cronTime: "0 8 * * *" },
     {
       ...baseOptions,
       unique: { name: "check stock alerts", "data.cronTime": "0 8 * * *" },
@@ -32,7 +32,7 @@ export async function registerSchedules() {
   await agenda.every(
     "59 23 * * *",
     "check stock alerts",
-    {},
+    { cronTime: "59 23 * * *" },
     {
       ...baseOptions,
       unique: { name: "check stock alerts", "data.cronTime": "59 23 * * *" },
@@ -42,7 +42,7 @@ export async function registerSchedules() {
   await agenda.every(
     "0 18 * * 4",
     "weekly menu reminder",
-    {},
+    { cronTime: "0 18 * * 4" },
     {
       ...baseOptions,
       unique: { name: "weekly menu reminder", "data.cronTime": "0 18 * * 4" },
@@ -52,7 +52,7 @@ export async function registerSchedules() {
   await agenda.every(
     "0 9 * * *",
     "subscription ending reminder",
-    {},
+    { cronTime: "0 9 * * *" },
     {
       ...baseOptions,
       unique: {
@@ -65,7 +65,7 @@ export async function registerSchedules() {
   await agenda.every(
     "0 0 * * *",
     "expire subscriptions",
-    {},
+    { cronTime: "0 0 * * *" },
     {
       ...baseOptions,
       unique: { name: "expire subscriptions", "data.cronTime": "0 0 * * *" },
@@ -75,7 +75,7 @@ export async function registerSchedules() {
   await agenda.every(
     "59 23 * * *",
     "flag stale orders",
-    {},
+    { cronTime: "59 23 * * *" },
     {
       ...baseOptions,
       unique: { name: "flag stale orders", "data.cronTime": "59 23 * * *" },
@@ -85,7 +85,7 @@ export async function registerSchedules() {
   await agenda.every(
     "0 * * * *",
     "auto approve stale cancellations",
-    {},
+    { cronTime: "0 * * * *" },
     {
       ...baseOptions,
       unique: {
