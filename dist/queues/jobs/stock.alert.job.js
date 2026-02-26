@@ -9,7 +9,6 @@ const item_repository_1 = __importDefault(require("../../modules/inventory/repos
 const order_repository_1 = __importDefault(require("../../modules/orders/repository/order.repository"));
 const two_week_forecast_services_1 = __importDefault(require("../../modules/inventory/services/two-week.forecast.services"));
 const stock_alert_services_1 = __importDefault(require("../../modules/inventory/services/stock.alert.services"));
-const luxon_1 = require("luxon");
 const notification_handler_1 = __importDefault(require("../../modules/notifications/services/handlers/notification.handler"));
 const notification_repository_1 = __importDefault(require("../../modules/notifications/repository/notification.repository"));
 const notification_services_1 = __importDefault(require("../../modules/notifications/services/notification.services"));
@@ -51,15 +50,6 @@ const stockAlertService = new stock_alert_services_1.default(notificationReposit
  */
 agenda_client_1.default.define("check stock alerts", { concurrency: 1 }, async (job) => {
     const startTime = Date.now();
-    const now = luxon_1.DateTime.now().setZone("Asia/Manila");
-    const nextRunAt = job.attrs.nextRunAt
-        ? luxon_1.DateTime.fromJSDate(job.attrs.nextRunAt).setZone("Asia/Manila")
-        : null;
-    // Skip if this run is more than 1 minute late
-    if (nextRunAt && nextRunAt < now.minus({ minutes: 1 })) {
-        console.log("Skipped delayed stock alert run");
-        return;
-    }
     console.log("=".repeat(60));
     console.log("Stock Alert Check Started");
     console.log("Time:", new Date().toISOString());
@@ -74,7 +64,6 @@ agenda_client_1.default.define("check stock alerts", { concurrency: 1 }, async (
         console.log(`Duration: ${duration}ms`);
         console.log(`Items Checked: ${result.checked}`);
         console.log(`Alerts Created: ${result.alertsCreated}`);
-        console.log(`Alerts Updated: ${result.alertsUpdated}`);
         console.log(`Alerts Dismissed: ${result.alertsDismissed}`);
         console.log("=".repeat(60) + "\n");
         // If critical alerts were created, could send additional notifications here

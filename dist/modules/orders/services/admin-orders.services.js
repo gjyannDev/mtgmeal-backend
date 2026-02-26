@@ -50,15 +50,17 @@ class AdminOrderService {
                 ? (saleTransaction.amount ?? 0)
                 : 0;
             // Calculate amounts
+            const cancellationFee = 50000;
             const pricePerDay = totalDays > 0 ? Math.round(totalAmount / totalDays) : 0;
             const amountUsed = pricePerDay * daysUsed;
-            const refundAmount = Math.max(0, pricePerDay * daysRemaining);
+            const refundAmount = Math.max(0, pricePerDay * daysRemaining - cancellationFee);
             return {
                 totalDays,
                 daysUsed,
                 daysRemaining,
                 totalAmount,
                 amountUsed,
+                cancellationFee,
                 refundAmount,
             };
         };
@@ -76,37 +78,61 @@ class AdminOrderService {
             });
             (0, appAssert_utils_1.default)(subscription, httpStatusCode_1.NOT_FOUND, "Subscription not found.");
             (0, appAssert_utils_1.default)(subscription.subscriptionStatus === orders_types_1.SubscriptionStatus.Active, httpStatusCode_1.BAD_REQUEST, "Cannot cancel a subscription that is not active.", "SUBSCRIPTION_NOT_ACTIVE" /* AppErrorCode.SUBSCRIPTION_NOT_ACTIVE */);
+            // Check for existing cancellation requests (any status)
             const existingRequest = await this.cancellationRequestCrud.findOne({
                 filter: {
                     subscriptionId: new mongoose_1.default.Types.ObjectId(subscriptionId),
-                    status: cancellation_request_types_1.CancellationRequestStatus.Pending,
+                },
+                options: {
+                    select: "status",
+                    lean: true,
                 },
             });
-            (0, appAssert_utils_1.default)(!existingRequest, httpStatusCode_1.BAD_REQUEST, "A cancellation request is already pending for this subscription.", "CANCELLATION_REQUEST_ALREADY_EXISTS" /* AppErrorCode.CANCELLATION_REQUEST_ALREADY_EXISTS */);
+            // Provide specific error messages based on existing request status
+            if (existingRequest) {
+                const statusMessages = {
+                    [cancellation_request_types_1.CancellationRequestStatus.Pending]: "A cancellation request is already pending for this subscription. Please wait for admin approval.",
+                    [cancellation_request_types_1.CancellationRequestStatus.Approved]: "This subscription has already been cancelled and approved.",
+                    [cancellation_request_types_1.CancellationRequestStatus.Rejected]: "A previous cancellation request was rejected. Please contact support for assistance.",
+                    [cancellation_request_types_1.CancellationRequestStatus.RefundFailed]: "A cancellation request exists but the refund failed. Please contact support for assistance.",
+                };
+                const message = statusMessages[existingRequest.status] ||
+                    "A cancellation request already exists for this subscription.";
+                (0, appAssert_utils_1.default)(false, httpStatusCode_1.BAD_REQUEST, message, "CANCELLATION_REQUEST_ALREADY_EXISTS" /* AppErrorCode.CANCELLATION_REQUEST_ALREADY_EXISTS */);
+            }
             const saleTransaction = subscription.saleTransactionId;
-            console.log("DEBUG - Subscription saleTransactionId:", saleTransaction);
-            console.log("DEBUG - saleTransaction amount:", typeof saleTransaction === "object"
-                ? saleTransaction?.amount
-                : "not populated");
             // Calculate refund (now async)
             const refundCalc = await this.calculateRefund(subscription);
-            console.log("DEBUG - Refund calculation result:", refundCalc);
             const paymentId = saleTransaction?.paymentId;
-            (0, appAssert_utils_1.default)(paymentId, httpStatusCode_1.BAD_REQUEST, "paymentId is missing");
-            const cancellationRequest = await this.cancellationRequestRepository.create({
-                subscriptionId: new mongoose_1.default.Types.ObjectId(subscriptionId),
-                userId: new mongoose_1.default.Types.ObjectId(userId),
-                reason: reason,
-                reasonDetails,
-                totalDays: refundCalc.totalDays,
-                daysUsed: refundCalc.daysUsed,
-                daysRemaining: refundCalc.daysRemaining,
-                totalAmount: refundCalc.totalAmount,
-                amountUsed: refundCalc.amountUsed,
-                refundAmount: refundCalc.refundAmount,
-                paymentId,
-                status: cancellation_request_types_1.CancellationRequestStatus.Pending,
-            });
+            (0, appAssert_utils_1.default)(paymentId, httpStatusCode_1.BAD_REQUEST, "Payment information is missing for this subscription. Please contact support.");
+            // Wrap create in try-catch to handle MongoDB duplicate key errors
+            let cancellationRequest;
+            try {
+                cancellationRequest = await this.cancellationRequestRepository.create({
+                    subscriptionId: new mongoose_1.default.Types.ObjectId(subscriptionId),
+                    userId: new mongoose_1.default.Types.ObjectId(userId),
+                    reason: reason,
+                    reasonDetails,
+                    totalDays: refundCalc.totalDays,
+                    daysUsed: refundCalc.daysUsed,
+                    daysRemaining: refundCalc.daysRemaining,
+                    totalAmount: refundCalc.totalAmount,
+                    amountUsed: refundCalc.amountUsed,
+                    cancellationFee: refundCalc.cancellationFee,
+                    refundAmount: refundCalc.refundAmount,
+                    paymentId,
+                    status: cancellation_request_types_1.CancellationRequestStatus.Pending,
+                });
+            }
+            catch (error) {
+                // Handle MongoDB duplicate key error
+                if (error.code === 11000 || error.name === "MongoServerError") {
+                    logs_utils_1.logger.error("Duplicate cancellation request attempted for subscription %s by user %s", subscriptionId, userId);
+                    (0, appAssert_utils_1.default)(false, httpStatusCode_1.BAD_REQUEST, "A cancellation request already exists for this subscription. Please refresh the page and try again.", "CANCELLATION_REQUEST_ALREADY_EXISTS" /* AppErrorCode.CANCELLATION_REQUEST_ALREADY_EXISTS */);
+                }
+                // Re-throw other errors
+                throw error;
+            }
             const user = await this.userRepository.findById({
                 id: subscription.userId.toString(),
                 options: { select: "email", lean: true },
@@ -125,7 +151,7 @@ class AdminOrderService {
                         customerId: subscription.userId.toString(),
                         customerName: address?.fullName || user.email,
                         customerEmail: user.email,
-                        subscriptionId: subscriptionId,
+                        notificationId: cancellationRequest._id.toString(),
                         subscriptionType: subscription.mealPlanName,
                         reason: reasonDetails || reason,
                         requestedAt: new Date().toISOString(),
@@ -203,14 +229,36 @@ class AdminOrderService {
                     ? request.subscriptionId._id.toString()
                     : request.subscriptionId.toString();
                 let refundResponse = null;
-                // Fetch subscription details for email
+                // Fetch subscription details for email AND to recalculate refund at approval time
                 const subscription = await this.subscriptionRepository.findById({
                     id: subscriptionId,
                     options: {
-                        select: "mealPlanName startDate endDate",
+                        populate: { path: "saleTransactionId", select: "amount paymentId" },
                         lean: true,
                     },
                 });
+                // --- Live refund recalculation ---
+                // Always recompute based on actual orders at the moment of approval/processing
+                // so that days consumed while the request was pending are properly accounted for.
+                if (status === cancellation_request_types_1.CancellationRequestStatus.Approved && subscription) {
+                    const freshCalc = await this.calculateRefund(subscription);
+                    // Patch the in-memory request object so all downstream code uses fresh values
+                    request.daysUsed = freshCalc.daysUsed;
+                    request.daysRemaining = freshCalc.daysRemaining;
+                    request.amountUsed = freshCalc.amountUsed;
+                    request.refundAmount = freshCalc.refundAmount;
+                    // Persist the recalculated values to the DB before issuing the refund
+                    await this.cancellationRequestRepository.updateById({
+                        id: requestId,
+                        update: {
+                            daysUsed: freshCalc.daysUsed,
+                            daysRemaining: freshCalc.daysRemaining,
+                            amountUsed: freshCalc.amountUsed,
+                            refundAmount: freshCalc.refundAmount,
+                        },
+                        options: { session, lean: true },
+                    });
+                }
                 // Fetch user details for email
                 const user = await this.userRepository.findById({
                     id: request.userId.toString(),
@@ -247,7 +295,9 @@ class AdminOrderService {
                             update: {
                                 status: cancellation_request_types_1.CancellationRequestStatus.RefundFailed,
                                 processedAt: new Date(),
-                                processedBy: new mongoose_1.default.Types.ObjectId(processedBy),
+                                processedBy: processedBy
+                                    ? new mongoose_1.default.Types.ObjectId(processedBy)
+                                    : null,
                                 adminNotes: adminNotes
                                     ? `${adminNotes}\n\nRefund Error: ${error?.message}`
                                     : `Refund Error: ${error?.message}`,
@@ -358,7 +408,9 @@ class AdminOrderService {
                     update: {
                         status: status,
                         processedAt: new Date(),
-                        processedBy: new mongoose_1.default.Types.ObjectId(processedBy),
+                        processedBy: processedBy
+                            ? new mongoose_1.default.Types.ObjectId(processedBy)
+                            : null,
                         adminNotes,
                         refundId: refundResponse?.data?.id || null,
                     },
@@ -431,6 +483,31 @@ class AdminOrderService {
             });
             (0, appAssert_utils_1.default)(task, httpStatusCode_1.NOT_FOUND, "Delivery task not found.");
             return task;
+        };
+        // ============ Bulk Order Status Methods ============
+        this.bulkUpdateOrderStatus = async (orderIds, orderStatus) => {
+            const allowedTransitions = {
+                [orders_types_1.OrderStatus.InKitchen]: [orders_types_1.OrderStatus.Scheduled],
+                [orders_types_1.OrderStatus.Prepared]: [orders_types_1.OrderStatus.InKitchen],
+            };
+            const requiredStatuses = allowedTransitions[orderStatus];
+            const orders = await this.orderRepository.findAllDataInCollection({
+                filter: { _id: { $in: orderIds } },
+                options: { select: "orderStatus", lean: true },
+            });
+            (0, appAssert_utils_1.default)(orders.length === orderIds.length, httpStatusCode_1.NOT_FOUND, "Some orders were not found");
+            for (const order of orders) {
+                (0, appAssert_utils_1.default)(requiredStatuses.includes(order.orderStatus), httpStatusCode_1.BAD_REQUEST, `Order must be in ${requiredStatuses.join(" or ")} status to transition to ${orderStatus}`);
+            }
+            await this.orderRepository.updateMany({
+                filter: { _id: { $in: orderIds } },
+                update: { orderStatus },
+            });
+            const updatedOrders = await this.orderRepository.findAllDataInCollection({
+                filter: { _id: { $in: orderIds } },
+                options: { lean: true },
+            });
+            return updatedOrders;
         };
         this.cancellationRequestCrud =
             new BaseService_1.default(cancellationRequestRepository);

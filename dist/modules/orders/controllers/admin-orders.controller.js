@@ -67,6 +67,12 @@ class AdminOrderController {
             const task = await this.adminOrderService.getDeliveredOrderById(taskId);
             return response_utils_1.default.ok(res, task);
         });
+        // ============ Bulk Order Status Controllers ============
+        this.bulkUpdateOrderStatusController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { orderIds, orderStatus } = req.body;
+            const updatedOrders = await this.adminOrderService.bulkUpdateOrderStatus(orderIds, orderStatus);
+            return response_utils_1.default.ok(res, updatedOrders, `Orders updated to ${orderStatus} successfully`);
+        });
     }
 }
 exports.default = AdminOrderController;

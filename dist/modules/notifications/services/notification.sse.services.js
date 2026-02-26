@@ -48,6 +48,10 @@ class NotificationSSEService {
                     // Send to all admins
                     if (notification.recipientType === notification_types_1.NotificationRecipientType.AllAdmins) {
                         this.sendToAllAdmins(notification);
+                        // Also send stock alerts to kitchen staff
+                        if (notification.category === notification_types_1.NotificationCategory.Stock) {
+                            this.sendStockAlertToKitchen(notification);
+                        }
                     }
                 }
                 catch (error) {
@@ -263,6 +267,26 @@ class NotificationSSEService {
             }
         });
         console.log(`Notification sent to ${adminCount} admin client(s)`);
+    }
+    /**
+     * Send stock alert notification to all kitchen clients
+     */
+    sendStockAlertToKitchen(notification) {
+        let kitchenCount = 0;
+        this.clients.forEach((userClients) => {
+            const kitchenClients = userClients.filter((c) => c.userRole === "kitchen");
+            if (kitchenClients.length > 0) {
+                kitchenCount += kitchenClients.length;
+                const data = {
+                    type: "notification",
+                    data: this.serializeNotification(notification),
+                };
+                kitchenClients.forEach((client) => {
+                    this.sendToClient(client.response, data);
+                });
+            }
+        });
+        console.log(`Stock alert sent to ${kitchenCount} kitchen client(s)`);
     }
     /**
      * Send delivery task update to all admin clients

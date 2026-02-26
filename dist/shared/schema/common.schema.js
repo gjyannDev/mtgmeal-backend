@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PaginationQuerySchema = exports.ParamsRequestIdSchema = exports.ParamsTaskIdSchema = exports.ParamsAddressIdSchema = exports.ParamsSubscriptionIdSchema = exports.ParamsUserIdSchema = exports.ParamsIdSchema = exports.DateSchema = exports.ObjectIdSchema = void 0;
+exports.PaginationQuerySchema = exports.ParamsRequestIdSchema = exports.ParamsTaskIdSchema = exports.QueryAddressIdSchema = exports.ParamsAddressIdSchema = exports.ParamsSubscriptionIdSchema = exports.ParamsUserIdSchema = exports.ParamsIdSchema = exports.DateSchema = exports.ObjectIdSchema = void 0;
 const mongoose_1 = require("mongoose");
 const zod_1 = __importDefault(require("zod"));
 exports.ObjectIdSchema = zod_1.default
@@ -28,6 +28,9 @@ exports.ParamsSubscriptionIdSchema = zod_1.default.object({
         .regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
 });
 exports.ParamsAddressIdSchema = zod_1.default.object({
+    addressId: zod_1.default.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
+});
+exports.QueryAddressIdSchema = zod_1.default.object({
     addressId: zod_1.default.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
 });
 exports.ParamsTaskIdSchema = zod_1.default.object({

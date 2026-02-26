@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UpdateWeeklyMenuValueTypes = exports.CreateWeeklyMenuSchema = exports.PaginatedWeeklyMenuQuerySchema = exports.WeeklyMenuSchema = exports.CreateMealPlanCategorySchema = exports.MealPlanCategorySchema = exports.MealPlanOptionSchema = exports.PricePerBundleSchema = exports.ThumbnailImageSchema = void 0;
+exports.ChatbotQuestionSchema = exports.UpdateWeeklyMenuValueTypes = exports.FullUpdateWeeklyMenuSchema = exports.CreateWeeklyMenuSchema = exports.PaginatedWeeklyMenuQuerySchema = exports.WeeklyMenuSchema = exports.UpdateMealPlanCategorySchema = exports.CreateMealPlanCategorySchema = exports.MealPlanCategorySchema = exports.MealPlanOptionSchema = exports.PricePerBundleSchema = exports.ThumbnailImageSchema = void 0;
 const zod_1 = __importDefault(require("zod"));
 const meal_plan_types_1 = require("./types/meal.plan.types");
 const common_schema_1 = require("../../shared/schema/common.schema");
@@ -39,6 +39,7 @@ exports.MealPlanCategorySchema = zod_1.default.object({
     options: zod_1.default.array(exports.MealPlanOptionSchema),
 });
 exports.CreateMealPlanCategorySchema = exports.MealPlanCategorySchema;
+exports.UpdateMealPlanCategorySchema = exports.MealPlanCategorySchema.partial().refine((data) => Object.keys(data).length > 0, { message: "At least one field must be provided for update" });
 // Weekly Menu Schema
 const WeeklyMenuSlotSchema = zod_1.default.object({
     slot: zod_1.default.enum([
@@ -66,7 +67,7 @@ const UpdateWeeklyMenuSchema = WeeklyMenuDaySchema.extend({
 });
 const WeeklyMenuFilterQuerySchema = zod_1.default.object({
     startDate: common_schema_1.DateSchema.optional(),
-    mealPlan: zod_1.default.string().optional()
+    mealPlan: zod_1.default.string().optional(),
 });
 const WeeklyMenuSortQuerySchema = zod_1.default.object({
     sortBy: zod_1.default.enum(["createdAt"]).default("createdAt"),
@@ -86,4 +87,18 @@ exports.PaginatedWeeklyMenuQuerySchema = common_schema_1.PaginationQuerySchema.m
     };
 });
 exports.CreateWeeklyMenuSchema = exports.WeeklyMenuSchema;
+exports.FullUpdateWeeklyMenuSchema = exports.WeeklyMenuSchema;
 exports.UpdateWeeklyMenuValueTypes = UpdateWeeklyMenuSchema.partial();
+// Chatbot Schema
+const ChatbotMessageSchema = zod_1.default.object({
+    role: zod_1.default.enum(["user", "assistant"]),
+    content: zod_1.default.string().min(1, "Message content is required"),
+});
+exports.ChatbotQuestionSchema = zod_1.default.object({
+    question: zod_1.default
+        .string()
+        .trim()
+        .min(1, "Question is required")
+        .max(500, "Question must be under 500 characters"),
+    conversationHistory: zod_1.default.array(ChatbotMessageSchema).default([]),
+});

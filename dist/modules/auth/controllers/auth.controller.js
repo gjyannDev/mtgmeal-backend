@@ -95,6 +95,10 @@ class AuthController {
             });
             return response_utils_1.default.ok((0, jwt_utils_1.clearAuthCookies)(res), { reset: true }, "Password Changed Successfully");
         });
+        this.resendVerificationEmailController = (0, catchError_utils_1.default)(async (req, res) => {
+            const result = await this.authService.resendVerificationEmail(req.body.email);
+            return response_utils_1.default.ok(res, result, "Verification email resent successfully");
+        });
     }
 }
 exports.default = AuthController;

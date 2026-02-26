@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.buildMatchStage = exports.splitIntegerEven = exports.parseSignatureHeader = void 0;
 exports.toCentavos = toCentavos;
+exports.formatCurrencyAmount = formatCurrencyAmount;
 const parseSignatureHeader = (header) => {
     return header.split(",").reduce((acc, part) => {
         const [k, v] = part.split("=");
@@ -42,4 +43,9 @@ const buildMatchStage = (conditions) => {
 exports.buildMatchStage = buildMatchStage;
 function toCentavos(amount) {
     return Math.round(amount * 100);
+}
+function formatCurrencyAmount(amount) {
+    // Assuming amount is in centavos
+    const value = amount / 100;
+    return value.toLocaleString("en-US");
 }

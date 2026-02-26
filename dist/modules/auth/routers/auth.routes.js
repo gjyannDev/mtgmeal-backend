@@ -17,6 +17,7 @@ const authController = new auth_controller_1.default(authService);
 authRouter.post("/signup", (0, validate_request_middleware_1.validateRequest)({ body: user_schema_1.signUpSchema }), authController.signUpController);
 authRouter.post("/signin", (0, validate_request_middleware_1.validateRequest)({ body: user_schema_1.signInSchema }), authController.customerSignInController);
 authRouter.post("/password/forgot", (0, validate_request_middleware_1.validateRequest)({ body: auth_schemas_1.sendEmailRequestSchema }), authController.sendEmailPasswordResetController);
+authRouter.post("/email/resend-verification", (0, validate_request_middleware_1.validateRequest)({ body: auth_schemas_1.sendEmailRequestSchema }), authController.resendVerificationEmailController);
 authRouter.post("/password/reset", (0, validate_request_middleware_1.validateRequest)({ body: auth_schemas_1.resetPasswordSchema }), authController.resetPasswordController);
 authRouter.patch("/password/reset/:userId", (0, validate_request_middleware_1.validateRequest)({
     body: auth_schemas_1.resetPasswordByIdSchema,

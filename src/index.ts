@@ -45,14 +45,12 @@ const SHUTDOWN_TIMEOUT_MS = 10000;
 
 let server: ReturnType<typeof app.listen> | undefined;
 
-// Called before adding the express.json middleware
 app.post(
   "/api/payment/webhooks/paymongo",
   express.raw({ type: "application/json" }),
   paymentWebhookController,
 );
 
-// Agendash job monitor dashboard — http://localhost:PORT/dash
 app.use("/dash", Agendash(agenda));
 
 app.use(express.json());

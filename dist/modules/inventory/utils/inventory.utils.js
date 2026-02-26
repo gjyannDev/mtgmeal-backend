@@ -1,10 +1,22 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.generateAlertStockTitle = exports.generateStockAlertMessage = exports.unitMultiplier = exports.fromBaseUnit = exports.toBaseUnit = exports.ceilTo2Decimals = exports.buildSkuBase = void 0;
+exports.slotToCategoryName = slotToCategoryName;
 exports.normalizeUnit = normalizeUnit;
 exports.getUnitCategory = getUnitCategory;
 exports.convertQuantityStrict = convertQuantityStrict;
+const meal_plan_types_1 = require("../../../modules/meal-plans/types/meal.plan.types");
 const inventory_types_1 = require("../types/inventory.types");
+const slotToCategoryNameMap = {
+    [meal_plan_types_1.MenuSlots.Breakfast]: "Breakfast",
+    [meal_plan_types_1.MenuSlots.Snack]: "Snack",
+    [meal_plan_types_1.MenuSlots.MealOne]: "Meal One",
+    [meal_plan_types_1.MenuSlots.MealTwo]: "Meal Two",
+    [meal_plan_types_1.MenuSlots.MealThree]: "Meal Three",
+};
+function slotToCategoryName(slot) {
+    return slotToCategoryNameMap[slot];
+}
 function normalizeUnit(unit) {
     const u = String(unit ?? "")
         .trim()
@@ -135,18 +147,28 @@ const unitMultiplier = (unit) => {
 exports.unitMultiplier = unitMultiplier;
 const generateStockAlertMessage = (forecast) => {
     const { itemName, currentStock, twoWeekDemand, totalNeeded, shortage, recommendedOrder, unit, daysUntilStockout, ordersAffected, priority, } = forecast;
+    // No upcoming demand — alert is triggered by reorder level only
+    if (twoWeekDemand === 0 && currentStock > 0) {
+        return (`${itemName} is below its reorder level (${currentStock} ${unit} remaining). ` +
+            `No upcoming orders currently require this item, but consider restocking as a precaution.`);
+    }
     if (priority === "critical") {
-        return (`${itemName} has only ${currentStock} ${unit} remaining (${daysUntilStockout} days left). ` +
-            `${ordersAffected} upcoming orders need this item. Order ${recommendedOrder} ${unit} immediately!`);
+        if (currentStock <= 0) {
+            return (`${itemName} is out of stock (0 ${unit}). ` +
+                `${ordersAffected} upcoming order(s) need this item. ` +
+                `Order at least ${recommendedOrder} ${unit} immediately!`);
+        }
+        return (`${itemName} has only ${currentStock} ${unit} remaining (≈${daysUntilStockout} day(s) left). ` +
+            `${ordersAffected} upcoming order(s) need this item. Order ${recommendedOrder} ${unit} immediately!`);
     }
     else if (priority === "high") {
         return (`${itemName} stock (${currentStock} ${unit}) will not cover the next 2 weeks. ` +
-            `Need: ${totalNeeded} ${unit} for ${ordersAffected} orders. ` +
+            `Need: ${totalNeeded} ${unit} for ${ordersAffected} order(s). ` +
             `Shortage: ${Math.abs(shortage)} ${unit}. Recommend ordering ${recommendedOrder} ${unit}.`);
     }
     else if (priority === "medium") {
-        return (`${itemName} stock is running low. Current: ${currentStock} ${unit}, ` +
-            `needed for 2 weeks: ${twoWeekDemand} ${unit}. ` +
+        return (`${itemName} stock is getting low. Current: ${currentStock} ${unit}, ` +
+            `needed for 2 weeks: ${twoWeekDemand} ${unit} (${ordersAffected} order(s)). ` +
             `Consider ordering ${recommendedOrder} ${unit} to maintain safety buffer.`);
     }
     else {

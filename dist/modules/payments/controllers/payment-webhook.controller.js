@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.paymentWebhookController = void 0;
 const crypto_1 = __importDefault(require("crypto"));
 const env_1 = require("../../../config/env");
+const paymongo_client_1 = __importDefault(require("../../../config/api/paymongo-client"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const agenda_client_1 = __importDefault(require("../../../queues/agenda.client"));
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
@@ -32,20 +33,44 @@ exports.paymentWebhookController = (0, catchError_utils_1.default)(async (req, r
     const event = JSON.parse(rawBody.toString("utf-8"));
     const type = event?.data?.attributes?.type;
     const paymentEventId = event?.data?.id;
-    const sessionData = event?.data?.attributes?.data?.attributes;
-    const paymentIntent = sessionData.payment_intent;
-    const payments = sessionData?.payments || [];
+    const webhookSessionData = event?.data?.attributes?.data?.attributes;
+    const checkoutSessionId = event?.data?.attributes?.data?.id;
+    const paymentIntent = webhookSessionData?.payment_intent;
+    const payments = webhookSessionData?.payments || [];
     const paymentId = payments[0]?.id;
     try {
         switch (type) {
-            case "checkout_session.payment.paid":
+            case "checkout_session.payment.paid": {
+                // PayMongo webhook event payload does NOT include metadata.
+                // Re-fetch the full checkout session from PayMongo API to retrieve it.
+                let sessionData = webhookSessionData;
+                if (checkoutSessionId) {
+                    try {
+                        const response = await paymongo_client_1.default.get(`/checkout_sessions/${checkoutSessionId}`);
+                        const fetchedAttributes = response.data?.data?.attributes;
+                        if (fetchedAttributes?.metadata) {
+                            sessionData = fetchedAttributes;
+                            logs_utils_1.logger.info("Re-fetched checkout session %s — metadata present", checkoutSessionId);
+                        }
+                        else {
+                            logs_utils_1.logger.warn("Re-fetched checkout session %s but metadata is still missing", checkoutSessionId);
+                        }
+                    }
+                    catch (fetchError) {
+                        logs_utils_1.logger.error("Failed to re-fetch checkout session %s: %s", checkoutSessionId, fetchError?.message ?? fetchError);
+                    }
+                }
+                else {
+                    logs_utils_1.logger.warn("No checkout session ID found in webhook event %s — cannot re-fetch metadata", paymentEventId);
+                }
                 await agenda_client_1.default.now("process payment webhook", {
                     sessionData,
                     paymentEventId,
                     paymentId,
                 });
-                logs_utils_1.logger.info("Enqueued payment.paid event %s to Agenda", sessionData);
+                logs_utils_1.logger.info("Enqueued payment.paid event for session %s to Agenda", checkoutSessionId);
                 break;
+            }
             default:
                 logs_utils_1.logger.warn("Unhandled webhook event type: %s for event %s", type, paymentIntent);
                 break;

@@ -144,6 +144,11 @@ class UserService {
             (0, appAssert_utils_1.default)(updateAddress, httpStatusCode_1.BAD_REQUEST, "Failed to update");
             return updateAddress;
         };
+        this.deleteAddress = async (addressId) => {
+            const deletedAddress = this.addressCrud.deleteById({ id: addressId });
+            (0, appAssert_utils_1.default)(deletedAddress, httpStatusCode_1.NOT_FOUND, "Address not found.");
+            return deletedAddress;
+        };
         this.getAllCustomers = async (params) => {
             const { page, limit } = params;
             const skip = (page - 1) * limit;

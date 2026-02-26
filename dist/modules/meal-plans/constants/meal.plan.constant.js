@@ -44,4 +44,11 @@ exports.highProteinSlotMap = {
         meal_plan_types_1.MenuSlots.MealThree,
         meal_plan_types_1.MenuSlots.MealThree,
     ],
+    5: [
+        meal_plan_types_1.MenuSlots.Breakfast,
+        meal_plan_types_1.MenuSlots.MealOne,
+        meal_plan_types_1.MenuSlots.MealTwo,
+        meal_plan_types_1.MenuSlots.MealThree,
+        meal_plan_types_1.MenuSlots.MealThree,
+    ],
 };

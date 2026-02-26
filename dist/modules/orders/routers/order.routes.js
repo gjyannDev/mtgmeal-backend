@@ -28,6 +28,7 @@ ordersRouter.get("/get-orders", (0, validate_request_middleware_1.validateReques
     query: order_schema_1.PaginatedDKVQuerySchema,
 }), orderController.getDKVOrdersTableDataController);
 ordersRouter.get("/subscriptions", orderController.getAllSubscriptionsWithUsersController);
+ordersRouter.get("/subscriptions/weekly-counts", orderController.getActiveSubscriptionCountsByWeekController);
 ordersRouter.get("/get-subscriptions/:userId/list", (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsUserIdSchema,
 }), orderController.getAllCustomerSubscriptionsController);

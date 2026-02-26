@@ -15,6 +15,9 @@ agenda_client_1.default.define("process payment webhook", { concurrency: 10 }, a
     const paymentId = event.paymentId;
     if (!event)
         return;
+    if (!session?.metadata) {
+        logs_utils_1.logger.warn("Payment webhook job received session data with missing metadata (event: %s)", paymentEventId);
+    }
     try {
         await (0, checkout_orchestrator_1.handleCheckoutProcessPaid)({
             sessionData: session,

@@ -6,3 +6,6 @@ require("./deduct.stock.job");
 require("./stock.alert.job");
 require("./weekly.menu.reminder.job");
 require("./subscription.ending.job");
+require("./expire.subscription.job");
+require("./flag.stale.orders.job");
+require("./auto.approve.cancellation.job");
