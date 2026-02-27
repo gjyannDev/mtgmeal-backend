@@ -106,15 +106,24 @@ export default class SalesService {
   };
 
   getTotalRevenue = async (params?: AnalyticsFilterParams) => {
-    const result = await this.salesRepository.getTotalRevenue(params);
+    const [result, refunds] = await Promise.all([
+      this.salesRepository.getTotalRevenue(params),
+      this.salesRepository.getTotalRefunds(params),
+    ]);
+
     const averageOrderValue =
       result.totalTransactions > 0
         ? result.totalRevenue / result.totalTransactions
         : 0;
 
+    const netRevenue = Math.max(0, result.totalRevenue - refunds.totalRefunds);
+
     return {
       ...result,
       averageOrderValue: Math.round(averageOrderValue * 100) / 100,
+      totalRefunds: refunds.totalRefunds,
+      totalRefundCount: refunds.totalRefundCount,
+      netRevenue,
     };
   };
 

@@ -1,45 +1,97 @@
 import agenda from "./agenda.client";
 
-export async function registerSchedules() {
-  // Cancel existing jobs to prevent duplicates on server restart
-  await agenda.cancel({ name: "deduct daily kitchen stock" });
-  await agenda.cancel({ name: "check stock alerts" });
-  await agenda.cancel({ name: "weekly menu reminder" });
-  await agenda.cancel({ name: "subscription ending reminder" });
+const baseOptions = {
+  timezone: "Asia/Manila",
+  skipImmediate: true,
+} as any;
 
-  // 23:59 every day
+export async function registerSchedules() {
   await agenda.every(
     "59 23 * * *",
     "deduct daily kitchen stock",
-    {},
-    { timezone: "Asia/Manila", skipImmediate: true },
+    { cronTime: "59 23 * * *" },
+    {
+      ...baseOptions,
+      unique: {
+        name: "deduct daily kitchen stock",
+        "data.cronTime": "59 23 * * *",
+      },
+    },
   );
 
-  // NEW: Check stock alerts twice daily
-  // 8 AM - Morning check (start day with alert awareness)
-  // 4 PM - Afternoon check (after day's activity)
   await agenda.every(
-    "0 8,16 * * *",
+    "0 8 * * *",
     "check stock alerts",
-    {},
-    { timezone: "Asia/Manila", skipImmediate: true },
+    { cronTime: "0 8 * * *" },
+    {
+      ...baseOptions,
+      unique: { name: "check stock alerts", "data.cronTime": "0 8 * * *" },
+    },
   );
 
-  // Weekly menu reminder - Every Thursday at 6 PM
-  // Reminds admins to publish the weekly menu for next week
+  await agenda.every(
+    "59 23 * * *",
+    "check stock alerts",
+    { cronTime: "59 23 * * *" },
+    {
+      ...baseOptions,
+      unique: { name: "check stock alerts", "data.cronTime": "59 23 * * *" },
+    },
+  );
+
   await agenda.every(
     "0 18 * * 4",
     "weekly menu reminder",
-    {},
-    { timezone: "Asia/Manila", skipImmediate: true },
+    { cronTime: "0 18 * * 4" },
+    {
+      ...baseOptions,
+      unique: { name: "weekly menu reminder", "data.cronTime": "0 18 * * 4" },
+    },
   );
 
-  // Subscription ending reminder - Every day at 9 AM
-  // Reminds customers 3 days and 1 day before their subscription ends
   await agenda.every(
     "0 9 * * *",
     "subscription ending reminder",
-    {},
-    { timezone: "Asia/Manila", skipImmediate: true },
+    { cronTime: "0 9 * * *" },
+    {
+      ...baseOptions,
+      unique: {
+        name: "subscription ending reminder",
+        "data.cronTime": "0 9 * * *",
+      },
+    },
+  );
+
+  await agenda.every(
+    "0 0 * * *",
+    "expire subscriptions",
+    { cronTime: "0 0 * * *" },
+    {
+      ...baseOptions,
+      unique: { name: "expire subscriptions", "data.cronTime": "0 0 * * *" },
+    },
+  );
+
+  await agenda.every(
+    "59 23 * * *",
+    "flag stale orders",
+    { cronTime: "59 23 * * *" },
+    {
+      ...baseOptions,
+      unique: { name: "flag stale orders", "data.cronTime": "59 23 * * *" },
+    },
+  );
+
+  await agenda.every(
+    "0 * * * *",
+    "auto approve stale cancellations",
+    { cronTime: "0 * * * *" },
+    {
+      ...baseOptions,
+      unique: {
+        name: "auto approve stale cancellations",
+        "data.cronTime": "0 * * * *",
+      },
+    },
   );
 }

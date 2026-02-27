@@ -40,5 +40,9 @@ const WeeklyMenuSchema = new mongoose_1.default.Schema({
     deletedAt: { type: Date, default: null },
 }, { timestamps: true });
 WeeklyMenuSchema.index({ mealPlanId: 1, weekStart: 1 }, { unique: true });
+WeeklyMenuSchema.pre(/^find/, function (next) {
+    this.where({ isDeleted: false });
+    next();
+});
 const WeeklyMenuModel = mongoose_1.default.model("Weekly Menu", WeeklyMenuSchema);
 exports.default = WeeklyMenuModel;

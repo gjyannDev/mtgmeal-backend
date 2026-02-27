@@ -227,4 +227,15 @@ export default class MealPlanController {
 
     return response.ok(res, slots);
   });
+
+  chatbotQuestionController = catchErrors(async (req, res) => {
+    const { question, conversationHistory } = req.body;
+
+    const result = await this.mealPlanService.generateChatbotQuestionResponse({
+      question,
+      conversationHistory,
+    });
+
+    return response.ok(res, result, "Chatbot response generated successfully");
+  });
 }

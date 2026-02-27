@@ -15,6 +15,7 @@ import {
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
   PaginatedMealQuerySchema,
+  StockAdjustmentSchema,
   StockAlertSummarySchema,
   UpdateItemSchema,
   UpdateMealCategorySchema,
@@ -37,6 +38,7 @@ import NotificationRepository from "@/modules/notifications/repository/notificat
 import NotificationService from "@/modules/notifications/services/notification.services";
 import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 import { sseService } from "@/modules/notifications/config/sse.instance";
+import StockAdjustmentRepository from "@/modules/inventory/repository/stock-adjustment.repository";
 
 // NEW: Import stock alert dependencies
 
@@ -50,6 +52,7 @@ const mealPlanMealRepository = new MealPlanMealRespository();
 const orderRepository = new OrderRepository();
 const kitchenStockRepository = new KitchenStockRepository();
 const inventoryDeductionRepository = new InventoryDeductionRepository();
+const stockAdjustmentRepository = new StockAdjustmentRepository();
 
 // NEW: Stock alert repositories
 const notificationRepository = new NotificationRepository();
@@ -60,6 +63,7 @@ const inventoryService = new InventoryService(
   mealRepository,
   mealCategoryRepository,
   mealPlanMealRepository,
+  stockAdjustmentRepository,
 );
 
 const kitchenStockService = new KitchenStockService(
@@ -202,6 +206,15 @@ inventoryRouter.post(
     query: DeductKitchenStockSchema,
   }),
   kitchenStockController.duductEndOfDayKitchenStockController,
+);
+
+// Stock Adjustment
+inventoryRouter.post(
+  "/inventory-items/stock-adjustment",
+  validateRequest({
+    body: StockAdjustmentSchema,
+  }),
+  inventoryController.adjustStockController,
 );
 
 //Update

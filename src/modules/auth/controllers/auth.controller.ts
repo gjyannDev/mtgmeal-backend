@@ -175,4 +175,12 @@ export default class AuthController {
       "Password Changed Successfully",
     );
   });
+
+  resendVerificationEmailController = catchErrors(async (req, res) => {
+    const result = await this.authService.resendVerificationEmail(
+      req.body.email,
+    );
+
+    return response.ok(res, result, "Verification email resent successfully");
+  });
 }

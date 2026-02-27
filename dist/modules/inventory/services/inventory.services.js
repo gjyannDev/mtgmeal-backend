@@ -3,11 +3,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+const stock_adjustment_types_1 = require("../../../modules/inventory/types/stock-adjustment.types");
 const mongoose_1 = __importDefault(require("mongoose"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
-const inventory_utils_1 = require("../../../modules/inventory/utils/inventory.utils");
+const inventory_utils_1 = require("../utils/inventory.utils");
+const inventory_utils_2 = require("../../../modules/inventory/utils/inventory.utils");
 class InventoryService {
     async assertMealIngredientUnitsCompatible(ingredientEntry) {
         if (!ingredientEntry || ingredientEntry.length === 0)
@@ -25,8 +27,8 @@ class InventoryService {
         for (const ing of ingredientEntry) {
             const item = itemById.get(String(ing.ingredientId));
             (0, appAssert_utils_1.default)(item, httpStatusCode_1.BAD_REQUEST, `Ingredient not found: ${String(ing.ingredientId)}`);
-            const itemCategory = (0, inventory_utils_1.getUnitCategory)(item.unit);
-            const mealCategory = (0, inventory_utils_1.getUnitCategory)(ing.unit);
+            const itemCategory = (0, inventory_utils_2.getUnitCategory)(item.unit);
+            const mealCategory = (0, inventory_utils_2.getUnitCategory)(ing.unit);
             // Allow conversion ONLY within the same category.
             // This also enforces: count (pc/pcs) never mixes with mass/volume.
             (0, appAssert_utils_1.default)(itemCategory === mealCategory, httpStatusCode_1.BAD_REQUEST, `Unit mismatch for "${item.itemName}". Item unit is "${item.unit}" (${itemCategory}) but meal provided "${ing.unit}" (${mealCategory}).`);
@@ -54,11 +56,12 @@ class InventoryService {
             (0, appAssert_utils_1.default)(currentUnit === nextIng.unit, httpStatusCode_1.BAD_REQUEST, `You cannot change unit for an existing ingredient (${key}). Current unit is "${currentUnit}" but provided "${nextIng.unit}".`);
         }
     }
-    constructor(itemRepository, mealRepository, mealCategoryRepository, mealPlanMealRepository) {
+    constructor(itemRepository, mealRepository, mealCategoryRepository, mealPlanMealRepository, stockAdjustmentRepository) {
         this.itemRepository = itemRepository;
         this.mealRepository = mealRepository;
         this.mealCategoryRepository = mealCategoryRepository;
         this.mealPlanMealRepository = mealPlanMealRepository;
+        this.stockAdjustmentRepository = stockAdjustmentRepository;
         this.skuExists = async (sku) => {
             const found = await this.itemCrud.findOne({
                 filter: { sku, isDeleted: false },
@@ -328,11 +331,22 @@ class InventoryService {
             (0, appAssert_utils_1.default)(deletedMacros, httpStatusCode_1.NOT_FOUND, "Deleted macros not found or Already Deleted");
             return deletedMacros;
         };
-        this.getMealOptions = async () => {
+        this.getMealOptions = async (slot) => {
             const options = {
                 select: "_id mealName createdAt",
             };
-            return this.mealCrud.findAllDataInCollection({ filter: {}, options });
+            const filter = {};
+            if (slot) {
+                const categoryName = (0, inventory_utils_1.slotToCategoryName)(slot);
+                (0, appAssert_utils_1.default)(categoryName, httpStatusCode_1.BAD_REQUEST, `Invalid slot: ${slot}`);
+                const category = await this.mealCategoryCrud.findOne({
+                    filter: { name: categoryName },
+                    options: { lean: true },
+                });
+                (0, appAssert_utils_1.default)(category, httpStatusCode_1.NOT_FOUND, `Meal category not found for slot: ${slot}`);
+                filter.mealCategoryId = category._id;
+            }
+            return this.mealCrud.findAllDataInCollection({ filter, options });
         };
         this.buildMealSnapShot = async (mealId, mealPlanId) => {
             const options = {
@@ -366,8 +380,42 @@ class InventoryService {
                 })),
             };
         };
+        this.adjustStock = async (data) => {
+            const item = await this.itemCrud.findById({
+                id: data.itemId,
+                options: { lean: true },
+            });
+            (0, appAssert_utils_1.default)(item, httpStatusCode_1.NOT_FOUND, "Item not found.");
+            const previousStock = item.currentStock;
+            const isStockIn = data.type === stock_adjustment_types_1.StockAdjustmentTypeEnum.StockIn;
+            const newStock = isStockIn
+                ? previousStock + data.quantity
+                : previousStock - data.quantity;
+            (0, appAssert_utils_1.default)(newStock >= 0, httpStatusCode_1.BAD_REQUEST, `Insufficient stock. Current stock is ${previousStock} ${item.unit}, cannot deduct ${data.quantity} ${item.unit}.`);
+            return this.itemCrud.withTransaction(async (session) => {
+                const updatedItem = await this.itemCrud.findByIdAndUpdate({
+                    id: data.itemId,
+                    update: { currentStock: newStock },
+                    options: { new: true, runValidators: true, session },
+                });
+                const adjustmentLog = await this.stockAdjustmentCrud.create({
+                    itemId: data.itemId,
+                    type: data.type,
+                    quantity: data.quantity,
+                    unit: item.unit,
+                    reason: data.reason,
+                    notes: data.notes,
+                    previousStock,
+                    newStock,
+                }, session);
+                return {
+                    updatedItem,
+                    adjustmentLog,
+                };
+            });
+        };
         this.generateUniqueSku = async (itemName) => {
-            const base = (0, inventory_utils_1.buildSkuBase)(itemName);
+            const base = (0, inventory_utils_2.buildSkuBase)(itemName);
             // Try a few random candidates before falling back to timestamp
             for (let i = 0; i < 5; i++) {
                 const candidate = `${base}-${Math.random()
@@ -384,6 +432,7 @@ class InventoryService {
         this.mealCrud = new BaseService_1.default(mealRepository);
         this.mealCategoryCrud = new BaseService_1.default(mealCategoryRepository);
         this.mealPlanMealCrud = new BaseService_1.default(mealPlanMealRepository);
+        this.stockAdjustmentCrud = new BaseService_1.default(stockAdjustmentRepository);
     }
 }
 exports.default = InventoryService;

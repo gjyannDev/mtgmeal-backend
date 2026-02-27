@@ -3,9 +3,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+require("./config/env-loader.js");
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const cors_1 = __importDefault(require("cors"));
-require("dotenv/config");
 const auth_rider_routes_1 = __importDefault(require("./modules/auth/routers/auth.rider.routes"));
 const express_1 = __importDefault(require("express"));
 const mongoose_1 = __importDefault(require("mongoose"));
@@ -17,6 +17,7 @@ const httpStatusCode_1 = require("./constants/httpStatusCode");
 const authenticate_middleware_1 = __importDefault(require("./middleware/authenticate.middleware"));
 const error_middleware_1 = __importDefault(require("./middleware/error.middleware"));
 const auth_admin_routes_1 = __importDefault(require("./modules/auth/routers/auth.admin.routes"));
+const auth_kitchen_routes_1 = __importDefault(require("./modules/auth/routers/auth.kitchen.routes"));
 const auth_routes_1 = __importDefault(require("./modules/auth/routers/auth.routes"));
 const inventory_routes_1 = __importDefault(require("./modules/inventory/routers/inventory.routes"));
 const meal_plan_routes_1 = __importDefault(require("./modules/meal-plans/routers/meal.plan.routes"));
@@ -34,6 +35,7 @@ const customer_feedback_routes_1 = __importDefault(require("./modules/user/route
 const app_settings_routes_1 = __importDefault(require("./modules/user/routers/app-settings.routes"));
 require("./queues/jobs");
 const agenda_client_1 = __importDefault(require("./queues/agenda.client"));
+const agendash_1 = __importDefault(require("agendash"));
 const logs_utils_1 = require("./utils/logs.utils");
 const schedules_1 = require("./queues/schedules");
 const notification_routes_1 = __importDefault(require("./modules/notifications/routers/notification.routes"));
@@ -42,8 +44,8 @@ const sse_instance_1 = require("./modules/notifications/config/sse.instance");
 const app = (0, express_1.default)();
 const SHUTDOWN_TIMEOUT_MS = 10000;
 let server;
-// Called before adding the express.json middleware
 app.post("/api/payment/webhooks/paymongo", express_1.default.raw({ type: "application/json" }), payment_webhook_controller_1.paymentWebhookController);
+app.use("/dash", (0, agendash_1.default)(agenda_client_1.default));
 app.use(express_1.default.json());
 app.use(express_1.default.urlencoded({ extended: true }));
 app.use((0, cookie_parser_1.default)());
@@ -67,6 +69,7 @@ morgan_1.default.token("req-body", (req) => {
 app.use((0, morgan_1.default)(logs_utils_1.customColoredFormat));
 app.use("/api/auth", auth_routes_1.default);
 app.use("/api/auth/admin", auth_admin_routes_1.default);
+app.use("/api/auth/kitchen", auth_kitchen_routes_1.default);
 app.use("/api/auth/rider", auth_rider_routes_1.default);
 app.use("/api/user", authenticate_middleware_1.default, user_routes_1.default);
 app.use("/api/user-management", user_management_routes_1.default);
@@ -97,6 +100,7 @@ async function initAgenda() {
     await agenda_client_1.default.start();
     await (0, schedules_1.registerSchedules)();
     console.log("Agenda scheduler started");
+    console.log(agenda_client_1.default._definitions);
 }
 async function initSSE() {
     console.log("Initializing SSE notifications...");

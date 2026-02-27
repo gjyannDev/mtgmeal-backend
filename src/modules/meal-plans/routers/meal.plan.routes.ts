@@ -9,6 +9,7 @@ import {
   PaginatedWeeklyMenuQuerySchema,
   UpdateMealPlanCategorySchema,
   UpdateWeeklyMenuValueTypes,
+  ChatbotQuestionSchema,
 } from "../meal.plan.schema";
 import MealPlanService from "../services/meal.plan.services";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
@@ -115,6 +116,15 @@ mealPlanRouter.patch(
 mealPlanRouter.get(
   "/weekly-menu/day-slots",
   mealPlanController.getPublishedDaySlotsController,
+);
+
+// Chatbot
+mealPlanRouter.post(
+  "/chatbot/ask",
+  validateRequest({
+    body: ChatbotQuestionSchema,
+  }),
+  mealPlanController.chatbotQuestionController,
 );
 
 export default mealPlanRouter;

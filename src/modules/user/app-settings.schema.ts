@@ -48,6 +48,9 @@ export const SubscriptionSettingsSchema = z.object({
     .int()
     .positive("Max subscriptions must be a positive number"),
   allowNewSubscriptions: z.boolean(),
+  subscriptionCutoffTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format. Use HH:mm"),
 });
 
 // Create App Settings Schema

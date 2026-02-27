@@ -26,6 +26,11 @@ const DeliveryLabelSchema = new mongoose_1.default.Schema({
         type: mongoose_1.default.Schema.Types.ObjectId,
         ref: "DeliveryTask",
         required: true,
+    },
+    orderId: {
+        type: mongoose_1.default.Schema.Types.ObjectId,
+        ref: "Orders",
+        required: true,
         unique: true,
     },
     token: {
@@ -52,6 +57,7 @@ const DeliveryLabelSchema = new mongoose_1.default.Schema({
     },
 }, { timestamps: true });
 DeliveryLabelSchema.index({ deliveryTaskId: 1, validDate: 1 });
+DeliveryLabelSchema.index({ orderId: 1, validDate: 1 });
 DeliveryLabelSchema.index({ tokenStatus: 1, validDate: 1 });
 const DeliveryLabel = mongoose_1.default.model("DeliveryLabel", DeliveryLabelSchema);
 exports.default = DeliveryLabel;

@@ -4,3 +4,6 @@ import "./deduct.stock.job";
 import "./stock.alert.job";
 import "./weekly.menu.reminder.job";
 import "./subscription.ending.job";
+import "./expire.subscription.job";
+import "./flag.stale.orders.job";
+import "./auto.approve.cancellation.job";

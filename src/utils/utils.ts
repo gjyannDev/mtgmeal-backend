@@ -38,3 +38,9 @@ export const buildMatchStage = (conditions: Record<string, any>) => {
 export function toCentavos(amount: number): number {
   return Math.round(amount * 100);
 }
+
+export function formatCurrencyAmount(amount: number): string {
+  // Assuming amount is in centavos
+  const value = amount / 100;
+  return value.toLocaleString("en-US");
+}

@@ -68,6 +68,7 @@ export interface IOrderMealSnapshot {
   mealName: string;
   mealCategoryId: mongoose.Types.ObjectId;
   ingredients: IOrderMealIngredient[];
+  allergenTags: string[];
   // nutritional?: { calories: number; protein: number; carbs: number; fats: number }; // optional
 }
 
@@ -130,6 +131,7 @@ export type DKVOrderTableParams = {
   kitchenDate: string;
   deliveryArea?: string;
   deliveryWindow?: string;
+  customerNotes?: "with_notes" | "without_notes";
   pageIndex: number;
   pageSize: number;
 };

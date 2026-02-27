@@ -26,6 +26,7 @@ export interface IScanHistoryEntry {
 // ============ Delivery Label Interface ============
 export interface IDeliveryLabel {
   deliveryTaskId: mongoose.Types.ObjectId;
+  orderId: mongoose.Types.ObjectId;
   token: string;
   validDate: string;
   tokenStatus: LabelTokenStatus;
@@ -85,6 +86,20 @@ export type UpdateStatusViaQrParams = {
   proofOfDeliveryUrl?: string;
 };
 
+export type LabelMealNutritional = {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+};
+
+export type LabelMeal = {
+  slot: string;
+  mealName: string;
+  mealId: string;
+  nutritional?: LabelMealNutritional;
+};
+
 export type LabelData = {
   labelId: string;
   token: string;
@@ -92,6 +107,8 @@ export type LabelData = {
   orderId: string;
   orderIds: string[];
   orderCount: number;
+  bagNumber: number;
+  totalBags: number;
   customerName: string;
   customerPhone: string;
   deliveryAddress: {
@@ -106,6 +123,7 @@ export type LabelData = {
   deliveryArea: string;
   specialInstructions?: string;
   mealPlanName?: string;
+  meals: LabelMeal[];
   qrCodeDataUrl: string;
   routeSequence: number | null;
 };

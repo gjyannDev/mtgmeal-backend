@@ -35,6 +35,7 @@ import InventoryDeductionRepository from "@/modules/inventory/repository/invento
 import { IInventoryDeductionRunDocument } from "@/modules/inventory/types/kitchen.stock.types";
 import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
 import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
+import StockAdjustmentRepository from "@/modules/inventory/repository/stock-adjustment.repository";
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
@@ -43,6 +44,7 @@ const mealPlanMealRepository = new MealPlanMealRespository();
 const orderRepository = new OrderRepository();
 const kitchenStockRepository = new KitchenStockRepository();
 const inventoryDeductionRepository = new InventoryDeductionRepository();
+const stockAdjustmentRepository = new StockAdjustmentRepository();
 
 const kitchenStockService = new KitchenStockService(
   kitchenStockRepository,
@@ -83,6 +85,7 @@ export default class OrderService {
       mealRepository,
       mealCategoryRepository,
       mealPlanMealRepository,
+      stockAdjustmentRepository,
     );
 
     const orders: any[] = [];
@@ -122,7 +125,8 @@ export default class OrderService {
           daySlots,
           mealsPerDay,
         );
-      } else if (subscriptionData.mealPlanName === "Life Style Plan") {
+      } else {
+        // Default to Life Style Plan slot picking for all other plans
         selectedMealsPerDay = pickSlotsForMealsPerDayLifeStylePlan(
           daySlots,
           mealsPerDay,
@@ -181,16 +185,13 @@ export default class OrderService {
     kitchenDate,
     deliveryArea,
     deliveryWindow,
+    customerNotes,
     pageIndex,
     pageSize,
   }: DKVOrderTableParams) => {
     const query: Record<string, any> = {
       orderStatus: {
-        $nin: [
-          OrderStatus.Cancelled,
-          OrderStatus.PickedUp,
-          OrderStatus.Delivered,
-        ],
+        $nin: [OrderStatus.Cancelled],
       },
     };
 
@@ -206,9 +207,15 @@ export default class OrderService {
       query.deliveryWindow = deliveryWindow;
     }
 
+    if (customerNotes === "with_notes") {
+      query.customerNotes = { $nin: [null, ""] };
+    } else if (customerNotes === "without_notes") {
+      query.customerNotes = { $in: [null, ""] };
+    }
+
     const options = {
       select:
-        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea",
+        "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea customerNotes",
       populate: {
         path: "saleTransactionId",
         select: "customerName",
@@ -229,6 +236,7 @@ export default class OrderService {
         kitchenDateISO: parseEncodedQueryDateToISO(kitchenDate) ?? "",
         deliveryArea,
         deliveryWindow,
+        customerNotes,
       });
 
     return {
@@ -343,6 +351,17 @@ export default class OrderService {
     return {
       orders,
     };
+  };
+
+  /**
+   * Returns active subscription counts grouped by week start date (Monday),
+   * only for weeks from today onward.
+   */
+  getActiveSubscriptionCountsByWeek = async () => {
+    const now = new Date();
+    // Start from the beginning of today
+    now.setHours(0, 0, 0, 0);
+    return this.subscriptionRepository.countActiveSubscriptionsByWeek(now);
   };
 
   cancelSubscription = async (subscriptionId: string) => {

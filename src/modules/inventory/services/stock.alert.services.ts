@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import mongoose from "mongoose";
 import BaseService from "@/shared/BaseService";
 import { TwoWeekForecastParams } from "../types/inventory.types";
 import { NOT_FOUND } from "@/constants/httpStatusCode";
@@ -7,6 +8,7 @@ import TwoWeekForecastService from "@/modules/inventory/services/two-week.foreca
 import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 import {
   INotificationDocument,
+  NotificationCategory,
   NotificationStatus,
   NotificationType,
 } from "@/modules/notifications/types/notification.types";
@@ -46,7 +48,6 @@ export default class StockAlertService {
       await this.twoWeekForecastService.calculateAllItemsForecasts(params);
 
     let alertsCreated = 0;
-    let alertsUpdated = 0;
     let alertsDismissed = 0;
     const newNotifications: INotificationDocument[] = [];
 
@@ -68,26 +69,41 @@ export default class StockAlertService {
             : NotificationType.TwoWeekForecast;
 
         if (existingNotification) {
-          const updated = await this.notificationCrud.updateOne({
+          // Dismiss the old notification silently first,
+          // then create a fresh one so the MongoDB change stream
+          // fires an "insert" event — SSE only delivers on inserts.
+          await this.notificationCrud.updateOne({
             filter: { _id: existingNotification._id },
             update: {
               $set: {
-                "metadata.currentStock": forecast.currentStock,
-                "metadata.twoWeekDemand": forecast.twoWeekDemand,
-                "metadata.safetyBuffer": forecast.safetyBuffer,
-                "metadata.totalNeeded": forecast.totalNeeded,
-                "metadata.shortage": forecast.shortage,
-                "metadata.recommendedOrder": forecast.recommendedOrder,
-                priority: forecast.priority,
-                "metadata.daysUntilStockout": forecast.daysUntilStockout,
-                "metadata.ordersAffected": forecast.ordersAffected,
-                message,
-                type: notificationType,
+                status: NotificationStatus.Dismissed,
+                dismissedAt: new Date(),
               },
             },
           });
 
-          if (updated) alertsUpdated++;
+          const notification =
+            await this.stockNotificationHandler.createStockAlert({
+              itemId: forecast.itemId,
+              itemName: forecast.itemName,
+              notificationType,
+              status: NotificationStatus.Unread,
+              priority: forecast.priority,
+              currentStock: forecast.currentStock,
+              twoWeekDemand: forecast.twoWeekDemand,
+              safetyBuffer: forecast.safetyBuffer,
+              totalNeeded: forecast.totalNeeded,
+              shortage: forecast.shortage,
+              recommendedOrder: forecast.recommendedOrder,
+              unit: forecast.unit,
+              daysUntilStockout: forecast.daysUntilStockout,
+              ordersAffected: forecast.ordersAffected,
+              message,
+              previousPriority: existingNotification.priority,
+            });
+
+          newNotifications.push(notification);
+          alertsCreated++;
         } else {
           const notification =
             await this.stockNotificationHandler.createStockAlert({
@@ -130,13 +146,12 @@ export default class StockAlertService {
     }
 
     console.log(
-      `Stock alert check complete: ${forecasts.length} items checked, ${alertsCreated} created, ${alertsUpdated} updated, ${alertsDismissed} dismissed`,
+      `Stock alert check complete: ${forecasts.length} items checked, ${alertsCreated} created, ${alertsDismissed} dismissed`,
     );
 
     return {
       checked: forecasts.length,
       alertsCreated,
-      alertsUpdated,
       alertsDismissed,
       notifications: newNotifications,
     };
@@ -223,7 +238,8 @@ export default class StockAlertService {
   async dismissAllForItem(itemId: string) {
     return this.notificationCrud.updateMany({
       filter: {
-        itemId,
+        "metadata.itemId": new mongoose.Types.ObjectId(itemId),
+        category: NotificationCategory.Stock,
         status: { $ne: NotificationStatus.Dismissed },
       } as any,
       update: {

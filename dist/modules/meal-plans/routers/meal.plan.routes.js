@@ -24,10 +24,21 @@ mealPlanRouter.post("/weekly-menu", (0, validate_request_middleware_1.validateRe
     body: meal_plan_schema_1.CreateWeeklyMenuSchema,
 }), mealPlanController.createWeeklyMenuController);
 //Patch
+mealPlanRouter.patch("/meal-plan-categories/:id/update", (0, validate_request_middleware_1.validateRequest)({
+    body: meal_plan_schema_1.UpdateMealPlanCategorySchema,
+    params: common_schema_1.ParamsIdSchema,
+}), mealPlanController.updateMealPlanCategoryController);
+mealPlanRouter.patch("/meal-plan-categories/:id/delete", (0, validate_request_middleware_1.validateRequest)({
+    params: common_schema_1.ParamsIdSchema,
+}), mealPlanController.deleteMealPlanCategoryController);
 mealPlanRouter.patch("/weekly-menu/:id", (0, validate_request_middleware_1.validateRequest)({
     body: meal_plan_schema_1.UpdateWeeklyMenuValueTypes,
     params: common_schema_1.ParamsIdSchema,
 }), mealPlanController.updateWeeklyMenuController);
+mealPlanRouter.patch("/weekly-menu/:id/full-update", (0, validate_request_middleware_1.validateRequest)({
+    body: meal_plan_schema_1.FullUpdateWeeklyMenuSchema,
+    params: common_schema_1.ParamsIdSchema,
+}), mealPlanController.fullUpdateWeeklyMenuController);
 //Get
 mealPlanRouter.get("/meal-plan-categories/get-all", mealPlanController.getMealPlanCategoryController);
 mealPlanRouter.get("/meal-plan-categories/get-options", mealPlanController.getAllMealPlanCategoryOptionsController);
@@ -35,10 +46,17 @@ mealPlanRouter.get("/meal-plan-categories/:id", mealPlanController.getMealPlanCa
 mealPlanRouter.get("/weekly-menu/menus", (0, validate_request_middleware_1.validateRequest)({
     query: meal_plan_schema_1.PaginatedWeeklyMenuQuerySchema,
 }), mealPlanController.getWeeklyMenuTableDataController);
+mealPlanRouter.get("/weekly-menu/:id", (0, validate_request_middleware_1.validateRequest)({
+    params: common_schema_1.ParamsIdSchema,
+}), mealPlanController.getWeeklyMenuByIdController);
 //Soft delete
 mealPlanRouter.patch("/weekly-menu/:id/deleted", (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsIdSchema,
 }), mealPlanController.deleteWeeklyMenuController);
 //Testing
 mealPlanRouter.get("/weekly-menu/day-slots", mealPlanController.getPublishedDaySlotsController);
+// Chatbot
+mealPlanRouter.post("/chatbot/ask", (0, validate_request_middleware_1.validateRequest)({
+    body: meal_plan_schema_1.ChatbotQuestionSchema,
+}), mealPlanController.chatbotQuestionController);
 exports.default = mealPlanRouter;

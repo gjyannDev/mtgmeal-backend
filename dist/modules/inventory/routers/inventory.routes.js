@@ -25,6 +25,7 @@ const notification_repository_1 = __importDefault(require("../../../modules/noti
 const notification_services_1 = __importDefault(require("../../../modules/notifications/services/notification.services"));
 const notification_handler_1 = __importDefault(require("../../../modules/notifications/services/handlers/notification.handler"));
 const sse_instance_1 = require("../../../modules/notifications/config/sse.instance");
+const stock_adjustment_repository_1 = __importDefault(require("../../../modules/inventory/repository/stock-adjustment.repository"));
 // NEW: Import stock alert dependencies
 const inventoryRouter = (0, express_1.Router)();
 // Existing repositories
@@ -35,10 +36,11 @@ const mealPlanMealRepository = new meal_plan_meal_repository_1.default();
 const orderRepository = new order_repository_1.default();
 const kitchenStockRepository = new kitchen_stock_repository_1.default();
 const inventoryDeductionRepository = new inventory_deduction_repository_1.default();
+const stockAdjustmentRepository = new stock_adjustment_repository_1.default();
 // NEW: Stock alert repositories
 const notificationRepository = new notification_repository_1.default();
 // Existing services
-const inventoryService = new inventory_services_1.default(itemRepository, mealRepository, mealCategoryRepository, mealPlanMealRepository);
+const inventoryService = new inventory_services_1.default(itemRepository, mealRepository, mealCategoryRepository, mealPlanMealRepository, stockAdjustmentRepository);
 const kitchenStockService = new kitchen_stock_services_1.default(kitchenStockRepository, itemRepository, orderRepository, inventoryDeductionRepository);
 // NEW: Stock alert services
 const twoWeekForecastService = new two_week_forecast_services_1.default(orderRepository, itemRepository);
@@ -74,7 +76,9 @@ inventoryRouter.get("/inventory-meal-plan-meals/macro/:id", (0, validate_request
 inventoryRouter.get("/inventory-meal-plan-meals/macros", (0, validate_request_middleware_1.validateRequest)({
     query: inventory_schema_1.MacrosByMealIdQuerySchema,
 }), inventoryController.getMacrosPerMealIdController);
-inventoryRouter.get("/inventory-meals/get-options", inventoryController.getMealOptionsController);
+inventoryRouter.get("/inventory-meals/get-options", (0, validate_request_middleware_1.validateRequest)({
+    query: inventory_schema_1.MealOptionsQuerySchema,
+}), inventoryController.getMealOptionsController);
 inventoryRouter.get("/kitchen-stock/aggregate", (0, validate_request_middleware_1.validateRequest)({
     query: inventory_schema_1.AggregatedIngredientSchema,
 }), kitchenStockController.aggregateKitchenIngredientController);
@@ -94,6 +98,10 @@ inventoryRouter.post("/inventory-meal-plan-meals/assign-macros", (0, validate_re
 inventoryRouter.post("/kitchen-stock/deduct", (0, validate_request_middleware_1.validateRequest)({
     query: inventory_schema_1.DeductKitchenStockSchema,
 }), kitchenStockController.duductEndOfDayKitchenStockController);
+// Stock Adjustment
+inventoryRouter.post("/inventory-items/stock-adjustment", (0, validate_request_middleware_1.validateRequest)({
+    body: inventory_schema_1.StockAdjustmentSchema,
+}), inventoryController.adjustStockController);
 //Update
 inventoryRouter.patch("/inventory-items/:id/update", (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.UpdateItemSchema,

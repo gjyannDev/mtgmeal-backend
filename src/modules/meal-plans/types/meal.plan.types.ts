@@ -145,3 +145,18 @@ export type TargetSlotTypes = {
   slot: MenuSlots;
   mealId: typeof ObjectIdSchema;
 };
+
+// Chatbot Types
+export interface ChatbotMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatbotQuestionParams {
+  question: string;
+  conversationHistory?: ChatbotMessage[];
+}
+
+export interface ChatbotResponse {
+  answer: string;
+}

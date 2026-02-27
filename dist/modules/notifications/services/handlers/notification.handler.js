@@ -10,7 +10,7 @@ class NotificationHandler {
     constructor(notificationService) {
         this.notificationService = notificationService;
     }
-    async createStockAlert({ itemId, itemName, notificationType, status, priority, currentStock, twoWeekDemand, safetyBuffer, totalNeeded, shortage, recommendedOrder, unit, daysUntilStockout, ordersAffected, message, }) {
+    async createStockAlert({ itemId, itemName, notificationType, status, priority, currentStock, twoWeekDemand, safetyBuffer, totalNeeded, shortage, recommendedOrder, unit, daysUntilStockout, ordersAffected, previousPriority, message, }) {
         const metadata = {
             itemId: new mongoose_1.default.Types.ObjectId(itemId),
             itemName: itemName,
@@ -23,6 +23,7 @@ class NotificationHandler {
             totalNeeded,
             unit,
             ordersAffected,
+            ...(previousPriority ? { previousPriority } : {}),
         };
         return await this.notificationService.createNotification({
             category: notification_types_1.NotificationCategory.Stock,
@@ -32,7 +33,7 @@ class NotificationHandler {
             title: (0, inventory_utils_1.generateAlertStockTitle)(priority, itemName),
             message,
             metadata,
-            actionUrl: `/inventory/items/${itemId}`,
+            actionUrl: `/admin/inventory/item-library`,
             actionLabel: "View Item",
             status,
         });
@@ -56,7 +57,7 @@ class NotificationHandler {
             title: `New Subscription: ${customerName}`,
             message: `${customerName} has subscribed to the ${subscriptionType} plan starting ${startDate}.`,
             metadata,
-            actionUrl: `/customers/${customerId}`,
+            actionUrl: `/admin/customers`,
             actionLabel: "View Customer",
             status: notification_types_1.NotificationStatus.Unread,
         });
@@ -64,12 +65,12 @@ class NotificationHandler {
     /**
      * Create notification when a customer requests cancellation
      */
-    async createCancellationRequestNotification({ customerId, customerName, customerEmail, subscriptionId, subscriptionType, reason, requestedAt, }) {
+    async createCancellationRequestNotification({ customerId, customerName, customerEmail, notificationId, subscriptionType, reason, requestedAt, }) {
         const metadata = {
             customerId,
             customerName,
             customerEmail,
-            subscriptionId,
+            notificationId,
             subscriptionType,
             reason,
             requestedAt,
@@ -82,7 +83,7 @@ class NotificationHandler {
             title: `Cancellation Request: ${customerName}`,
             message: `${customerName} has requested to cancel their ${subscriptionType} subscription.${reason ? ` Reason: ${reason}` : ""}`,
             metadata,
-            actionUrl: `/subscriptions/${subscriptionId}`,
+            actionUrl: `/admin/my-orders/cancellations/${notificationId}`,
             actionLabel: "Review Request",
             status: notification_types_1.NotificationStatus.Unread,
         });
@@ -109,8 +110,37 @@ class NotificationHandler {
             title: "Weekly Menu Publication Reminder",
             message: `Reminder: Please publish the weekly menu for ${weekStartDate} - ${weekEndDate}. ${daysUntilDeadline} day(s) remaining until deadline.`,
             metadata,
-            actionUrl: "/meal-plans/weekly-menu",
+            actionUrl: "/admin/weekly-menu-builder/create-menu",
             actionLabel: "Publish Menu",
+            status: notification_types_1.NotificationStatus.Unread,
+        });
+    }
+    async createStockDeductionNotification({ kitchenDate, status, ingredientsDeducted, shortages, }) {
+        const isCompleted = status === "completed";
+        const metadata = {
+            kitchenDate,
+            status,
+            ...(ingredientsDeducted !== undefined ? { ingredientsDeducted } : {}),
+            ...(shortages?.length ? { shortages } : {}),
+        };
+        const title = isCompleted
+            ? `Stock Deduction Completed: ${kitchenDate}`
+            : `Stock Deduction Failed: ${kitchenDate}`;
+        const message = isCompleted
+            ? `End-of-day stock deduction ran successfully for ${kitchenDate}. ${ingredientsDeducted} ingredient(s) deducted from inventory.`
+            : `End-of-day stock deduction failed for ${kitchenDate} due to insufficient stock. Shortages: ${shortages?.join(", ") ?? "unknown"}.`;
+        return await this.notificationService.createNotification({
+            category: notification_types_1.NotificationCategory.Stock,
+            type: "stock_deduction",
+            priority: isCompleted
+                ? notification_types_1.NotificationPriority.Low
+                : notification_types_1.NotificationPriority.High,
+            recipientType: notification_types_1.NotificationRecipientType.AllAdmins,
+            title,
+            message,
+            metadata,
+            actionUrl: `/admin/inventory`,
+            actionLabel: isCompleted ? "View Inventory" : "Review Stock",
             status: notification_types_1.NotificationStatus.Unread,
         });
     }

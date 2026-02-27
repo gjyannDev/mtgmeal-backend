@@ -8,6 +8,7 @@ const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const catchError_utils_1 = __importDefault(require("../../../utils/catchError.utils"));
 const logs_utils_1 = require("../../../utils/logs.utils");
+const luxon_1 = require("luxon");
 class MealPlanController {
     constructor(mealPlanService) {
         this.mealPlanService = mealPlanService;
@@ -51,6 +52,32 @@ class MealPlanController {
             (0, appAssert_utils_1.default)(category_options, httpStatusCode_1.NOT_FOUND, "Meal plan category options not found");
             return response_utils_1.default.ok(res, category_options);
         });
+        this.updateMealPlanCategoryController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { id } = req.params;
+            const data = req.body;
+            const options = { new: true, runValidators: true };
+            const { updatedMealPlanCategory } = await this.mealPlanService.updateMealPlanCategory({
+                id,
+                update: data,
+                options,
+            });
+            logs_utils_1.logger.info("Processed meal plan category update mealPlan=%s", updatedMealPlanCategory?._id);
+            return response_utils_1.default.ok(res, updatedMealPlanCategory);
+        });
+        this.deleteMealPlanCategoryController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { id } = req.params;
+            const options = { new: true, runValidators: true };
+            const { deletedMealPlanCategory } = await this.mealPlanService.deleteMealPlanCategory({
+                id,
+                update: {
+                    isDeleted: true,
+                    deletedAt: luxon_1.DateTime.now().setZone("Asia/Manila"),
+                },
+                options,
+            });
+            logs_utils_1.logger.info("Processed meal plan category delete mealPlan=%s", deletedMealPlanCategory?._id);
+            return response_utils_1.default.ok(res, deletedMealPlanCategory);
+        });
         this.createWeeklyMenuController = (0, catchError_utils_1.default)(async (req, res) => {
             const data = req.body;
             const { weeklyMenu } = await this.mealPlanService.createWeeklyMenu(data);
@@ -79,6 +106,31 @@ class MealPlanController {
             logs_utils_1.logger.info("Delete weekly menu successfull weeklyMenu=%s", deletedWeeklyMenu);
             return response_utils_1.default.ok(res, deletedWeeklyMenu);
         });
+        this.fullUpdateWeeklyMenuController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { id } = req.params;
+            const data = req.body;
+            (0, appAssert_utils_1.default)(id, httpStatusCode_1.NOT_FOUND, "Missing ID.");
+            const updatedWeeklyMenu = await this.mealPlanService.fullUpdateWeeklyMenu(id, data);
+            logs_utils_1.logger.info("Full update weekly menu successfull weeklyMenu=%s", updatedWeeklyMenu?._id);
+            return response_utils_1.default.ok(res, updatedWeeklyMenu);
+        });
+        this.getWeeklyMenuByIdController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { id } = req.params;
+            (0, appAssert_utils_1.default)(id, httpStatusCode_1.NOT_FOUND, "Missing ID.");
+            const options = {
+                lean: true,
+                populate: {
+                    path: "mealPlanId",
+                    select: "mealPlanName",
+                },
+            };
+            const weeklyMenu = await this.mealPlanService.getWeeklyMenuById({
+                id,
+                options,
+            });
+            (0, appAssert_utils_1.default)(weeklyMenu, httpStatusCode_1.NOT_FOUND, "Weekly menu not found");
+            return response_utils_1.default.ok(res, weeklyMenu);
+        });
         this.getWeeklyMenuTableDataController = (0, catchError_utils_1.default)(async (req, res) => {
             const pageIndex = Number(req.query.pageIndex ?? 0);
             const pageSize = Number(req.query.pageSize ?? 10);
@@ -90,6 +142,14 @@ class MealPlanController {
             (0, appAssert_utils_1.default)(mealPlanId && dateISO, httpStatusCode_1.BAD_REQUEST, "Missing mealPlanId or dateISO");
             const slots = await this.mealPlanService.getPublishedDaySlots(mealPlanId, dateISO);
             return response_utils_1.default.ok(res, slots);
+        });
+        this.chatbotQuestionController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { question, conversationHistory } = req.body;
+            const result = await this.mealPlanService.generateChatbotQuestionResponse({
+                question,
+                conversationHistory,
+            });
+            return response_utils_1.default.ok(res, result, "Chatbot response generated successfully");
         });
     }
 }

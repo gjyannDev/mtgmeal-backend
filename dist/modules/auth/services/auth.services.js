@@ -219,6 +219,38 @@ class AuthService {
                 user: update_password.omitPassword(),
             };
         };
+        this.resendVerificationEmail = async (email) => {
+            const user = await this.userRepository.findOne({ filter: { email } });
+            (0, appAssert_utils_1.default)(user, httpStatusCode_1.NOT_FOUND, "User Not Found", "USER_NOT_FOUND" /* AppErrorCode.UserNotFound */);
+            (0, appAssert_utils_1.default)(!user.verified, httpStatusCode_1.UNPROCESSABLE_CONTENT, "Email is already verified");
+            const recentCode = await this.verificationCodeRepository.countDoc({
+                filter: {
+                    userId: user._id,
+                    type: "email_verification" /* VerificationCodeType.EmailVerification */,
+                    createdAt: { $gt: (0, date_utils_1.fiveMinutesAgo)() },
+                },
+            });
+            (0, appAssert_utils_1.default)(recentCode <= 1, httpStatusCode_1.TOO_MANY_REQUESTS, "Too many requests, please try again later");
+            const verification_code = await this.verificationCodeRepository.createVerificationCode({
+                userId: user._id,
+                type: "email_verification" /* VerificationCodeType.EmailVerification */,
+                expiresAt: (0, date_utils_1.fifteenMinutesFromNow)(),
+            });
+            const verification_url = `${env_1.APP_ORIGIN}/email/verify/${verification_code._id}`;
+            const { data, error } = await (0, email_services_1.sendEmailWithReact)({
+                to: user.email,
+                subject: "Verify Your Email Address",
+                react: (0, templates_1.VerifyEmailTemplate)({
+                    customerName: user.email.split("@")[0],
+                    verificationUrl: verification_url,
+                }),
+            });
+            if (error)
+                console.error(error);
+            return {
+                emailSent: true,
+            };
+        };
     }
     async createCustomerAccount(userData) {
         return this.userBaseService.withTransaction(async (session, registerPostCommit) => {

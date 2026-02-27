@@ -61,6 +61,7 @@ export interface INotification {
   // Tracking
   readAt?: Date;
   dismissedAt?: Date;
+  lastAlertedAt?: Date;
   expiresAt?: Date;
 }
 
@@ -92,6 +93,7 @@ export interface StockNotificationMetadata {
   totalNeeded: number;
   unit: string;
   ordersAffected: number;
+  previousPriority?: string; // Priority from previous check — used to detect escalation
 }
 
 export interface SubscriptionNotificationMetadata {
@@ -114,7 +116,7 @@ export interface CancellationRequestNotificationMetadata {
   customerId: string;
   customerName: string;
   customerEmail: string;
-  subscriptionId: string;
+  notificationId: string;
   subscriptionType: string;
   reason?: string;
   requestedAt: string;
@@ -125,6 +127,20 @@ export interface WeeklyMenuReminderNotificationMetadata {
   weekEndDate: string;
   daysUntilDeadline: number;
 }
+
+export interface StockDeductionNotificationMetadata {
+  kitchenDate: string;
+  status: "completed" | "failed";
+  ingredientsDeducted?: number;
+  shortages?: string[];
+}
+
+export type CreateStockDeductionNotificationParams = {
+  kitchenDate: string;
+  status: "completed" | "failed";
+  ingredientsDeducted?: number;
+  shortages?: string[];
+};
 
 // Params types for notification handlers
 export type CreateSubscriptionNotificationParams = {
@@ -139,7 +155,7 @@ export type CreateCancellationRequestNotificationParams = {
   customerId: string;
   customerName: string;
   customerEmail: string;
-  subscriptionId: string;
+  notificationId: string;
   subscriptionType: string;
   reason?: string;
   requestedAt: string;
@@ -170,6 +186,8 @@ export type CreateStockAlertParams = {
   unit: string;
   daysUntilStockout: number; // Estimated days until stock runs out
   ordersAffected: number; // Number of upcoming orders needing this item
+  // Optional: track escalation from previous check
+  previousPriority?: NotificationPriority;
   message: string; // Human-readable alert message
 };
 

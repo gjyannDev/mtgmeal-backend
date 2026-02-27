@@ -29,5 +29,8 @@ userRouter.patch("/address/:addressId", (0, validate_request_middleware_1.valida
     params: common_schema_1.ParamsAddressIdSchema,
     body: user_schema_1.UpdateAddressSchema,
 }), userController.updateAddressController);
+userRouter.delete("/address/delete", (0, validate_request_middleware_1.validateRequest)({
+    query: common_schema_1.QueryAddressIdSchema,
+}), userController.deleteAddressController);
 userRouter.get("/customers", userController.getAllCustomersController);
 exports.default = userRouter;

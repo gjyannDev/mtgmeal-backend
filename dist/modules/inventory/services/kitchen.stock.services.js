@@ -10,11 +10,12 @@ const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const luxon_1 = require("luxon");
 class KitchenStockService {
-    constructor(kitchenStockRepository, itemRepository, orderRepository, inventoryDeductionRepository) {
+    constructor(kitchenStockRepository, itemRepository, orderRepository, inventoryDeductionRepository, notificationHandler) {
         this.kitchenStockRepository = kitchenStockRepository;
         this.itemRepository = itemRepository;
         this.orderRepository = orderRepository;
         this.inventoryDeductionRepository = inventoryDeductionRepository;
+        this.notificationHandler = notificationHandler;
         this.aggregateKitchenIngredientsService = async ({ kitchenDateISO, deliveryArea, deliveryWindow, }) => {
             const aggregatedIng = await this.orderRepository.aggregateKitchenIngredientsByDate({
                 kitchenDateISO,
@@ -140,6 +141,11 @@ class KitchenStockService {
                         },
                     },
                 });
+                await this.notificationHandler?.createStockDeductionNotification({
+                    kitchenDate,
+                    status: "failed",
+                    shortages,
+                });
                 return {
                     skipped: true,
                     reason: "insufficient_stock",
@@ -149,7 +155,7 @@ class KitchenStockService {
                 };
             }
             // all stock is sufficient - proceed with deduction in a transaction
-            return this.itemCrud.withTransaction(async (session) => {
+            const transactionResult = await this.itemCrud.withTransaction(async (session) => {
                 // apply deductions
                 await this.itemCrud.bulkWrite({
                     operations: updates,
@@ -167,12 +173,18 @@ class KitchenStockService {
                     },
                     options: { session },
                 });
-                return {
-                    skipped: false,
-                    kitchenDate,
-                    deducted: ingredientsToDeduct.length,
-                };
+                return { deducted: ingredientsToDeduct.length };
             });
+            await this.notificationHandler?.createStockDeductionNotification({
+                kitchenDate,
+                status: "completed",
+                ingredientsDeducted: transactionResult.deducted,
+            });
+            return {
+                skipped: false,
+                kitchenDate,
+                deducted: transactionResult.deducted,
+            };
         };
         this.kitchenStockCrud = new BaseService_1.default(kitchenStockRepository);
         this.itemCrud = new BaseService_1.default(itemRepository);

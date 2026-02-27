@@ -126,6 +126,7 @@ export const MealSchema = z.object({
   mealCategoryId: ObjectIdSchema,
   mealName: z.string().min(1, "Meal name is required."),
   ingredientEntry: z.array(IngredientEntrySchema),
+  allergenTags: z.array(z.string()).default([]),
 });
 
 const MealFilterQuerySchema = z.object({
@@ -277,6 +278,17 @@ export const StockAlertSummarySchema = PaginationQuerySchema.extend({
     .transform((val) => val === "true" || val === true)
     .optional(),
 });
+
+// Stock Adjustment
+export const StockAdjustmentSchema = z.object({
+  itemId: ObjectIdSchema,
+  type: z.enum(["stock_in", "stock_out"]),
+  quantity: z.number().positive("Quantity must be greater than 0."),
+  reason: z.string().min(1, "Reason is required.").trim(),
+  notes: z.string().optional(),
+});
+
+export type StockAdjustmentValueType = z.infer<typeof StockAdjustmentSchema>;
 
 // Meal Options
 export const MealOptionsQuerySchema = z.object({

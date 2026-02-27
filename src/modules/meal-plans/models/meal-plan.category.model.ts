@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Query } from "mongoose";
 import {
   IMealPlanCategoryDocument,
   IMealPlanCategoryModel,
@@ -72,6 +72,11 @@ const MealPlanCategorySchema = new mongoose.Schema<
   },
   { timestamps: true },
 );
+
+MealPlanCategorySchema.pre<Query<any, any>>(/^find/, function (next) {
+  this.where({ isDeleted: false });
+  next();
+});
 
 const MealPlanCategoryModel = mongoose.model<
   IMealPlanCategoryDocument,

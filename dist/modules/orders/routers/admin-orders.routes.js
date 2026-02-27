@@ -48,4 +48,7 @@ adminOrdersRouter.get("/delivered-orders", (0, validate_request_middleware_1.val
 adminOrdersRouter.get("/delivered-orders/:taskId", (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsTaskIdSchema,
 }), adminOrderController.getDeliveredOrderByIdController);
+// ============ Bulk Order Status Routes ============
+// Bulk update order status (Admin endpoint)
+adminOrdersRouter.patch("/orders/bulk-status", (0, validate_request_middleware_1.validateRequest)({ body: order_schema_1.BulkUpdateOrderStatusSchema }), adminOrderController.bulkUpdateOrderStatusController);
 exports.default = adminOrdersRouter;

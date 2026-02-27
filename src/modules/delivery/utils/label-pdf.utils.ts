@@ -1,270 +1,295 @@
-import PDFDocument from "pdfkit";
+import puppeteer, { Browser } from "puppeteer";
+import { PDFDocument } from "pdf-lib";
 import { LabelData } from "../types/delivery-label.types";
 import path from "node:path";
 import fs from "node:fs";
+import { getStyles } from "@/modules/delivery/utils/pdf.styles.utils";
 
-const POINTS_PER_INCH = 72;
-const PAGE_WIDTH = 8.5 * POINTS_PER_INCH;
-const PAGE_HEIGHT = 11 * POINTS_PER_INCH;
-const LABEL_WIDTH = 8 * POINTS_PER_INCH;
-const LABEL_HEIGHT = 4 * POINTS_PER_INCH;
-const MARGIN = 0.25 * POINTS_PER_INCH;
-const LABELS_PER_PAGE = 3;
+const LABELS_PER_PAGE = 2;
 
+/**
+ * Maximum labels rendered in a single Puppeteer page.
+ * ~50 pages per chunk keeps Chromium memory usage safe.
+ */
+const LABELS_PER_CHUNK = 150;
+
+/**
+ * Generates a PDF buffer containing delivery labels using Puppeteer.
+ * Layout: Letter size (8.5 x 11 in), 3 labels per page.
+ *
+ * For large datasets (> LABELS_PER_CHUNK), labels are rendered in
+ * chunks on separate Puppeteer pages and merged via pdf-lib to
+ * avoid Chromium memory issues.
+ */
 export const generateLabelsPdf = async (
   labels: LabelData[],
 ): Promise<Buffer> => {
-  return new Promise((resolve, reject) => {
-    try {
-      const doc = new PDFDocument({
-        size: "LETTER",
-        margin: 0,
-        autoFirstPage: false,
-      });
+  const logoBase64 = loadLogoAsBase64();
 
-      const chunks: Buffer[] = [];
-
-      doc.on("data", (chunk) => chunks.push(chunk));
-      doc.on("end", () => resolve(Buffer.concat(chunks)));
-      doc.on("error", reject);
-
-      for (let i = 0; i < labels.length; i++) {
-        const labelIndex = i % LABELS_PER_PAGE;
-
-        if (labelIndex === 0) {
-          doc.addPage();
-        }
-
-        const label = labels[i];
-        const xOffset = (PAGE_WIDTH - LABEL_WIDTH) / 2;
-        const yOffset = labelIndex * LABEL_HEIGHT + MARGIN;
-
-        drawLabel(doc, label, xOffset, yOffset);
-      }
-
-      doc.end();
-    } catch (error) {
-      reject(error);
-    }
+  const browser = await puppeteer.launch({
+    headless: true,
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+    ],
   });
-};
-
-const drawLabel = (
-  doc: PDFKit.PDFDocument,
-  label: LabelData,
-  x: number,
-  y: number,
-): void => {
-  const innerWidth = LABEL_WIDTH - MARGIN * 2;
-  const innerX = x + MARGIN;
-  const innerY = y + MARGIN;
-  const imagePath = path.join(__dirname, "../../../assets", "mtgmeal-logo.png");
-
-  doc
-    .rect(x, y, LABEL_WIDTH, LABEL_HEIGHT - MARGIN)
-    .lineWidth(1)
-    .stroke("#cccccc");
-
-  doc
-    .rect(x + 2, y + 2, LABEL_WIDTH - 4, LABEL_HEIGHT - MARGIN - 4)
-    .dash(3, { space: 3 })
-    .stroke("#eeeeee");
-  doc.undash();
-
-  const qrSize = 80;
-  const qrX = innerX;
-  const qrY = innerY;
 
   try {
-    if (fs.existsSync(imagePath)) {
-      doc.image(imagePath, qrX, qrY, {
-        width: qrSize + 50,
-        height: qrSize - 20,
-      });
-    } else {
-      doc.rect(qrX, qrY, qrSize, qrSize).lineWidth(1).stroke("#cccccc");
-      doc
-        .font("Helvetica")
-        .fontSize(10)
-        .fillColor("#999999")
-        .text("LOGO", qrX + 8, qrY + qrSize / 2 - 5);
+    // Small set — render directly, skip merge overhead
+    if (labels.length <= LABELS_PER_CHUNK) {
+      return await renderChunk(browser, labels, logoBase64);
     }
-  } catch (err) {
-    try {
-      doc.rect(qrX, qrY, qrSize, qrSize).lineWidth(1).stroke("#cccccc");
-      doc
-        .font("Helvetica")
-        .fontSize(10)
-        .fillColor("#999999")
-        .text("LOGO", qrX + 8, qrY + qrSize / 2 - 5);
-    } catch {}
-  }
 
-  const textX = qrX + qrSize + 30;
-  const textWidth = innerWidth - qrSize - 35;
+    // Large set — render in chunks, then merge
+    const chunkBuffers: Buffer[] = [];
 
-  // Route sequence badge (if available)
-  if (label.routeSequence != null) {
-    const sequenceText = `#${label.routeSequence}`;
-    const badgeWidth = 40;
-    const badgeHeight = 24;
-    const badgeX = innerX + innerWidth - badgeWidth - 5;
-    const badgeY = qrY;
-
-    // Draw badge background
-    doc.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 4).fill("#2563eb");
-
-    // Draw badge text
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(14)
-      .fillColor("#ffffff")
-      .text(sequenceText, badgeX, badgeY + 5, {
-        width: badgeWidth,
-        align: "center",
-      });
-  }
-
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(14)
-    .fillColor("#000000")
-    .text(label.deliveryWindow, textX, qrY + 5, {
-      width: label.routeSequence != null ? textWidth - 50 : textWidth,
-      align: "right",
-    });
-
-  doc
-    .font("Helvetica")
-    .fontSize(11)
-    .fillColor("#444444")
-    .text(formatDate(label.deliveryDate), textX, qrY + 25, {
-      width: textWidth,
-      align: "right",
-    });
-
-  doc
-    .font("Helvetica")
-    .fontSize(10)
-    .fillColor("#666666")
-    .text(label.deliveryArea.toUpperCase(), textX, qrY + 45, {
-      width: textWidth,
-      align: "right",
-    });
-
-  if (label.qrCodeDataUrl) {
-    const base64Data = label.qrCodeDataUrl.replace(
-      /^data:image\/png;base64,/,
-      "",
-    );
-    const qrBuffer = Buffer.from(base64Data, "base64");
-    const desiredQrTop = qrY + 80;
-    const maxQrTop = y + LABEL_HEIGHT - MARGIN - qrSize - 10;
-    const qrPosY = Math.min(desiredQrTop, maxQrTop);
-    const qrPosX = innerX + innerWidth - qrSize - 5;
-    try {
-      doc.image(qrBuffer, qrPosX, qrPosY, { width: qrSize, height: qrSize });
-    } catch (err) {
-      // ignore image errors
+    for (let i = 0; i < labels.length; i += LABELS_PER_CHUNK) {
+      const chunk = labels.slice(i, i + LABELS_PER_CHUNK);
+      const chunkPdf = await renderChunk(browser, chunk, logoBase64);
+      chunkBuffers.push(chunkPdf);
     }
+
+    return await mergePdfBuffers(chunkBuffers);
+  } finally {
+    await browser.close();
   }
-
-  const customerSectionY = qrY + qrSize - 10;
-
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(16)
-    .fillColor("#000000")
-    .text(label.customerName.toUpperCase(), innerX, customerSectionY, {
-      width: innerWidth,
-    });
-
-  doc
-    .font("Helvetica")
-    .fontSize(16)
-    .fillColor("#000000")
-    .text(label?.mealPlanName ?? "", innerX, customerSectionY + 20, {
-      width: innerWidth,
-    });
-
-  const addressY = customerSectionY + 50;
-
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(10)
-    .fillColor("#888888")
-    .text("DELIVERY ADDRESS", innerX, addressY, { width: innerWidth });
-
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(12)
-    .fillColor("#000000")
-    .text(label.deliveryAddress.line1, innerX, addressY + 15, {
-      width: innerWidth,
-    });
-
-  let currentY = addressY + 30;
-
-  if (label.deliveryAddress.line2) {
-    doc.text(label.deliveryAddress.line2, innerX, currentY, {
-      width: innerWidth,
-    });
-    currentY += 15;
-  }
-
-  const cityStateZip = [
-    label.deliveryAddress.city,
-    label.deliveryAddress.state,
-    label.deliveryAddress.postalCode,
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  doc.text(cityStateZip, innerX, currentY, { width: innerWidth });
-  currentY += 25;
-
-  if (label.specialInstructions) {
-    doc
-      .moveTo(innerX, currentY)
-      .lineTo(innerX + innerWidth, currentY)
-      .lineWidth(0.5)
-      .stroke("#dddddd");
-
-    currentY += 10;
-
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(9)
-      .fillColor("#cc0000")
-      .text("SPECIAL INSTRUCTIONS:", innerX, currentY, { width: innerWidth });
-
-    doc
-      .font("Helvetica")
-      .fontSize(10)
-      .fillColor("#333333")
-      .text(label.specialInstructions, innerX, currentY + 12, {
-        width: innerWidth,
-        height: 40,
-        ellipsis: true,
-      });
-  }
-
-  const footerY = y + LABEL_HEIGHT - MARGIN - 30;
-
-  doc
-    .font("Helvetica")
-    .fontSize(8)
-    .fillColor("#999999")
-    .text(
-      `Task: ${label.taskId.slice(-8).toUpperCase()}`,
-      innerX,
-      footerY + 10,
-      {
-        width: innerWidth,
-        align: "left",
-      },
-    );
 };
+
+/**
+ * Renders a chunk of labels into a single PDF buffer
+ * using a shared browser instance.
+ */
+const renderChunk = async (
+  browser: Browser,
+  labels: LabelData[],
+  logoBase64: string | null,
+): Promise<Buffer> => {
+  const html = buildHtml(labels, logoBase64);
+  const page = await browser.newPage();
+
+  try {
+    await page.setContent(html, { waitUntil: "networkidle0" });
+
+    const pdfBuffer = await page.pdf({
+      format: "Letter",
+      printBackground: true,
+      margin: { top: "0in", right: "0in", bottom: "0in", left: "0in" },
+    });
+
+    return Buffer.from(pdfBuffer);
+  } finally {
+    await page.close();
+  }
+};
+
+/**
+ * Merges multiple PDF buffers into a single PDF using pdf-lib.
+ */
+const mergePdfBuffers = async (buffers: Buffer[]): Promise<Buffer> => {
+  const mergedDoc = await PDFDocument.create();
+
+  for (const buffer of buffers) {
+    const doc = await PDFDocument.load(buffer);
+    const pages = await mergedDoc.copyPages(doc, doc.getPageIndices());
+    pages.forEach((p) => mergedDoc.addPage(p));
+  }
+
+  const mergedBytes = await mergedDoc.save();
+  return Buffer.from(mergedBytes);
+};
+
+/* ------------------------------------------------------------------ */
+/*  HTML / CSS builder                                                 */
+/* ------------------------------------------------------------------ */
+
+const buildHtml = (labels: LabelData[], logoBase64: string | null): string => {
+  // Split labels into pages of LABELS_PER_PAGE
+  const pages: LabelData[][] = [];
+  for (let i = 0; i < labels.length; i += LABELS_PER_PAGE) {
+    pages.push(labels.slice(i, i + LABELS_PER_PAGE));
+  }
+
+  const pagesHtml = pages
+    .map(
+      (pageLabels, pageIndex) => `
+      <div class="page${pageIndex > 0 ? " page-break" : ""}">
+        ${pageLabels.map((label) => buildLabelHtml(label, logoBase64)).join("")}
+      </div>`,
+    )
+    .join("");
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        ${getStyles()}
+      </style>
+      </head>
+      <body>
+        ${pagesHtml}
+      </body>
+    </html>`;
+};
+
+const buildLabelHtml = (
+  label: LabelData,
+  logoBase64: string | null,
+): string => {
+  const addressParts = [
+    label.deliveryAddress.line1,
+    label.deliveryAddress.line2,
+    [
+      label.deliveryAddress.city,
+      label.deliveryAddress.state,
+      label.deliveryAddress.postalCode,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  ].filter(Boolean);
+
+  console.log(label);
+
+  const formattedDate = formatDate(label.deliveryDate);
+
+  // Compute totals from meals
+  const totals = label.meals.reduce(
+    (acc, meal) => {
+      acc.calories += meal.nutritional?.calories ?? 0;
+      acc.protein += meal.nutritional?.protein ?? 0;
+      acc.carbs += meal.nutritional?.carbs ?? 0;
+      acc.fats += meal.nutritional?.fats ?? 0;
+      return acc;
+    },
+    { calories: 0, protein: 0, carbs: 0, fats: 0 },
+  );
+
+  const mealsRows = label.meals
+    .map(
+      (meal) => `
+      <div class="meal-row">
+        <span class="meal-name">${escapeHtml(meal.mealName)}</span>
+        ${
+          meal.nutritional
+            ? `<span class="meal-macros">
+                <b>${meal.nutritional.calories}</b> kcal&nbsp;&nbsp;
+                <b>${meal.nutritional.protein}g</b> pro&nbsp;&nbsp;
+                <b>${meal.nutritional.carbs}g</b> carbs&nbsp;&nbsp;
+                <b>${meal.nutritional.fats}g</b> fat
+              </span>`
+            : ""
+        }
+      </div>`,
+    )
+    .join("");
+
+  return `
+    <div class="label">
+
+      <!-- ===== TOP HEADER STRIP ===== -->
+      <div class="label-header">
+        <div class="logo-area">
+          ${
+            logoBase64
+              ? `<img class="logo-img" src="${logoBase64}" alt="Logo" />`
+              : `<div class="logo-placeholder">LOGO</div>`
+          }
+        </div>
+
+        <div class="meal-plan-title">${escapeHtml(label.mealPlanName ?? "")}</div>
+
+        <div class="header-badge-area">
+          ${label.routeSequence != null ? `<div class="route-badge-large">#${label.routeSequence}</div>` : ""}
+          ${label.totalBags > 1 ? `<div class="bag-count">${label.bagNumber} / ${label.totalBags}</div>` : ""}
+        </div>
+      </div>
+
+      <!-- ===== CUSTOMER SECTION ===== -->
+      <div class="label-customer">
+        <div class="customer-left">
+          <div class="customer-name">${escapeHtml(label.customerName.toUpperCase())}</div>
+          ${addressParts.map((line) => `<div class="address-line">${escapeHtml(line ?? "")}</div>`).join("")}
+          ${
+            label.specialInstructions
+              ? `<div class="customer-notes-label">Customer Notes</div>
+                 <div class="customer-notes-text">${escapeHtml(label.specialInstructions)}</div>`
+              : ""
+          }
+        </div>
+
+        <div class="customer-right">
+          <div class="delivery-date-text">${escapeHtml(formattedDate)}</div>
+          <div class="delivery-window-badge">${escapeHtml(label.deliveryWindow)}</div>
+          ${label.qrCodeDataUrl ? `<img class="qr-img" src="${label.qrCodeDataUrl}" alt="QR" />` : ""}
+        </div>
+      </div>
+
+      <!-- ===== MEALS + TOTALS SECTION ===== -->
+      <div class="label-meals">
+        <div class="meals-list">
+          ${mealsRows}
+        </div>
+
+        <div class="totals-panel">
+          <div class="total-item">
+            <span class="total-value">${totals.calories.toLocaleString()} kcal</span>
+            <span class="total-label">Calories</span>
+          </div>
+          <div class="total-item">
+            <span class="total-value">${totals.protein} g</span>
+            <span class="total-label">Protein</span>
+          </div>
+          <div class="total-item">
+            <span class="total-value">${totals.carbs} g</span>
+            <span class="total-label">Carbs</span>
+          </div>
+          <div class="total-item">
+            <span class="total-value">${totals.fats} g</span>
+            <span class="total-label">Fats</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== FOOTER ===== -->
+      <div class="label-footer">
+        <span class="allergy-warning">
+          <b>Food Allergy Warning:</b> peanuts, soy, milk, eggs, wheat or fish.
+        </span>
+        <span class="footer-brand">MTG Meal Plan | mtgmealplan.com</span>
+      </div>
+
+    </div>`;
+};
+
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                            */
+/* ------------------------------------------------------------------ */
+
+const loadLogoAsBase64 = (): string | null => {
+  try {
+    const imagePath = path.join(
+      __dirname,
+      "../../../assets",
+      "mtgmeal-logo.png",
+    );
+    if (fs.existsSync(imagePath)) {
+      const data = fs.readFileSync(imagePath);
+      return `data:image/png;base64,${data.toString("base64")}`;
+    }
+  } catch {
+    // ignore – label will render without logo
+  }
+  return null;
+};
+
+const escapeHtml = (str: string): string =>
+  str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 const formatDate = (dateStr: string): string => {
   const date = new Date(dateStr + "T00:00:00");
