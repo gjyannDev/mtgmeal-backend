@@ -50,19 +50,40 @@ agenda_client_1.default.define("backfill missing orders", { concurrency: 5 }, as
                 filter: { subscriptionId: sub._id, deliveryDate },
                 options: { lean: true },
             });
-            if (existing)
+            // Only skip if an existing order already has meals filled.
+            // If the order exists but meals are empty (created earlier), we should
+            // allow backfill to populate the meals.
+            if (existing &&
+                Array.isArray(existing.meals) &&
+                existing.meals.length > 0)
                 continue;
-            // Re-run order creation for just this date (no session here; or wrap with BaseService.withTransaction if needed)
+            // Find the matching kitchenDate for this deliveryDate
+            const dateIndex = (sub.deliveryDates ?? []).indexOf(deliveryDate);
+            const kitchenDate = (sub.kitchenDates ?? [])[dateIndex] ?? deliveryDate;
+            // Pass only the single missing date so createOrdersService processes just this one
+            const singleDateSub = {
+                ...sub,
+                deliveryDates: [deliveryDate],
+                kitchenDates: [kitchenDate],
+            };
             await orderService.createOrdersService({
-                subscriptionData: sub,
+                subscriptionData: singleDateSub,
                 saleTransactionData: {
                     _id: sub.saleTransactionId,
+                    addressId: sub.addressId,
                     paymentIntentId: "backfill",
                 },
-                sessionData: { metadata: {}, line_items: [] },
+                sessionData: {
+                    metadata: {
+                        mealsPerDay: sub.mealsPerday,
+                        calories: sub.calories,
+                        deliveryArea: sub.deliveryArea ?? "",
+                        customerNotes: sub.customerNotes ?? "",
+                    },
+                    line_items: [],
+                },
                 session: null,
             });
-            // CreateOrdersService will skip if menu missing; otherwise it will create the order
         }
     }
 });

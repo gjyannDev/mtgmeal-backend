@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.StockAlertSummarySchema = exports.PaginatedNotificationQuerySchema = exports.AggregatedIngredientSchema = exports.DeductKitchenStockSchema = exports.MacrosByMealIdQuerySchema = exports.UpdateMealPlanMealSchema = exports.CreateMealPlanMealSchema = exports.UpdateMealCategorySchema = exports.CreateMealCategorySchema = exports.PaginatedMealCategoryQuerySchema = exports.MealCategorySchema = exports.UpdateMealSchema = exports.CreateMealSchema = exports.PaginatedMealQuerySchema = exports.MealSchema = exports.NutritionalSchema = exports.IngredientEntrySchema = exports.PaginatedItemQuerySchema = exports.UpdateItemSchema = exports.CreateItemSchema = exports.ItemSchema = exports.ItemUnitSchema = void 0;
+exports.MealOptionsQuerySchema = exports.StockAdjustmentSchema = exports.StockAlertSummarySchema = exports.PaginatedNotificationQuerySchema = exports.AggregatedIngredientSchema = exports.DeductKitchenStockSchema = exports.MacrosByMealIdQuerySchema = exports.UpdateMealPlanMealSchema = exports.CreateMealPlanMealSchema = exports.UpdateMealCategorySchema = exports.CreateMealCategorySchema = exports.PaginatedMealCategoryQuerySchema = exports.MealCategorySchema = exports.UpdateMealSchema = exports.CreateMealSchema = exports.PaginatedMealQuerySchema = exports.MealSchema = exports.NutritionalSchema = exports.IngredientEntrySchema = exports.PaginatedItemQuerySchema = exports.UpdateItemSchema = exports.CreateItemSchema = exports.ItemSchema = exports.ItemUnitSchema = void 0;
 const mongoose_1 = require("mongoose");
 const zod_1 = __importDefault(require("zod"));
 const inventory_types_1 = require("./types/inventory.types");
@@ -210,4 +210,16 @@ exports.StockAlertSummarySchema = common_schema_1.PaginationQuerySchema.extend({
         .union([zod_1.default.literal("true"), zod_1.default.literal("false"), zod_1.default.boolean()])
         .transform((val) => val === "true" || val === true)
         .optional(),
+});
+// Stock Adjustment
+exports.StockAdjustmentSchema = zod_1.default.object({
+    itemId: common_schema_1.ObjectIdSchema,
+    type: zod_1.default.enum(["stock_in", "stock_out"]),
+    quantity: zod_1.default.number().positive("Quantity must be greater than 0."),
+    reason: zod_1.default.string().min(1, "Reason is required.").trim(),
+    notes: zod_1.default.string().optional(),
+});
+// Meal Options
+exports.MealOptionsQuerySchema = zod_1.default.object({
+    slot: zod_1.default.enum(["breakfast", "snack", "meal1", "meal2", "meal3"]).optional(),
 });

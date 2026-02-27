@@ -201,7 +201,7 @@ class InventoryController {
         });
         this.getItemOptionsController = (0, catchError_utils_1.default)(async (req, res) => {
             const options = {
-                select: "_id itemName createdAt",
+                select: "_id itemName unit createdAt",
             };
             const getItemOptions = await this.inventoryService.getItemOptions({
                 filter: {},
@@ -265,9 +265,16 @@ class InventoryController {
             return response_utils_1.default.ok(res, macros);
         });
         this.getMealOptionsController = (0, catchError_utils_1.default)(async (req, res) => {
-            const getMealOptions = await this.inventoryService.getMealOptions();
+            const { slot } = req.query;
+            const getMealOptions = await this.inventoryService.getMealOptions(slot);
             (0, appAssert_utils_1.default)(getMealOptions, httpStatusCode_1.NOT_FOUND, "Failed to get all of meals for options.");
             return response_utils_1.default.ok(res, getMealOptions);
+        });
+        this.adjustStockController = (0, catchError_utils_1.default)(async (req, res) => {
+            const data = req.body;
+            const { updatedItem, adjustmentLog } = await this.inventoryService.adjustStock(data);
+            logs_utils_1.logger.info("Stock adjustment processed item=%s type=%s quantity=%d", updatedItem?.id, adjustmentLog?.type, adjustmentLog?.quantity);
+            return response_utils_1.default.ok(res, { updatedItem, adjustmentLog });
         });
     }
 }

@@ -5,7 +5,10 @@ import UserRepository from "@/modules/user/repository/user.repository";
 import DeliveryAreaRepository from "@/modules/user/repository/delivery-area.repository";
 import AddressRepository from "@/modules/user/repository/address.repository";
 import { validateRequest } from "@/middleware/validate-request.middleware";
-import { ParamsAddressIdSchema } from "@/shared/schema/common.schema";
+import {
+  ParamsAddressIdSchema,
+  QueryAddressIdSchema,
+} from "@/shared/schema/common.schema";
 import { UpdateAddressSchema } from "@/modules/user/user.schema";
 
 const userRouter = Router();
@@ -39,6 +42,13 @@ userRouter.patch(
     body: UpdateAddressSchema,
   }),
   userController.updateAddressController,
+);
+userRouter.delete(
+  "/address/delete",
+  validateRequest({
+    query: QueryAddressIdSchema,
+  }),
+  userController.deleteAddressController,
 );
 
 userRouter.get("/customers", userController.getAllCustomersController);

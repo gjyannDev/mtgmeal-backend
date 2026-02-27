@@ -43,4 +43,11 @@ export const highProteinSlotMap: Record<number, MenuSlots[]> = {
     MenuSlots.MealThree,
     MenuSlots.MealThree,
   ],
+  5: [
+    MenuSlots.Breakfast,
+    MenuSlots.MealOne,
+    MenuSlots.MealTwo,
+    MenuSlots.MealThree,
+    MenuSlots.MealThree,
+  ],
 };

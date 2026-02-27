@@ -28,6 +28,9 @@ const HealthProfileSchema = new Schema(
       required: true,
     },
     dietaryRestrictions: { type: String, default: "" },
+    allergyTags: { type: [String], default: [] },
+    dietaryFlags: { type: [String], default: [] },
+    exclusionNotes: { type: String, default: "" },
   },
   { _id: false },
 );

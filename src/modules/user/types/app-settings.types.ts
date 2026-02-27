@@ -39,6 +39,7 @@ export interface IBusinessInfo {
 export interface ISubscriptionSettings {
   maxActiveSubscriptionsPerWeek: number;
   allowNewSubscriptions: boolean;
+  subscriptionCutoffTime: string; // Format: "HH:mm" (e.g., "03:00")
 }
 
 // App Settings Types

@@ -30,6 +30,7 @@ export interface ICancellationRequest {
   totalAmount: number;
   amountUsed: number;
   refundAmount: number;
+  cancellationFee: number;
   paymentId: string;
   status: CancellationRequestStatus;
   processedAt?: Date;
@@ -65,7 +66,8 @@ export type ProcessCancellationRequestParams = {
   requestId: string;
   status: CancellationRequestStatus;
   adminNotes?: string;
-  processedBy: string;
+  /** Pass null when the action is performed automatically by the system (e.g. auto-approve job). */
+  processedBy: string | null;
 };
 
 export type GetCancellationRequestsParams = {
@@ -80,5 +82,6 @@ export type RefundCalculation = {
   daysRemaining: number;
   totalAmount: number;
   amountUsed: number;
+  cancellationFee: number;
   refundAmount: number;
 };

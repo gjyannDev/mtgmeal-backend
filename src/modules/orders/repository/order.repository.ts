@@ -15,7 +15,15 @@ export default class OrderRepository extends BaseRepository<IOrderDocument> {
     kitchenDateISO,
     deliveryArea,
     deliveryWindow,
+    customerNotes,
   }: AggregateIngredientParams): Promise<AggregatedReturnedPromiseData[]> {
+    const customerNotesFilter =
+      customerNotes === "with_notes"
+        ? { $nin: [null, ""] }
+        : customerNotes === "without_notes"
+          ? { $in: [null, ""] }
+          : undefined;
+
     const aggregatedIng = await this.model.aggregate([
       {
         $match: buildMatchStage({
@@ -23,10 +31,23 @@ export default class OrderRepository extends BaseRepository<IOrderDocument> {
           deliveryArea,
           deliveryWindow,
           orderStatus: { $ne: OrderStatus.Cancelled },
+          ...(customerNotesFilter
+            ? { customerNotes: customerNotesFilter }
+            : {}),
         }),
       },
       { $unwind: "$meals" },
       { $unwind: "$meals.snapshot.ingredients" },
+      {
+        // Normalize the stored unit to lowercase before grouping so that
+        // case variations (e.g. "PC" vs "pc") don't produce separate groups
+        // and inflate/deflate the aggregated totals.
+        $addFields: {
+          "meals.snapshot.ingredients.unit": {
+            $toLower: "$meals.snapshot.ingredients.unit",
+          },
+        },
+      },
       {
         $group: {
           _id: {

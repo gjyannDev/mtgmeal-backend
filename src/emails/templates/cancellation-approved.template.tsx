@@ -10,6 +10,7 @@ import {
   Text,
 } from "@react-email/components";
 import type { CancellationApprovedProps } from "../email.types";
+import { formatCurrencyAmount } from "@/utils/utils";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CSSProperties = Record<string, any>;
@@ -46,7 +47,8 @@ export const CancellationApprovedTemplate = ({
             {refundDays !== 1 ? "s" : ""}
           </Text>
           <Text style={infoText}>
-            <strong>Refund Amount:</strong> ₱{refundAmount.toLocaleString()}
+            <strong>Refund Amount:</strong> ₱
+            {formatCurrencyAmount(refundAmount)}
           </Text>
         </Section>
         <Text style={paragraph}>

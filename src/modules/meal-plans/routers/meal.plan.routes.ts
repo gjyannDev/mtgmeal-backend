@@ -5,8 +5,11 @@ import MealPlanController from "../controllers/meal.plan.controller";
 import {
   CreateMealPlanCategorySchema,
   CreateWeeklyMenuSchema,
+  FullUpdateWeeklyMenuSchema,
   PaginatedWeeklyMenuQuerySchema,
+  UpdateMealPlanCategorySchema,
   UpdateWeeklyMenuValueTypes,
+  ChatbotQuestionSchema,
 } from "../meal.plan.schema";
 import MealPlanService from "../services/meal.plan.services";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
@@ -19,7 +22,7 @@ const weeklyMenuRepository = new WeeklyMenuRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
-  weeklyMenuRepository
+  weeklyMenuRepository,
 );
 const mealPlanController = new MealPlanController(mealPlanService);
 
@@ -29,45 +32,75 @@ mealPlanRouter.post(
   validateRequest({
     body: CreateMealPlanCategorySchema,
   }),
-  mealPlanController.createMealPlanController
+  mealPlanController.createMealPlanController,
 );
 mealPlanRouter.post(
   "/weekly-menu",
   validateRequest({
     body: CreateWeeklyMenuSchema,
   }),
-  mealPlanController.createWeeklyMenuController
+  mealPlanController.createWeeklyMenuController,
 );
 
 //Patch
+mealPlanRouter.patch(
+  "/meal-plan-categories/:id/update",
+  validateRequest({
+    body: UpdateMealPlanCategorySchema,
+    params: ParamsIdSchema,
+  }),
+  mealPlanController.updateMealPlanCategoryController,
+);
+mealPlanRouter.patch(
+  "/meal-plan-categories/:id/delete",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  mealPlanController.deleteMealPlanCategoryController,
+);
 mealPlanRouter.patch(
   "/weekly-menu/:id",
   validateRequest({
     body: UpdateWeeklyMenuValueTypes,
     params: ParamsIdSchema,
   }),
-  mealPlanController.updateWeeklyMenuController
+  mealPlanController.updateWeeklyMenuController,
+);
+mealPlanRouter.patch(
+  "/weekly-menu/:id/full-update",
+  validateRequest({
+    body: FullUpdateWeeklyMenuSchema,
+    params: ParamsIdSchema,
+  }),
+  mealPlanController.fullUpdateWeeklyMenuController,
 );
 
 //Get
 mealPlanRouter.get(
   "/meal-plan-categories/get-all",
-  mealPlanController.getMealPlanCategoryController
+  mealPlanController.getMealPlanCategoryController,
 );
 mealPlanRouter.get(
   "/meal-plan-categories/get-options",
-  mealPlanController.getAllMealPlanCategoryOptionsController
+  mealPlanController.getAllMealPlanCategoryOptionsController,
 );
 mealPlanRouter.get(
   "/meal-plan-categories/:id",
-  mealPlanController.getMealPlanCategoryByIdController
+  mealPlanController.getMealPlanCategoryByIdController,
 );
 mealPlanRouter.get(
   "/weekly-menu/menus",
   validateRequest({
     query: PaginatedWeeklyMenuQuerySchema,
   }),
-  mealPlanController.getWeeklyMenuTableDataController
+  mealPlanController.getWeeklyMenuTableDataController,
+);
+mealPlanRouter.get(
+  "/weekly-menu/:id",
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  mealPlanController.getWeeklyMenuByIdController,
 );
 
 //Soft delete
@@ -76,13 +109,22 @@ mealPlanRouter.patch(
   validateRequest({
     params: ParamsIdSchema,
   }),
-  mealPlanController.deleteWeeklyMenuController
+  mealPlanController.deleteWeeklyMenuController,
 );
 
 //Testing
 mealPlanRouter.get(
   "/weekly-menu/day-slots",
-  mealPlanController.getPublishedDaySlotsController
+  mealPlanController.getPublishedDaySlotsController,
+);
+
+// Chatbot
+mealPlanRouter.post(
+  "/chatbot/ask",
+  validateRequest({
+    body: ChatbotQuestionSchema,
+  }),
+  mealPlanController.chatbotQuestionController,
 );
 
 export default mealPlanRouter;

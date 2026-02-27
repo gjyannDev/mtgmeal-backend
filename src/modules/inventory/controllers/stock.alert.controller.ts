@@ -22,7 +22,6 @@ export default class StockAlertController {
       "Manual stock check complete checked=%d created=%d updated=%d",
       result.checked,
       result.alertsCreated,
-      result.alertsUpdated,
     );
 
     return response.ok(res, result);

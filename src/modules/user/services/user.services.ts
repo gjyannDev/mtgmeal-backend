@@ -3,7 +3,7 @@ import {
   FindOneParams,
 } from "@/shared/types/db-types";
 import mongoose from "mongoose";
-import { BAD_REQUEST } from "../../../constants/httpStatusCode";
+import { BAD_REQUEST, NOT_FOUND } from "../../../constants/httpStatusCode";
 import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
 import AddressRepository from "../repository/address.repository";
@@ -201,6 +201,13 @@ export default class UserService {
     appAssert(updateAddress, BAD_REQUEST, "Failed to update");
 
     return updateAddress;
+  };
+
+  deleteAddress = async (addressId: string | mongoose.Types.ObjectId) => {
+    const deletedAddress = this.addressCrud.deleteById({ id: addressId });
+    appAssert(deletedAddress, NOT_FOUND, "Address not found.");
+
+    return deletedAddress;
   };
 
   getAllCustomers = async (params: { page: number; limit: number }) => {

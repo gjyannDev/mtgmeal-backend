@@ -33,6 +33,7 @@ const CancellationRequestSchema = new mongoose.Schema<
     totalAmount: { type: Number, required: true },
     amountUsed: { type: Number, required: true },
     refundAmount: { type: Number, required: true },
+    cancellationFee: { type: Number, required: true, default: 0 },
     paymentId: { type: String, required: true },
     status: {
       type: String,

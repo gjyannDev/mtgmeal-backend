@@ -28,6 +28,9 @@ export const healthProfileSchema = z.object({
     message: "Please select a valid fitness goal",
   }),
   dietaryRestrictions: z.string().max(500).optional(),
+  allergyTags: z.array(z.string()).default([]),
+  dietaryFlags: z.array(z.string()).default([]),
+  exclusionNotes: z.string().max(500).optional(),
 });
 
 export const saveHealthProfileSchema = z.object({

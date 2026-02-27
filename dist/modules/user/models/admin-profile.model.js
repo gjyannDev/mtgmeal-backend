@@ -15,6 +15,5 @@ const AdminProfileSchema = new mongoose_1.default.Schema({
     phoneNumber: { type: String, default: "" },
     isActive: { type: Boolean, default: true },
 }, { timestamps: true });
-AdminProfileSchema.index({ userId: 1 });
 const AdminProfile = mongoose_1.default.model("AdminProfile", AdminProfileSchema);
 exports.default = AdminProfile;

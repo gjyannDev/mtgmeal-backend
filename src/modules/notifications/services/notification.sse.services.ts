@@ -3,6 +3,7 @@ import { Response } from "express";
 import NotificationModel from "../models/notification.model";
 import {
   INotificationDocument,
+  NotificationCategory,
   NotificationRecipientType,
 } from "../types/notification.types";
 import mongoose from "mongoose";
@@ -92,6 +93,11 @@ export default class NotificationSSEService {
             notification.recipientType === NotificationRecipientType.AllAdmins
           ) {
             this.sendToAllAdmins(notification);
+
+            // Also send stock alerts to kitchen staff
+            if (notification.category === NotificationCategory.Stock) {
+              this.sendStockAlertToKitchen(notification);
+            }
           }
         } catch (error) {
           console.error("Error processing notification change:", error);
@@ -366,6 +372,34 @@ export default class NotificationSSEService {
     });
 
     console.log(`Notification sent to ${adminCount} admin client(s)`);
+  }
+
+  /**
+   * Send stock alert notification to all kitchen clients
+   */
+  private sendStockAlertToKitchen(notification: INotificationDocument) {
+    let kitchenCount = 0;
+
+    this.clients.forEach((userClients) => {
+      const kitchenClients = userClients.filter(
+        (c) => c.userRole === "kitchen",
+      );
+
+      if (kitchenClients.length > 0) {
+        kitchenCount += kitchenClients.length;
+
+        const data = {
+          type: "notification",
+          data: this.serializeNotification(notification),
+        };
+
+        kitchenClients.forEach((client) => {
+          this.sendToClient(client.response, data);
+        });
+      }
+    });
+
+    console.log(`Stock alert sent to ${kitchenCount} kitchen client(s)`);
   }
 
   /**

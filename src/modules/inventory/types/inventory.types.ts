@@ -52,6 +52,7 @@ export interface IMeals {
   mealName: string;
   mealCategoryId: mongoose.Types.ObjectId;
   ingredientEntry: IMealIngredient[];
+  allergenTags: string[];
   isDeleted: boolean;
   deletedAt: Date;
 }
@@ -75,22 +76,24 @@ export interface IMealCategory {
 export interface IMealCategoryMethods {}
 
 export interface IMealCategoryDocument
-  extends IMealCategory,
-    Document,
-    IMealCategoryMethods {
+  extends IMealCategory, Document, IMealCategoryMethods {
   _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface IMealCategoryModel
-  extends Model<IMealCategoryDocument, {}, IMealCategoryMethods> {}
+export interface IMealCategoryModel extends Model<
+  IMealCategoryDocument,
+  {},
+  IMealCategoryMethods
+> {}
 
 // Kitchen Stock Types
 export type AggregateIngredientParams = {
   kitchenDateISO: string;
   deliveryArea?: string;
   deliveryWindow?: string;
+  customerNotes?: string; // "with_notes" | "without_notes" | undefined
 };
 
 /**
@@ -112,7 +115,7 @@ export interface TwoWeekForecastResult {
   // Calculations
   safetyBuffer: number; // 20% of twoWeekDemand
   totalNeeded: number; // twoWeekDemand + safetyBuffer
-  shortage: number; // currentStock - totalNeeded (negative = short)
+  shortage: number; // totalNeeded - currentStock (positive = short)
 
   // Recommendations
   recommendedOrder: number; // Suggested quantity to order

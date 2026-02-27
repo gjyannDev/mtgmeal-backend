@@ -19,6 +19,7 @@ const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const inventory_deduction_repository_1 = __importDefault(require("../../../modules/inventory/repository/inventory.deduction.repository"));
 const kitchen_stock_repository_1 = __importDefault(require("../../../modules/inventory/repository/kitchen.stock.repository"));
 const kitchen_stock_services_1 = __importDefault(require("../../../modules/inventory/services/kitchen.stock.services"));
+const stock_adjustment_repository_1 = __importDefault(require("../../../modules/inventory/repository/stock-adjustment.repository"));
 const itemRepository = new item_repository_1.default();
 const mealRepository = new meal_repository_1.default();
 const mealCategoryRepository = new meal_category_repository_1.default();
@@ -26,6 +27,7 @@ const mealPlanMealRepository = new meal_plan_meal_repository_1.default();
 const orderRepository = new order_repository_1.default();
 const kitchenStockRepository = new kitchen_stock_repository_1.default();
 const inventoryDeductionRepository = new inventory_deduction_repository_1.default();
+const stockAdjustmentRepository = new stock_adjustment_repository_1.default();
 const kitchenStockService = new kitchen_stock_services_1.default(kitchenStockRepository, itemRepository, orderRepository, inventoryDeductionRepository);
 class OrderService {
     constructor(orderRepository, subscriptionRepository, mealPlanService, kitchenStockRepository) {
@@ -35,7 +37,7 @@ class OrderService {
         this.kitchenStockRepository = kitchenStockRepository;
         this.createOrdersService = async ({ subscriptionData, saleTransactionData, sessionData, session, }) => {
             const metaData = sessionData.metadata;
-            const inventoryService = new inventory_services_1.default(itemRepository, mealRepository, mealCategoryRepository, mealPlanMealRepository);
+            const inventoryService = new inventory_services_1.default(itemRepository, mealRepository, mealCategoryRepository, mealPlanMealRepository, stockAdjustmentRepository);
             const orders = [];
             // Dates
             const deliveryDates = subscriptionData.deliveryDates;
@@ -58,7 +60,8 @@ class OrderService {
                 if (subscriptionData.mealPlanName === "High Protein Plan") {
                     selectedMealsPerDay = (0, meal_plan_utils_1.pickSlotsForMealsPerDayHighProteinPlan)(daySlots, mealsPerDay);
                 }
-                else if (subscriptionData.mealPlanName === "Life Style Plan") {
+                else {
+                    // Default to Life Style Plan slot picking for all other plans
                     selectedMealsPerDay = (0, meal_plan_utils_1.pickSlotsForMealsPerDayLifeStylePlan)(daySlots, mealsPerDay);
                 }
                 const meals = await Promise.all(selectedMealsPerDay.map(async (s) => ({
@@ -98,7 +101,7 @@ class OrderService {
             }
             return orders;
         };
-        this.getTableOrdersData = async ({ kitchenDate, deliveryArea, deliveryWindow, pageIndex, pageSize, }) => {
+        this.getTableOrdersData = async ({ kitchenDate, deliveryArea, deliveryWindow, customerNotes, pageIndex, pageSize, }) => {
             const query = {
                 orderStatus: {
                     $nin: [
@@ -117,8 +120,14 @@ class OrderService {
             if (deliveryWindow && typeof deliveryWindow === "string") {
                 query.deliveryWindow = deliveryWindow;
             }
+            if (customerNotes === "with_notes") {
+                query.customerNotes = { $nin: [null, ""] };
+            }
+            else if (customerNotes === "without_notes") {
+                query.customerNotes = { $in: [null, ""] };
+            }
             const options = {
-                select: "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea",
+                select: "saleTransactionId mealPlanName orderStatus deliveryType deliveryWindow createdAt updatedAt kitchenDate deliveryDate deliveryArea customerNotes",
                 populate: {
                     path: "saleTransactionId",
                     select: "customerName",
@@ -217,6 +226,16 @@ class OrderService {
             return {
                 orders,
             };
+        };
+        /**
+         * Returns active subscription counts grouped by week start date (Monday),
+         * only for weeks from today onward.
+         */
+        this.getActiveSubscriptionCountsByWeek = async () => {
+            const now = new Date();
+            // Start from the beginning of today
+            now.setHours(0, 0, 0, 0);
+            return this.subscriptionRepository.countActiveSubscriptionsByWeek(now);
         };
         this.cancelSubscription = async (subscriptionId) => {
             // Update subscription status to cancelled

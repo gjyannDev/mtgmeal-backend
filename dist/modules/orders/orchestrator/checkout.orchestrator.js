@@ -43,6 +43,8 @@ const orderService = new orders_services_1.default(orderRepository, subscription
 const handleCheckoutProcessPaid = async ({ sessionData, paymentEventId, paymentId, }) => {
     const session = await mongoose_1.default.startSession();
     try {
+        // Guard: metadata must be present (PayMongo webhook payloads omit it)
+        (0, appAssert_utils_1.default)(sessionData?.metadata, httpStatusCode_1.BAD_REQUEST, "Checkout session metadata is missing — cannot process payment");
         const result = await session.withTransaction(async () => {
             // 1) Save sale transaction (upsert)
             const { transaction: saleTransaction, created } = await salesService.SaveSaleTransactionService({
@@ -88,7 +90,6 @@ const handleCheckoutProcessPaid = async ({ sessionData, paymentEventId, paymentI
                         console.error(error);
                 }
                 catch (notifError) {
-                    // Log but don't fail transaction if notification fails
                     logs_utils_1.logger.warn("Failed to create subscription notification: %s", notifError?.message ?? notifError);
                 }
             }

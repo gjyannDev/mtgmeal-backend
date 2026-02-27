@@ -15,7 +15,7 @@ class OrderController {
             const result = order_schema_1.PaginatedDKVQuerySchema.safeParse(req.query);
             (0, appAssert_utils_1.default)(result.success, httpStatusCode_1.NOT_FOUND, "Result failed.");
             const { pageIndex, pageSize, filter, sort } = result.data;
-            const { kitchenDate, deliveryArea, deliveryWindow } = filter ?? {};
+            const { kitchenDate, deliveryArea, deliveryWindow, customerNotes } = filter ?? {};
             if (!kitchenDate) {
                 return res.status(httpStatusCode_1.OK).json({
                     rows: [],
@@ -26,6 +26,7 @@ class OrderController {
                 kitchenDate,
                 deliveryArea,
                 deliveryWindow,
+                customerNotes,
                 pageIndex,
                 pageSize,
             });
@@ -48,6 +49,10 @@ class OrderController {
             (0, appAssert_utils_1.default)(subscriptionId, httpStatusCode_1.NOT_FOUND, "Subscription ID is Missing.");
             const subscription = await this.orderService.cancelSubscription(subscriptionId);
             return response_utils_1.default.ok(res, subscription, "Subscription cancelled successfully");
+        });
+        this.getActiveSubscriptionCountsByWeekController = (0, catchError_utils_1.default)(async (_req, res) => {
+            const counts = await this.orderService.getActiveSubscriptionCountsByWeek();
+            return response_utils_1.default.ok(res, counts);
         });
         this.getAllSubscriptionsWithUsersController = (0, catchError_utils_1.default)(async (req, res) => {
             const page = parseInt(req.query.page) || 1;

@@ -12,6 +12,7 @@ import { OK } from "./constants/httpStatusCode";
 import authenticate from "./middleware/authenticate.middleware";
 import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
+import authKitchenRouter from "./modules/auth/routers/auth.kitchen.routes";
 import authRouter from "./modules/auth/routers/auth.routes";
 import inventoryRouter from "./modules/inventory/routers/inventory.routes";
 import mealPlanRouter from "./modules/meal-plans/routers/meal.plan.routes";
@@ -29,6 +30,7 @@ import customerFeedbackRouter from "./modules/user/routers/customer-feedback.rou
 import appSettingsRouter from "./modules/user/routers/app-settings.routes";
 import "./queues/jobs";
 import agenda from "./queues/agenda.client";
+import Agendash from "agendash";
 import { customColoredFormat } from "./utils/logs.utils";
 import { registerSchedules } from "@/queues/schedules";
 import notificationRouter from "@/modules/notifications/routers/notification.routes";
@@ -41,14 +43,21 @@ import {
 const app = express();
 const SHUTDOWN_TIMEOUT_MS = 10000;
 
+// Trust the first proxy (e.g. Nginx) so req.protocol / req.hostname
+// reflect the real client values via X-Forwarded-* headers.
+if (NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
 let server: ReturnType<typeof app.listen> | undefined;
 
-// Called before adding the express.json middleware
 app.post(
   "/api/payment/webhooks/paymongo",
   express.raw({ type: "application/json" }),
   paymentWebhookController,
 );
+
+app.use("/dash", Agendash(agenda));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -78,6 +87,7 @@ app.use(morgan(customColoredFormat as any));
 
 app.use("/api/auth", authRouter);
 app.use("/api/auth/admin", authAdminRouter);
+app.use("/api/auth/kitchen", authKitchenRouter);
 app.use("/api/auth/rider", riderAdminRouter);
 app.use("/api/user", authenticate, userRouter);
 app.use("/api/user-management", userManagementRouter);
@@ -113,6 +123,7 @@ async function initAgenda() {
   await registerSchedules();
 
   console.log("Agenda scheduler started");
+  console.log(agenda._definitions);
 }
 
 async function initSSE() {

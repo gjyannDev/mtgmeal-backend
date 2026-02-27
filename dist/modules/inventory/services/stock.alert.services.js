@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const luxon_1 = require("luxon");
+const mongoose_1 = __importDefault(require("mongoose"));
 const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
@@ -33,7 +34,6 @@ class StockAlertService {
         console.log("Starting stock alert check...");
         const forecasts = await this.twoWeekForecastService.calculateAllItemsForecasts(params);
         let alertsCreated = 0;
-        let alertsUpdated = 0;
         let alertsDismissed = 0;
         const newNotifications = [];
         for (const forecast of forecasts) {
@@ -46,26 +46,38 @@ class StockAlertService {
                     ? notification_types_1.NotificationType.Critical
                     : notification_types_1.NotificationType.TwoWeekForecast;
                 if (existingNotification) {
-                    const updated = await this.notificationCrud.updateOne({
+                    // Dismiss the old notification silently first,
+                    // then create a fresh one so the MongoDB change stream
+                    // fires an "insert" event — SSE only delivers on inserts.
+                    await this.notificationCrud.updateOne({
                         filter: { _id: existingNotification._id },
                         update: {
                             $set: {
-                                "metadata.currentStock": forecast.currentStock,
-                                "metadata.twoWeekDemand": forecast.twoWeekDemand,
-                                "metadata.safetyBuffer": forecast.safetyBuffer,
-                                "metadata.totalNeeded": forecast.totalNeeded,
-                                "metadata.shortage": forecast.shortage,
-                                "metadata.recommendedOrder": forecast.recommendedOrder,
-                                priority: forecast.priority,
-                                "metadata.daysUntilStockout": forecast.daysUntilStockout,
-                                "metadata.ordersAffected": forecast.ordersAffected,
-                                message,
-                                type: notificationType,
+                                status: notification_types_1.NotificationStatus.Dismissed,
+                                dismissedAt: new Date(),
                             },
                         },
                     });
-                    if (updated)
-                        alertsUpdated++;
+                    const notification = await this.stockNotificationHandler.createStockAlert({
+                        itemId: forecast.itemId,
+                        itemName: forecast.itemName,
+                        notificationType,
+                        status: notification_types_1.NotificationStatus.Unread,
+                        priority: forecast.priority,
+                        currentStock: forecast.currentStock,
+                        twoWeekDemand: forecast.twoWeekDemand,
+                        safetyBuffer: forecast.safetyBuffer,
+                        totalNeeded: forecast.totalNeeded,
+                        shortage: forecast.shortage,
+                        recommendedOrder: forecast.recommendedOrder,
+                        unit: forecast.unit,
+                        daysUntilStockout: forecast.daysUntilStockout,
+                        ordersAffected: forecast.ordersAffected,
+                        message,
+                        previousPriority: existingNotification.priority,
+                    });
+                    newNotifications.push(notification);
+                    alertsCreated++;
                 }
                 else {
                     const notification = await this.stockNotificationHandler.createStockAlert({
@@ -103,11 +115,10 @@ class StockAlertService {
                 alertsDismissed++;
             }
         }
-        console.log(`Stock alert check complete: ${forecasts.length} items checked, ${alertsCreated} created, ${alertsUpdated} updated, ${alertsDismissed} dismissed`);
+        console.log(`Stock alert check complete: ${forecasts.length} items checked, ${alertsCreated} created, ${alertsDismissed} dismissed`);
         return {
             checked: forecasts.length,
             alertsCreated,
-            alertsUpdated,
             alertsDismissed,
             notifications: newNotifications,
         };
@@ -185,7 +196,8 @@ class StockAlertService {
     async dismissAllForItem(itemId) {
         return this.notificationCrud.updateMany({
             filter: {
-                itemId,
+                "metadata.itemId": new mongoose_1.default.Types.ObjectId(itemId),
+                category: notification_types_1.NotificationCategory.Stock,
                 status: { $ne: notification_types_1.NotificationStatus.Dismissed },
             },
             update: {

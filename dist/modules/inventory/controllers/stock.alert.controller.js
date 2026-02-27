@@ -16,7 +16,7 @@ class StockAlertController {
         this.manualStockCheck = (0, catchError_utils_1.default)(async (req, res) => {
             logs_utils_1.logger.info("Manual stock check triggered by admin");
             const result = await this.stockAlertService.checkAndCreateStockAlerts();
-            logs_utils_1.logger.info("Manual stock check complete checked=%d created=%d updated=%d", result.checked, result.alertsCreated, result.alertsUpdated);
+            logs_utils_1.logger.info("Manual stock check complete checked=%d created=%d updated=%d", result.checked, result.alertsCreated);
             return response_utils_1.default.ok(res, result);
         });
         this.getAllForecasts = (0, catchError_utils_1.default)(async (req, res) => {

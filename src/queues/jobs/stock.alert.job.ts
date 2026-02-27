@@ -6,7 +6,6 @@ import ItemRepository from "@/modules/inventory/repository/item.repository";
 import OrderRepository from "@/modules/orders/repository/order.repository";
 import TwoWeekForecastService from "@/modules/inventory/services/two-week.forecast.services";
 import StockAlertService from "@/modules/inventory/services/stock.alert.services";
-import { DateTime } from "luxon";
 import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 import NotificationRepository from "@/modules/notifications/repository/notification.repository";
 import NotificationService from "@/modules/notifications/services/notification.services";
@@ -64,16 +63,6 @@ const stockAlertService = new StockAlertService(
  */
 agenda.define("check stock alerts", { concurrency: 1 }, async (job: Job) => {
   const startTime = Date.now();
-  const now = DateTime.now().setZone("Asia/Manila");
-  const nextRunAt = job.attrs.nextRunAt
-    ? DateTime.fromJSDate(job.attrs.nextRunAt).setZone("Asia/Manila")
-    : null;
-
-  // Skip if this run is more than 1 minute late
-  if (nextRunAt && nextRunAt < now.minus({ minutes: 1 })) {
-    console.log("Skipped delayed stock alert run");
-    return;
-  }
 
   console.log("=".repeat(60));
   console.log("Stock Alert Check Started");
@@ -92,7 +81,6 @@ agenda.define("check stock alerts", { concurrency: 1 }, async (job: Job) => {
     console.log(`Duration: ${duration}ms`);
     console.log(`Items Checked: ${result.checked}`);
     console.log(`Alerts Created: ${result.alertsCreated}`);
-    console.log(`Alerts Updated: ${result.alertsUpdated}`);
     console.log(`Alerts Dismissed: ${result.alertsDismissed}`);
     console.log("=".repeat(60) + "\n");
 

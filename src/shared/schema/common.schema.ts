@@ -31,6 +31,10 @@ export const ParamsAddressIdSchema = z.object({
   addressId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
 });
 
+export const QueryAddressIdSchema = z.object({
+  addressId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
+});
+
 export const ParamsTaskIdSchema = z.object({
   taskId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId"),
 });

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { NOT_FOUND } from "../../../constants/httpStatusCode";
+import { BAD_REQUEST, NOT_FOUND } from "../../../constants/httpStatusCode";
 import appAssert from "../../../utils/appAssert.utils";
 import { logger } from "../../../utils/logs.utils";
 import { HandleCheckoutProccessParams } from "../../payments/types/payment.types";
@@ -59,6 +59,13 @@ export const handleCheckoutProcessPaid = async ({
   const session = await mongoose.startSession();
 
   try {
+    // Guard: metadata must be present (PayMongo webhook payloads omit it)
+    appAssert(
+      sessionData?.metadata,
+      BAD_REQUEST,
+      "Checkout session metadata is missing — cannot process payment",
+    );
+
     const result = await session.withTransaction(
       async () => {
         // 1) Save sale transaction (upsert)
@@ -115,7 +122,6 @@ export const handleCheckoutProcessPaid = async ({
 
             if (error) console.error(error);
           } catch (notifError) {
-            // Log but don't fail transaction if notification fails
             logger.warn(
               "Failed to create subscription notification: %s",
               (notifError as Error)?.message ?? notifError,

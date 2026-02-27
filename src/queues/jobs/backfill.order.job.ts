@@ -20,13 +20,13 @@ const kitchenStockRepository = new KitchenStockRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
-  weeklyMenuRepository
+  weeklyMenuRepository,
 );
 const orderService = new OrderService(
   orderRepository,
   subscriptionRepository,
   mealPlanService,
-  kitchenStockRepository
+  kitchenStockRepository,
 );
 
 export type BackFillOrdersAttrTypes = {
@@ -45,14 +45,14 @@ agenda.define(
     appAssert(
       weekStart.isValid,
       NOT_FOUND,
-      `Invalid weekStartISO: ${weekStartISO}`
+      `Invalid weekStartISO: ${weekStartISO}`,
     );
 
     const weekEnd = weekStart.plus({ days: 4 }).toISODate();
     appAssert(
       weekEnd !== null,
       NOT_FOUND,
-      `Failed to compute weekEnd from weekStartISO: ${weekStartISO}`
+      `Failed to compute weekEnd from weekStartISO: ${weekStartISO}`,
     );
 
     const subscriptionFilter = {
@@ -74,7 +74,7 @@ agenda.define(
     for (const sub of subscription) {
       // For each deliveryDate in the subscription within week
       const dates: string[] = (sub.deliveryDates ?? []).filter(
-        (d: string) => d >= weekStart.toISODate() && d <= weekEnd
+        (d: string) => d >= weekStart.toISODate()! && d <= weekEnd,
       );
 
       for (const deliveryDate of dates) {
@@ -83,20 +83,46 @@ agenda.define(
           options: { lean: true },
         } as any);
 
-        if (existing) continue;
+        // Only skip if an existing order already has meals filled.
+        // If the order exists but meals are empty (created earlier), we should
+        // allow backfill to populate the meals.
+        if (
+          existing &&
+          Array.isArray((existing as any).meals) &&
+          (existing as any).meals.length > 0
+        )
+          continue;
 
-        // Re-run order creation for just this date (no session here; or wrap with BaseService.withTransaction if needed)
+        // Find the matching kitchenDate for this deliveryDate
+        const dateIndex = (sub.deliveryDates ?? []).indexOf(deliveryDate);
+        const kitchenDate = (sub.kitchenDates ?? [])[dateIndex] ?? deliveryDate;
+
+        // Pass only the single missing date so createOrdersService processes just this one
+        const singleDateSub = {
+          ...sub,
+          deliveryDates: [deliveryDate],
+          kitchenDates: [kitchenDate],
+        };
+
         await orderService.createOrdersService({
-          subscriptionData: sub as any,
+          subscriptionData: singleDateSub as any,
           saleTransactionData: {
             _id: sub.saleTransactionId,
+            addressId: (sub as any).addressId,
             paymentIntentId: "backfill",
           } as any,
-          sessionData: { metadata: {}, line_items: [] } as any,
+          sessionData: {
+            metadata: {
+              mealsPerDay: sub.mealsPerday,
+              calories: sub.calories,
+              deliveryArea: (sub as any).deliveryArea ?? "",
+              customerNotes: (sub as any).customerNotes ?? "",
+            },
+            line_items: [],
+          } as any,
           session: null as any,
         });
-        // CreateOrdersService will skip if menu missing; otherwise it will create the order
       }
     }
-  }
+  },
 );

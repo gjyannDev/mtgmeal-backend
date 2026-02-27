@@ -45,6 +45,17 @@ class NotificationService {
             ];
             delete query.recipientId;
         }
+        else if (userRole === "kitchen") {
+            // Kitchen can only see stock-category AllAdmins notifications
+            query.$or = [
+                { recipientId: userId },
+                {
+                    recipientType: notification_types_1.NotificationRecipientType.AllAdmins,
+                    category: notification_types_1.NotificationCategory.Stock,
+                },
+            ];
+            delete query.recipientId;
+        }
         if (status && typeof status === "string") {
             query.status = status;
         }
@@ -78,6 +89,16 @@ class NotificationService {
             filter.$or = [
                 { recipientId: userId },
                 { recipientType: notification_types_1.NotificationRecipientType.AllAdmins },
+            ];
+        }
+        else if (userRole === "kitchen") {
+            // Kitchen only counts stock-category AllAdmins notifications
+            filter.$or = [
+                { recipientId: userId },
+                {
+                    recipientType: notification_types_1.NotificationRecipientType.AllAdmins,
+                    category: notification_types_1.NotificationCategory.Stock,
+                },
             ];
         }
         else {
@@ -116,6 +137,16 @@ class NotificationService {
             filter.$or = [
                 { recipientId: userId },
                 { recipientType: notification_types_1.NotificationRecipientType.AllAdmins },
+            ];
+        }
+        else if (userRole === "kitchen") {
+            // Kitchen can only mark stock AllAdmins notifications as read
+            filter.$or = [
+                { recipientId: userId },
+                {
+                    recipientType: notification_types_1.NotificationRecipientType.AllAdmins,
+                    category: notification_types_1.NotificationCategory.Stock,
+                },
             ];
         }
         else {

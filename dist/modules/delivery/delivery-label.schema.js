@@ -20,23 +20,14 @@ exports.TokenParamsSchema = zod_1.z.object({
     token: TokenSchema,
 });
 // ============ Body Schemas ============
-exports.UpdateStatusViaQrBodySchema = zod_1.z
-    .object({
+exports.UpdateStatusViaQrBodySchema = zod_1.z.object({
     status: zod_1.z.enum([
         delivery_task_types_1.DeliveryTaskStatus.OutForDelivery,
         delivery_task_types_1.DeliveryTaskStatus.Completed,
         delivery_task_types_1.DeliveryTaskStatus.Cancelled,
     ]),
     notes: zod_1.z.string().max(500).optional(),
+    // proofOfDeliveryUrl is optional per-bag; attach it on the final bag scan
+    // to associate proof with the completed task
     proofOfDeliveryUrl: zod_1.z.string().url().optional(),
-})
-    .refine((data) => {
-    // proofOfDeliveryUrl is required when status is completed
-    if (data.status === delivery_task_types_1.DeliveryTaskStatus.Completed) {
-        return !!data.proofOfDeliveryUrl;
-    }
-    return true;
-}, {
-    message: "Proof of delivery photo is required when completing a delivery",
-    path: ["proofOfDeliveryUrl"],
 });

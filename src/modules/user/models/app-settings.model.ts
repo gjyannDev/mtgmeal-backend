@@ -61,6 +61,7 @@ const subscriptionSettingsSchema = new mongoose.Schema<ISubscriptionSettings>(
       default: 500,
     },
     allowNewSubscriptions: { type: Boolean, default: true },
+    subscriptionCutoffTime: { type: String, default: "03:00" },
   },
   { _id: false },
 );
@@ -76,6 +77,7 @@ const appSettingsSchema = new mongoose.Schema<
       default: {
         maxActiveSubscriptionsPerWeek: 500,
         allowNewSubscriptions: true,
+        subscriptionCutoffTime: "03:00",
       },
     },
     businessHours: {

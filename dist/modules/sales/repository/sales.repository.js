@@ -6,6 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SalesRepository = void 0;
 const BaseRepository_1 = __importDefault(require("../../../shared/BaseRepository"));
 const sale_transactions_model_1 = __importDefault(require("../models/sale-transactions.model"));
+const cancellation_request_model_1 = __importDefault(require("../../orders/models/cancellation-request.model"));
+const cancellation_request_types_1 = require("../../orders/types/cancellation-request.types");
 class SalesRepository extends BaseRepository_1.default {
     constructor(model = sale_transactions_model_1.default) {
         super(model);
@@ -155,6 +157,43 @@ class SalesRepository extends BaseRepository_1.default {
                 { $sort: { totalTransactions: -1 } },
                 { $limit: limit },
             ]);
+        };
+        /**
+         * Aggregate approved cancellation refunds within the same date window.
+         * Uses `processedAt` so only actually-processed refunds are counted.
+         */
+        this.getTotalRefunds = async (params) => {
+            const refundMatch = {
+                status: cancellation_request_types_1.CancellationRequestStatus.Approved,
+                refundAmount: { $gt: 0 },
+            };
+            if (params?.startDate && params?.endDate) {
+                const startDate = new Date(params.startDate);
+                startDate.setHours(0, 0, 0, 0);
+                const endDate = new Date(params.endDate);
+                endDate.setHours(23, 59, 59, 999);
+                refundMatch.processedAt = { $gte: startDate, $lte: endDate };
+            }
+            else if (params?.period && params.period !== "all_time") {
+                const dateRange = this.getDateRangeFromPeriod(params.period);
+                if (dateRange) {
+                    refundMatch.processedAt = {
+                        $gte: dateRange.startDate,
+                        $lte: dateRange.endDate,
+                    };
+                }
+            }
+            const result = await cancellation_request_model_1.default.aggregate([
+                { $match: refundMatch },
+                {
+                    $group: {
+                        _id: null,
+                        totalRefunds: { $sum: "$refundAmount" },
+                        totalRefundCount: { $sum: 1 },
+                    },
+                },
+            ]);
+            return result[0] ?? { totalRefunds: 0, totalRefundCount: 0 };
         };
     }
 }

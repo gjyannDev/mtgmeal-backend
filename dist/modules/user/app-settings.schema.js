@@ -49,6 +49,9 @@ exports.SubscriptionSettingsSchema = zod_1.default.object({
         .int()
         .positive("Max subscriptions must be a positive number"),
     allowNewSubscriptions: zod_1.default.boolean(),
+    subscriptionCutoffTime: zod_1.default
+        .string()
+        .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format. Use HH:mm"),
 });
 // Create App Settings Schema
 exports.CreateAppSettingsSchema = zod_1.default.object({

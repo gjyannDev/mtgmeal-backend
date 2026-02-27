@@ -35,6 +35,9 @@ export interface IHealthProfile {
   activityLevel: ActivityLevel;
   fitnessGoal: FitnessGoal;
   dietaryRestrictions?: string;
+  allergyTags?: string[];
+  dietaryFlags?: string[];
+  exclusionNotes?: string;
 }
 
 // User Recommendation Types

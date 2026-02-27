@@ -4,7 +4,7 @@ import {
   MenuSlots,
   WeeklyMenuStatus,
 } from "@/modules/meal-plans/types/meal.plan.types";
-import mongoose from "mongoose";
+import mongoose, { Query } from "mongoose";
 
 const WeeklyMenuSlotSchema = new mongoose.Schema(
   {
@@ -19,7 +19,7 @@ const WeeklyMenuSlotSchema = new mongoose.Schema(
       required: true,
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const WeeklyMenuDaySchema = new mongoose.Schema(
@@ -27,7 +27,7 @@ const WeeklyMenuDaySchema = new mongoose.Schema(
     date: { type: String, required: true },
     slots: { type: [WeeklyMenuSlotSchema], default: [] },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const WeeklyMenuSchema = new mongoose.Schema<
@@ -52,14 +52,19 @@ const WeeklyMenuSchema = new mongoose.Schema<
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 WeeklyMenuSchema.index({ mealPlanId: 1, weekStart: 1 }, { unique: true });
 
+WeeklyMenuSchema.pre<Query<any, any>>(/^find/, function (next) {
+  this.where({ isDeleted: false });
+  next();
+});
+
 const WeeklyMenuModel = mongoose.model<IWeeklyMenuDocument, IWeeklyMenuModel>(
   "Weekly Menu",
-  WeeklyMenuSchema
+  WeeklyMenuSchema,
 );
 
 export default WeeklyMenuModel;

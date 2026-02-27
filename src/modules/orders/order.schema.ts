@@ -5,6 +5,7 @@ const DKVFilterQuerySchema = z.object({
   kitchenDate: z.string().optional(),
   deliveryArea: z.string().optional(),
   deliveryWindow: z.string().optional(),
+  customerNotes: z.enum(["with_notes", "without_notes"]).optional(),
 });
 
 const DKVSortQuerySchema = z.object({
@@ -60,10 +61,29 @@ export const GetCancellationRequestsQuerySchema = PaginationQuerySchema.extend({
   status: CancellationRequestStatusEnum.optional(),
 });
 
+// ============ Bulk Order Status Schemas ============
+const ObjectIdStringSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId");
+
+export const BulkUpdateOrderStatusSchema = z.object({
+  orderIds: z
+    .array(ObjectIdStringSchema)
+    .min(1, "At least one order is required"),
+  orderStatus: z.enum(["in_kitchen", "prepared"]),
+});
+
 // ============ Delivered Orders Schemas ============
 export const GetDeliveredOrdersQuerySchema = PaginationQuerySchema.extend({
   deliveryArea: z.string().optional(),
   deliveryWindow: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
+});
+
+// ============ Allergy Report Schemas ============
+export const AllergyReportQuerySchema = z.object({
+  kitchenDate: z.string().min(1, "Kitchen date is required"),
+  deliveryArea: z.string().optional(),
+  deliveryWindow: z.string().optional(),
 });

@@ -36,21 +36,24 @@ export interface IMealPlanCategory {
   thumbnailImages: ThumbnailImage[];
   dayBundles: number[];
   options: MealPlanOption[];
+  isDeleted: boolean;
+  deletedAt: Date;
 }
 
 export interface IMealPlanCategoryMethods {}
 
 export interface IMealPlanCategoryDocument
-  extends IMealPlanCategory,
-    Document,
-    IMealPlanCategoryMethods {
+  extends IMealPlanCategory, Document, IMealPlanCategoryMethods {
   _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface IMealPlanCategoryModel
-  extends Model<IMealPlanCategoryDocument, {}, IMealPlanCategoryMethods> {}
+export interface IMealPlanCategoryModel extends Model<
+  IMealPlanCategoryDocument,
+  {},
+  IMealPlanCategoryMethods
+> {}
 
 // Meal Plan Meal Types
 export interface IMealPlanMeal {
@@ -67,16 +70,17 @@ export interface IMealPlanMeal {
 export interface IMealPlanMealMethods {}
 
 export interface IMealPlanMealDocument
-  extends IMealPlanMeal,
-    Document,
-    IMealPlanMealMethods {
+  extends IMealPlanMeal, Document, IMealPlanMealMethods {
   _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface IMealPlanMealModel
-  extends Model<IMealPlanMealDocument, {}, IMealPlanMealMethods> {}
+export interface IMealPlanMealModel extends Model<
+  IMealPlanMealDocument,
+  {},
+  IMealPlanMealMethods
+> {}
 
 // Weekly Menu Types
 export enum WeeklyMenuStatus {
@@ -115,16 +119,17 @@ export interface IWeeklyMenu {
 export interface IWeeklyMenuMethods {}
 
 export interface IWeeklyMenuDocument
-  extends IWeeklyMenu,
-    Document,
-    IWeeklyMenuMethods {
+  extends IWeeklyMenu, Document, IWeeklyMenuMethods {
   _id: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface IWeeklyMenuModel
-  extends Model<IWeeklyMenuDocument, {}, IWeeklyMenuMethods> {}
+export interface IWeeklyMenuModel extends Model<
+  IWeeklyMenuDocument,
+  {},
+  IWeeklyMenuMethods
+> {}
 
 export type UpdateDaySlotsParams = {
   id: string;
@@ -140,3 +145,18 @@ export type TargetSlotTypes = {
   slot: MenuSlots;
   mealId: typeof ObjectIdSchema;
 };
+
+// Chatbot Types
+export interface ChatbotMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatbotQuestionParams {
+  question: string;
+  conversationHistory?: ChatbotMessage[];
+}
+
+export interface ChatbotResponse {
+  answer: string;
+}

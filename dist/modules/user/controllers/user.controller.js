@@ -78,6 +78,12 @@ class UserController {
             const udpatedAddresss = await this.userService.updateAddress(addressId, data);
             return response_utils_1.default.ok(res, udpatedAddresss);
         });
+        this.deleteAddressController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { addressId } = req.query;
+            (0, appAssert_utils_1.default)(addressId, httpStatusCode_1.NOT_FOUND, "Address ID is Missing.");
+            const deletedAddress = await this.userService.deleteAddress(addressId);
+            return response_utils_1.default.ok(res, deletedAddress);
+        });
         this.getAllCustomersController = (0, catchError_utils_1.default)(async (req, res) => {
             const page = Number(req.query.page) || 1;
             const limit = Number(req.query.limit) || 10;

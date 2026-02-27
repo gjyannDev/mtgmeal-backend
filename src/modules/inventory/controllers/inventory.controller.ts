@@ -161,7 +161,7 @@ export default class InventoryController {
 
     const options = {
       select:
-        "_id mealName ingredientEntry createdAt updatedAt mealCategoryId unit",
+        "_id mealName ingredientEntry allergenTags createdAt updatedAt mealCategoryId unit",
       populate: {
         path: "mealCategoryId",
         select: "name",
@@ -298,7 +298,7 @@ export default class InventoryController {
 
   getItemOptionsController = catchErrors(async (req, res) => {
     const options = {
-      select: "_id itemName createdAt",
+      select: "_id itemName unit createdAt",
     };
 
     const getItemOptions = await this.inventoryService.getItemOptions({
@@ -390,7 +390,8 @@ export default class InventoryController {
   });
 
   getMealOptionsController = catchErrors(async (req, res) => {
-    const getMealOptions = await this.inventoryService.getMealOptions();
+    const { slot } = req.query as { slot?: string };
+    const getMealOptions = await this.inventoryService.getMealOptions(slot);
     appAssert(
       getMealOptions,
       NOT_FOUND,
@@ -398,5 +399,21 @@ export default class InventoryController {
     );
 
     return response.ok(res, getMealOptions);
+  });
+
+  adjustStockController = catchErrors(async (req, res) => {
+    const data = req.body;
+
+    const { updatedItem, adjustmentLog } =
+      await this.inventoryService.adjustStock(data);
+
+    logger.info(
+      "Stock adjustment processed item=%s type=%s quantity=%d",
+      updatedItem?.id,
+      adjustmentLog?.type,
+      adjustmentLog?.quantity,
+    );
+
+    return response.ok(res, { updatedItem, adjustmentLog });
   });
 }

@@ -51,25 +51,33 @@ class TwoWeekForecastService {
                     : 100;
                 let remark;
                 let category;
-                if (forecast.currentStock <= 0) {
-                    remark = "Out of Stock";
-                    category = inventory_types_1.StockAlertCategoryEnum.OutOfStock;
-                }
-                else if (forecast.daysUntilStockout <= 2) {
-                    remark = "Critical - Reorder Immediately";
-                    category = inventory_types_1.StockAlertCategoryEnum.LowsStock;
-                }
-                else if (forecast.priority === notification_types_1.NotificationPriority.High) {
-                    remark = "Reorder Needed";
-                    category = inventory_types_1.StockAlertCategoryEnum.ReorderNeeded;
-                }
-                else if (forecast.priority === notification_types_1.NotificationPriority.Medium) {
-                    remark = "Low Stock";
-                    category = inventory_types_1.StockAlertCategoryEnum.LowsStock;
-                }
-                else {
-                    adequateCount++;
-                    continue;
+                switch (forecast.priority) {
+                    case notification_types_1.NotificationPriority.Critical:
+                        if (forecast.currentStock <= 0) {
+                            remark = "Out of Stock";
+                            category = inventory_types_1.StockAlertCategoryEnum.OutOfStock;
+                        }
+                        else {
+                            remark = "Critical - Reorder Immediately";
+                            category = inventory_types_1.StockAlertCategoryEnum.LowsStock;
+                        }
+                        break;
+                    case notification_types_1.NotificationPriority.High:
+                        remark = "Reorder Needed";
+                        category = inventory_types_1.StockAlertCategoryEnum.ReorderNeeded;
+                        break;
+                    case notification_types_1.NotificationPriority.Medium:
+                        remark = "Reorder Needed";
+                        category = inventory_types_1.StockAlertCategoryEnum.ReorderNeeded;
+                        break;
+                    case notification_types_1.NotificationPriority.Low:
+                        remark = "Low Stock";
+                        category = inventory_types_1.StockAlertCategoryEnum.LowsStock;
+                        break;
+                    case notification_types_1.NotificationPriority.Good:
+                    default:
+                        adequateCount++;
+                        continue;
                 }
                 if (category === inventory_types_1.StockAlertCategoryEnum.OutOfStock)
                     outOfStockCount++;
@@ -123,7 +131,15 @@ class TwoWeekForecastService {
                     $gte: start.toISODate(),
                     $lte: end.toISODate(),
                 },
-                orderStatus: "scheduled",
+                orderStatus: {
+                    $in: [
+                        "scheduled",
+                        "in_kitchen",
+                        "prepared",
+                        "assigned",
+                        "out_for_delivery",
+                    ],
+                },
             },
             options: { lean: true },
         });
@@ -149,11 +165,6 @@ class TwoWeekForecastService {
         const safetyBuffer = (totalDemand * safetyBufferPercent) / 100;
         const totalNeeded = totalDemand + safetyBuffer;
         const shortage = totalNeeded - item.currentStock;
-        // If short, order the shortage + some extra
-        // If sufficient, no need to order
-        const recommendedOrder = shortage > 0
-            ? Math.ceil(shortage + totalDemand * 0.1) // Add 10% extra cushion
-            : 0;
         const averageDailyUsage = totalDemand / forecastDays;
         const daysUntilStockout = averageDailyUsage > 0
             ? Math.floor(item.currentStock / averageDailyUsage)
@@ -186,6 +197,38 @@ class TwoWeekForecastService {
         }
         else {
             priority = notification_types_1.NotificationPriority.Good; // Sufficient stock
+        }
+        // Calculate recommended order AFTER priority so we can give context-aware suggestions
+        let recommendedOrder;
+        if (shortage > 0) {
+            // Definite shortage — order to cover gap + 10% extra cushion
+            recommendedOrder = Math.ceil(shortage + totalDemand * 0.1);
+        }
+        else if (priority === notification_types_1.NotificationPriority.Medium) {
+            // Barely covers or below reorder with no demand — top up to full totalNeeded
+            const topUp = totalNeeded - item.currentStock;
+            if (topUp > 0) {
+                recommendedOrder = Math.ceil(topUp);
+            }
+            else if (belowReorderLevel && item.reorderLevel) {
+                // No demand scenario: order up to reorder level
+                recommendedOrder = Math.ceil(item.reorderLevel - item.currentStock);
+            }
+            else {
+                recommendedOrder = 0;
+            }
+        }
+        else if (priority === notification_types_1.NotificationPriority.Low) {
+            // Has some buffer but below reorder level — order to restore to reorder level
+            if (belowReorderLevel && item.reorderLevel) {
+                recommendedOrder = Math.ceil(item.reorderLevel - item.currentStock);
+            }
+            else {
+                recommendedOrder = 0;
+            }
+        }
+        else {
+            recommendedOrder = 0;
         }
         return {
             itemId: item._id,

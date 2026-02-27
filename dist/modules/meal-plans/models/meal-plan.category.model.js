@@ -48,6 +48,12 @@ const MealPlanCategorySchema = new mongoose_1.default.Schema({
         default: [],
         required: true,
     },
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
 }, { timestamps: true });
+MealPlanCategorySchema.pre(/^find/, function (next) {
+    this.where({ isDeleted: false });
+    next();
+});
 const MealPlanCategoryModel = mongoose_1.default.model("Meal Plan Category", MealPlanCategorySchema);
 exports.default = MealPlanCategoryModel;

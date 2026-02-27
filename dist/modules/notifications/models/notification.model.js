@@ -63,6 +63,10 @@ const notificationSchema = new mongoose_1.default.Schema({
         type: Date,
         default: null,
     },
+    lastAlertedAt: {
+        type: Date,
+        default: null,
+    },
 }, {
     timestamps: true,
 });
