@@ -11,7 +11,8 @@
     "seed:items": "npm run seed items",
     "seed:meals": "npm run seed meals",
     "seed:weekly": "npm run seed weeklyMenu",
-    "geocode": "cross-env NODE_ENV=development ts-node-dev -r tsconfig-paths/register --files src/seeds/geocode-addresses.seed.ts"
+    "geocode": "cross-env NODE_ENV=development ts-node-dev -r tsconfig-paths/register --files src/seeds/geocode-addresses.seed.ts",
+    "debug:aggregation": "cross-env NODE_ENV=development ts-node-dev -r tsconfig-paths/register --files src/debug/aggregation.debug.ts"
   },
   "repository": {
     "type": "git",

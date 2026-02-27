@@ -191,11 +191,7 @@ export default class OrderService {
   }: DKVOrderTableParams) => {
     const query: Record<string, any> = {
       orderStatus: {
-        $nin: [
-          OrderStatus.Cancelled,
-          OrderStatus.PickedUp,
-          OrderStatus.Delivered,
-        ],
+        $nin: [OrderStatus.Cancelled],
       },
     };
 
@@ -240,6 +236,7 @@ export default class OrderService {
         kitchenDateISO: parseEncodedQueryDateToISO(kitchenDate) ?? "",
         deliveryArea,
         deliveryWindow,
+        customerNotes,
       });
 
     return {

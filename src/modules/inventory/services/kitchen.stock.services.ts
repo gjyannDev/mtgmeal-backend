@@ -53,12 +53,14 @@ export default class KitchenStockService {
     kitchenDateISO,
     deliveryArea,
     deliveryWindow,
+    customerNotes,
   }: AggregateIngredientParams) => {
     const aggregatedIng =
       await this.orderRepository.aggregateKitchenIngredientsByDate({
         kitchenDateISO,
         deliveryArea,
         deliveryWindow,
+        customerNotes,
       });
 
     const ingredientIds = aggregatedIng.map((ing: any) => ing._id.ingredientId);

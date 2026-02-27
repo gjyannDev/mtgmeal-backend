@@ -93,6 +93,7 @@ export type AggregateIngredientParams = {
   kitchenDateISO: string;
   deliveryArea?: string;
   deliveryWindow?: string;
+  customerNotes?: string; // "with_notes" | "without_notes" | undefined
 };
 
 /**
