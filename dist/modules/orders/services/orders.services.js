@@ -104,11 +104,7 @@ class OrderService {
         this.getTableOrdersData = async ({ kitchenDate, deliveryArea, deliveryWindow, customerNotes, pageIndex, pageSize, }) => {
             const query = {
                 orderStatus: {
-                    $nin: [
-                        orders_types_1.OrderStatus.Cancelled,
-                        orders_types_1.OrderStatus.PickedUp,
-                        orders_types_1.OrderStatus.Delivered,
-                    ],
+                    $nin: [orders_types_1.OrderStatus.Cancelled],
                 },
             };
             if (kitchenDate) {
@@ -145,6 +141,7 @@ class OrderService {
                 kitchenDateISO: (0, date_orders_utils_1.parseEncodedQueryDateToISO)(kitchenDate) ?? "",
                 deliveryArea,
                 deliveryWindow,
+                customerNotes,
             });
             return {
                 ordersData,

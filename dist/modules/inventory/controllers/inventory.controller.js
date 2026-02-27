@@ -110,7 +110,7 @@ class InventoryController {
             const pageIndex = Number(req.query.pageIndex ?? 0);
             const pageSize = Number(req.query.pageSize ?? 10);
             const options = {
-                select: "_id mealName ingredientEntry createdAt updatedAt mealCategoryId unit",
+                select: "_id mealName ingredientEntry allergenTags createdAt updatedAt mealCategoryId unit",
                 populate: {
                     path: "mealCategoryId",
                     select: "name",

@@ -108,6 +108,7 @@ exports.MealSchema = zod_1.default.object({
     mealCategoryId: common_schema_1.ObjectIdSchema,
     mealName: zod_1.default.string().min(1, "Meal name is required."),
     ingredientEntry: zod_1.default.array(exports.IngredientEntrySchema),
+    allergenTags: zod_1.default.array(zod_1.default.string()).default([]),
 });
 const MealFilterQuerySchema = zod_1.default.object({
     ingredientName: zod_1.default.string().optional(),

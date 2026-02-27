@@ -372,6 +372,7 @@ class InventoryService {
                 mealName: meal.mealName,
                 mealCategoryId: meal.mealCategoryId,
                 nutritional: nutritional.nutritional,
+                allergenTags: meal.allergenTags ?? [],
                 ingredients: (meal.ingredientEntry ?? []).map((ing) => ({
                     ingredientId: ing.ingredientId,
                     ingredientName: ing.ingredientName,

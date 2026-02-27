@@ -29,6 +29,9 @@ exports.healthProfileSchema = zod_1.default.object({
         message: "Please select a valid fitness goal",
     }),
     dietaryRestrictions: zod_1.default.string().max(500).optional(),
+    allergyTags: zod_1.default.array(zod_1.default.string()).default([]),
+    dietaryFlags: zod_1.default.array(zod_1.default.string()).default([]),
+    exclusionNotes: zod_1.default.string().max(500).optional(),
 });
 exports.saveHealthProfileSchema = zod_1.default.object({
     healthProfile: exports.healthProfileSchema,

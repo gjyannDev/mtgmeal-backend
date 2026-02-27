@@ -51,4 +51,7 @@ adminOrdersRouter.get("/delivered-orders/:taskId", (0, validate_request_middlewa
 // ============ Bulk Order Status Routes ============
 // Bulk update order status (Admin endpoint)
 adminOrdersRouter.patch("/orders/bulk-status", (0, validate_request_middleware_1.validateRequest)({ body: order_schema_1.BulkUpdateOrderStatusSchema }), adminOrderController.bulkUpdateOrderStatusController);
+// ============ Allergy Report Routes ============
+// Download allergy exclusion report PDF (Admin endpoint)
+adminOrdersRouter.get("/allergy-report/download", (0, validate_request_middleware_1.validateRequest)({ query: order_schema_1.AllergyReportQuerySchema }), adminOrderController.downloadAllergyReportController);
 exports.default = adminOrdersRouter;

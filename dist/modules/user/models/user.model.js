@@ -57,6 +57,9 @@ const HealthProfileSchema = new mongoose_1.Schema({
         required: true,
     },
     dietaryRestrictions: { type: String, default: "" },
+    allergyTags: { type: [String], default: [] },
+    dietaryFlags: { type: [String], default: [] },
+    exclusionNotes: { type: String, default: "" },
 }, { _id: false });
 const userSchema = new mongoose_1.Schema({
     email: { type: String, required: true, unique: true },

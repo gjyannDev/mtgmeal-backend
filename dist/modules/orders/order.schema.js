@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GetDeliveredOrdersQuerySchema = exports.BulkUpdateOrderStatusSchema = exports.GetCancellationRequestsQuerySchema = exports.ProcessCancellationRequestSchema = exports.CreateCancellationRequestSchema = exports.CancellationRequestStatusEnum = exports.CancellationReasonEnum = exports.PaginatedDKVQuerySchema = void 0;
+exports.AllergyReportQuerySchema = exports.GetDeliveredOrdersQuerySchema = exports.BulkUpdateOrderStatusSchema = exports.GetCancellationRequestsQuerySchema = exports.ProcessCancellationRequestSchema = exports.CreateCancellationRequestSchema = exports.CancellationRequestStatusEnum = exports.CancellationReasonEnum = exports.PaginatedDKVQuerySchema = void 0;
 const common_schema_1 = require("../../shared/schema/common.schema");
 const zod_1 = __importDefault(require("zod"));
 const DKVFilterQuerySchema = zod_1.default.object({
@@ -71,4 +71,10 @@ exports.GetDeliveredOrdersQuerySchema = common_schema_1.PaginationQuerySchema.ex
     deliveryWindow: zod_1.default.string().optional(),
     startDate: zod_1.default.string().optional(),
     endDate: zod_1.default.string().optional(),
+});
+// ============ Allergy Report Schemas ============
+exports.AllergyReportQuerySchema = zod_1.default.object({
+    kitchenDate: zod_1.default.string().min(1, "Kitchen date is required"),
+    deliveryArea: zod_1.default.string().optional(),
+    deliveryWindow: zod_1.default.string().optional(),
 });

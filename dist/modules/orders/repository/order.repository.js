@@ -11,7 +11,12 @@ class OrderRepository extends BaseRepository_1.default {
     constructor(model = order_model_1.default) {
         super(model);
     }
-    async aggregateKitchenIngredientsByDate({ kitchenDateISO, deliveryArea, deliveryWindow, }) {
+    async aggregateKitchenIngredientsByDate({ kitchenDateISO, deliveryArea, deliveryWindow, customerNotes, }) {
+        const customerNotesFilter = customerNotes === "with_notes"
+            ? { $nin: [null, ""] }
+            : customerNotes === "without_notes"
+                ? { $in: [null, ""] }
+                : undefined;
         const aggregatedIng = await this.model.aggregate([
             {
                 $match: (0, utils_1.buildMatchStage)({
@@ -19,10 +24,23 @@ class OrderRepository extends BaseRepository_1.default {
                     deliveryArea,
                     deliveryWindow,
                     orderStatus: { $ne: orders_types_1.OrderStatus.Cancelled },
+                    ...(customerNotesFilter
+                        ? { customerNotes: customerNotesFilter }
+                        : {}),
                 }),
             },
             { $unwind: "$meals" },
             { $unwind: "$meals.snapshot.ingredients" },
+            {
+                // Normalize the stored unit to lowercase before grouping so that
+                // case variations (e.g. "PC" vs "pc") don't produce separate groups
+                // and inflate/deflate the aggregated totals.
+                $addFields: {
+                    "meals.snapshot.ingredients.unit": {
+                        $toLower: "$meals.snapshot.ingredients.unit",
+                    },
+                },
+            },
             {
                 $group: {
                     _id: {

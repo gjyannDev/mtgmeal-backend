@@ -6,6 +6,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const catchError_utils_1 = __importDefault(require("../../../utils/catchError.utils"));
 const response_utils_1 = __importDefault(require("../../../utils/response.utils"));
 const logs_utils_1 = require("../../../utils/logs.utils");
+const order_schema_1 = require("../order.schema");
+const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
+const httpStatusCode_1 = require("../../../constants/httpStatusCode");
+const allergy_report_services_1 = require("../services/allergy-report.services");
+const allergy_report_pdf_utils_1 = require("../utils/allergy-report-pdf.utils");
 class AdminOrderController {
     constructor(adminOrderService) {
         this.adminOrderService = adminOrderService;
@@ -72,6 +77,23 @@ class AdminOrderController {
             const { orderIds, orderStatus } = req.body;
             const updatedOrders = await this.adminOrderService.bulkUpdateOrderStatus(orderIds, orderStatus);
             return response_utils_1.default.ok(res, updatedOrders, `Orders updated to ${orderStatus} successfully`);
+        });
+        // ============ Allergy Report Controllers ============
+        this.downloadAllergyReportController = (0, catchError_utils_1.default)(async (req, res) => {
+            const result = order_schema_1.AllergyReportQuerySchema.safeParse(req.query);
+            (0, appAssert_utils_1.default)(result.success, httpStatusCode_1.BAD_REQUEST, "Invalid query parameters");
+            const { kitchenDate, deliveryArea, deliveryWindow } = result.data;
+            const reportData = await (0, allergy_report_services_1.getAllergyReportData)({
+                kitchenDate,
+                deliveryArea,
+                deliveryWindow,
+            });
+            const pdfBuffer = await (0, allergy_report_pdf_utils_1.generateAllergyReportPdf)(reportData, kitchenDate);
+            const filename = `allergy-exclusion-sheet-${kitchenDate}${deliveryWindow ? `-${deliveryWindow}` : ""}${deliveryArea ? `-${deliveryArea}` : ""}.pdf`;
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+            res.setHeader("Content-Length", pdfBuffer.length);
+            return res.send(pdfBuffer);
         });
     }
 }
