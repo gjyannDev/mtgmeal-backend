@@ -126,6 +126,7 @@ export const MealSchema = z.object({
   mealCategoryId: ObjectIdSchema,
   mealName: z.string().min(1, "Meal name is required."),
   ingredientEntry: z.array(IngredientEntrySchema),
+  allergenTags: z.array(z.string()).default([]),
 });
 
 const MealFilterQuerySchema = z.object({

@@ -12,6 +12,7 @@ import {
   GetCancellationRequestsQuerySchema,
   GetDeliveredOrdersQuerySchema,
   BulkUpdateOrderStatusSchema,
+  AllergyReportQuerySchema,
 } from "../order.schema";
 import {
   ParamsRequestIdSchema,
@@ -103,6 +104,15 @@ adminOrdersRouter.patch(
   "/orders/bulk-status",
   validateRequest({ body: BulkUpdateOrderStatusSchema }),
   adminOrderController.bulkUpdateOrderStatusController,
+);
+
+// ============ Allergy Report Routes ============
+
+// Download allergy exclusion report PDF (Admin endpoint)
+adminOrdersRouter.get(
+  "/allergy-report/download",
+  validateRequest({ query: AllergyReportQuerySchema }),
+  adminOrderController.downloadAllergyReportController,
 );
 
 export default adminOrdersRouter;

@@ -40,6 +40,7 @@ const OrderMealSnapshotSchema = new mongoose.Schema(
       fats: Number,
     },
     ingredients: { type: [OrderMealIngredientSchema], default: [] },
+    allergenTags: { type: [String], default: [] },
   },
   { _id: false },
 );

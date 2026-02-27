@@ -68,6 +68,7 @@ export interface IOrderMealSnapshot {
   mealName: string;
   mealCategoryId: mongoose.Types.ObjectId;
   ingredients: IOrderMealIngredient[];
+  allergenTags: string[];
   // nutritional?: { calories: number; protein: number; carbs: number; fats: number }; // optional
 }
 

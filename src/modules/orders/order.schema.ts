@@ -80,3 +80,10 @@ export const GetDeliveredOrdersQuerySchema = PaginationQuerySchema.extend({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
 });
+
+// ============ Allergy Report Schemas ============
+export const AllergyReportQuerySchema = z.object({
+  kitchenDate: z.string().min(1, "Kitchen date is required"),
+  deliveryArea: z.string().optional(),
+  deliveryWindow: z.string().optional(),
+});

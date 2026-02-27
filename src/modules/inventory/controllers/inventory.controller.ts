@@ -161,7 +161,7 @@ export default class InventoryController {
 
     const options = {
       select:
-        "_id mealName ingredientEntry createdAt updatedAt mealCategoryId unit",
+        "_id mealName ingredientEntry allergenTags createdAt updatedAt mealCategoryId unit",
       populate: {
         path: "mealCategoryId",
         select: "name",

@@ -3,6 +3,11 @@ import AdminOrderService from "../services/admin-orders.services";
 import catchErrors from "@/utils/catchError.utils";
 import response from "@/utils/response.utils";
 import { logger } from "@/utils/logs.utils";
+import { AllergyReportQuerySchema } from "../order.schema";
+import appAssert from "@/utils/appAssert.utils";
+import { BAD_REQUEST } from "@/constants/httpStatusCode";
+import { getAllergyReportData } from "../services/allergy-report.services";
+import { generateAllergyReportPdf } from "../utils/allergy-report-pdf.utils";
 
 export default class AdminOrderController {
   constructor(private readonly adminOrderService: AdminOrderService) {}
@@ -124,5 +129,29 @@ export default class AdminOrderController {
       updatedOrders,
       `Orders updated to ${orderStatus} successfully`,
     );
+  });
+
+  // ============ Allergy Report Controllers ============
+  downloadAllergyReportController = catchErrors(async (req, res: Response) => {
+    const result = AllergyReportQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { kitchenDate, deliveryArea, deliveryWindow } = result.data;
+
+    const reportData = await getAllergyReportData({
+      kitchenDate,
+      deliveryArea,
+      deliveryWindow,
+    });
+
+    const pdfBuffer = await generateAllergyReportPdf(reportData, kitchenDate);
+
+    const filename = `allergy-exclusion-sheet-${kitchenDate}${deliveryWindow ? `-${deliveryWindow}` : ""}${deliveryArea ? `-${deliveryArea}` : ""}.pdf`;
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Length", pdfBuffer.length);
+
+    return res.send(pdfBuffer);
   });
 }

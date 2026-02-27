@@ -52,6 +52,7 @@ export interface IMeals {
   mealName: string;
   mealCategoryId: mongoose.Types.ObjectId;
   ingredientEntry: IMealIngredient[];
+  allergenTags: string[];
   isDeleted: boolean;
   deletedAt: Date;
 }

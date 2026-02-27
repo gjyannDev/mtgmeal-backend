@@ -20,10 +20,11 @@ const MealSchema = new mongoose.Schema<IMealsDocument, IMealsModel>(
     },
     mealName: { type: String, required: true },
     ingredientEntry: [IngredientEntrySchema],
+    allergenTags: { type: [String], default: [] },
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 MealSchema.pre<Query<any, any>>(/^find/, function (next) {
@@ -33,7 +34,7 @@ MealSchema.pre<Query<any, any>>(/^find/, function (next) {
 
 const MealModel = mongoose.model<IMealsDocument, IMealsModel>(
   "Meals",
-  MealSchema
+  MealSchema,
 );
 
 export default MealModel;
