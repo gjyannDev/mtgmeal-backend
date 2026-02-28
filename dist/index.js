@@ -10,7 +10,6 @@ const auth_rider_routes_1 = __importDefault(require("./modules/auth/routers/auth
 const express_1 = __importDefault(require("express"));
 const mongoose_1 = __importDefault(require("mongoose"));
 const morgan_1 = __importDefault(require("morgan"));
-const path_1 = __importDefault(require("path"));
 const db_connection_1 = __importDefault(require("./config/db.connection"));
 const env_1 = require("./config/env");
 const httpStatusCode_1 = require("./constants/httpStatusCode");
@@ -91,7 +90,6 @@ app.use("/api/delivery-labels", delivery_label_routes_1.default);
 app.use("/api/inventory", inventory_routes_1.default);
 app.use("/api/notifications", authenticate_middleware_1.default, notification_routes_1.default);
 app.use("/api/ai-recommendation", ai_recommendation_routes_1.default);
-app.use("/uploads", express_1.default.static(path_1.default.join(__dirname, "./uploads")));
 app.use(error_middleware_1.default);
 // ------- Graceful startup & shutdown -------
 async function initMongo() {

@@ -5,7 +5,6 @@ import riderAdminRouter from "@/modules/auth/routers/auth.rider.routes";
 import express, { Request } from "express";
 import mongoose from "mongoose";
 import morgan from "morgan";
-import path from "path";
 import connectToMongoDataBase from "./config/db.connection";
 import { APP_ORIGIN, NODE_ENV, PORT } from "./config/env";
 import { OK } from "./constants/httpStatusCode";
@@ -104,8 +103,6 @@ app.use("/api/delivery-labels", deliveryLabelRouter);
 app.use("/api/inventory", inventoryRouter);
 app.use("/api/notifications", authenticate, notificationRouter);
 app.use("/api/ai-recommendation", aiRecommendationRouter);
-
-app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 
 app.use(errorHandler);
 
