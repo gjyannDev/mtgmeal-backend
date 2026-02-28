@@ -19,7 +19,7 @@ export type SendEmailWithReactParams = {
 const getFromEmail = () =>
   NODE_ENV === "development"
     ? "onboarding@resend.dev"
-    : "MTG Meal <noreply@mtgmeal.com>";
+    : "MTG Meal <noreply@mtgmealplan.com>";
 
 const getToEmail = (to: string) =>
   NODE_ENV === "development" ? "delivered@resend.dev" : to;
