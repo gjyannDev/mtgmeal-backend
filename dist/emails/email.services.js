@@ -9,7 +9,7 @@ const resend_1 = __importDefault(require("../config/resend"));
 const logs_utils_1 = require("../utils/logs.utils");
 const getFromEmail = () => env_1.NODE_ENV === "development"
     ? "onboarding@resend.dev"
-    : "MTG Meal <noreply@mtgmeal.com>";
+    : "MTG Meal <noreply@mtgmealplan.com>";
 const getToEmail = (to) => env_1.NODE_ENV === "development" ? "delivered@resend.dev" : to;
 /**
  * Send email with HTML content
