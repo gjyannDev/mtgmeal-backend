@@ -1,11 +1,15 @@
 import NotificationService from "@/modules/notifications/services/notification.services";
 import {
+  BackfillOrderNotificationMetadata,
   CancellationRequestNotificationMetadata,
+  CreateBackfillOrderNotificationParams,
   CreateCancellationRequestNotificationParams,
+  CreateCustomerFeedbackNotificationParams,
   CreateStockAlertParams,
   CreateStockDeductionNotificationParams,
   CreateSubscriptionNotificationParams,
   CreateWeeklyMenuReminderNotificationParams,
+  CustomerFeedbackNotificationMetadata,
   NotificationCategory,
   NotificationPriority,
   NotificationRecipientType,
@@ -204,8 +208,97 @@ export default class NotificationHandler {
       title,
       message,
       metadata,
-      actionUrl: `/admin/inventory`,
+      actionUrl: `/admin/inventory/item-library`,
       actionLabel: isCompleted ? "View Inventory" : "Review Stock",
+      status: NotificationStatus.Unread,
+    });
+  }
+
+  /**
+   * Create notification when backfilling orders for a meal plan week
+   */
+  async createBackfillOrderNotification({
+    mealPlanId,
+    weekStartISO,
+    status,
+    ordersCreated,
+    ordersAttempted,
+    errors,
+  }: CreateBackfillOrderNotificationParams) {
+    const metadata: BackfillOrderNotificationMetadata = {
+      mealPlanId,
+      weekStartISO,
+      status,
+      ordersCreated,
+      ordersAttempted,
+      ...(errors?.length ? { errors } : {}),
+    };
+
+    const isCompleted = status === "completed";
+    const isPartial = status === "partial";
+
+    const title = isCompleted
+      ? `Order Backfill Completed: ${weekStartISO}`
+      : isPartial
+        ? `Order Backfill Partially Completed: ${weekStartISO}`
+        : `Order Backfill Failed: ${weekStartISO}`;
+
+    const message = isCompleted
+      ? `Backfill completed successfully for week starting ${weekStartISO}. ${ordersCreated} of ${ordersAttempted} order(s) created.`
+      : isPartial
+        ? `Backfill partially completed for week starting ${weekStartISO}. ${ordersCreated} of ${ordersAttempted} order(s) created.${errors?.length ? ` Errors: ${errors.join(", ")}` : ""}`
+        : `Backfill failed for week starting ${weekStartISO}. 0 of ${ordersAttempted} order(s) created.${errors?.length ? ` Errors: ${errors.join(", ")}` : ""}`;
+
+    const priority = isCompleted
+      ? NotificationPriority.Low
+      : isPartial
+        ? NotificationPriority.Medium
+        : NotificationPriority.High;
+
+    return await this.notificationService.createNotification({
+      category: NotificationCategory.Order,
+      type: "backfill_orders",
+      priority,
+      recipientType: NotificationRecipientType.AllAdmins,
+      title,
+      message,
+      metadata,
+      actionUrl: `/admin/daily-kitchen-view`,
+      actionLabel: "View Orders",
+      status: NotificationStatus.Unread,
+    });
+  }
+
+  /**
+   * Create notification when a customer submits a contact us / feedback form
+   */
+  async createCustomerFeedbackNotification({
+    customerId,
+    customerName,
+    customerEmail,
+    subject,
+    message,
+    submittedAt,
+  }: CreateCustomerFeedbackNotificationParams) {
+    const metadata: CustomerFeedbackNotificationMetadata = {
+      customerName,
+      customerEmail,
+      subject,
+      message,
+      submittedAt,
+      ...(customerId ? { customerId } : {}),
+    };
+
+    return await this.notificationService.createNotification({
+      category: NotificationCategory.System,
+      type: "customer_feedback",
+      priority: NotificationPriority.Medium,
+      recipientType: NotificationRecipientType.AllAdmins,
+      title: `New Feedback from ${customerName}: ${subject}`,
+      message: `${customerName} (${customerEmail}) submitted a message via Contact Us on ${submittedAt}. Subject: "${subject}".`,
+      metadata,
+      actionUrl: `/admin/customers`,
+      actionLabel: "View Feedback",
       status: NotificationStatus.Unread,
     });
   }

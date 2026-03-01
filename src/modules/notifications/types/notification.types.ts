@@ -191,6 +191,42 @@ export type CreateStockAlertParams = {
   message: string; // Human-readable alert message
 };
 
+export interface BackfillOrderNotificationMetadata {
+  mealPlanId: string;
+  weekStartISO: string;
+  status: "completed" | "failed" | "partial";
+  ordersCreated: number;
+  ordersAttempted: number;
+  errors?: string[];
+}
+
+export interface CustomerFeedbackNotificationMetadata {
+  customerId?: string;
+  customerName: string;
+  customerEmail: string;
+  subject: string;
+  message: string;
+  submittedAt: string;
+}
+
+export type CreateBackfillOrderNotificationParams = {
+  mealPlanId: string;
+  weekStartISO: string;
+  status: "completed" | "failed" | "partial";
+  ordersCreated: number;
+  ordersAttempted: number;
+  errors?: string[];
+};
+
+export type CreateCustomerFeedbackNotificationParams = {
+  customerId?: string;
+  customerName: string;
+  customerEmail: string;
+  subject: string;
+  message: string;
+  submittedAt: string;
+};
+
 export type CreateNotificationParams = {
   category: NotificationCategory;
   status: NotificationStatus;

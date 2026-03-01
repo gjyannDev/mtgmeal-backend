@@ -1,4 +1,5 @@
 import BaseService from "@/shared/BaseService";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 import CustomerFeedbackRepository from "../repository/customer-feedback.repository";
 import UserRepository from "../repository/user.repository";
 import {
@@ -11,6 +12,7 @@ import { z } from "zod";
 import mongoose from "mongoose";
 import SubscriptionRepository from "@/modules/orders/repository/subscription.repository";
 import { SubscriptionStatus } from "@/modules/orders/types/orders.types";
+import { DateTime } from "luxon";
 
 export default class CustomerFeedbackService {
   private readonly feedbackCrud: BaseService<ICustomerFeedbackDocument>;
@@ -19,6 +21,7 @@ export default class CustomerFeedbackService {
     private readonly feedbackRepository: CustomerFeedbackRepository,
     private readonly userRepository: UserRepository,
     private readonly subscriptionRepository: SubscriptionRepository,
+    private readonly notificationHandler: NotificationHandler,
   ) {
     this.feedbackCrud = new BaseService<ICustomerFeedbackDocument>(
       feedbackRepository,
@@ -41,9 +44,22 @@ export default class CustomerFeedbackService {
       payload.userId = new mongoose.Types.ObjectId(data.userId);
     }
 
-    return this.feedbackRepository.create(
+    const feedback = await this.feedbackRepository.create(
       payload as Partial<ICustomerFeedbackDocument>,
     );
+
+    await this.notificationHandler.createCustomerFeedbackNotification({
+      customerId: data.userId,
+      customerName: data.customerName,
+      customerEmail: data.email,
+      subject: data.category,
+      message: data.message,
+      submittedAt:
+        DateTime.now().setZone("Asia/Manila").toISO() ??
+        new Date().toISOString(),
+    });
+
+    return feedback;
   };
 
   getAllFeedbacks = async (params: {

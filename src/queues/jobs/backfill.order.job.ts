@@ -3,6 +3,10 @@ import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.repository";
 import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import NotificationService from "@/modules/notifications/services/notification.services";
+import { sseService } from "@/modules/notifications/config/sse.instance";
 import OrderRepository from "@/modules/orders/repository/order.repository";
 import SubscriptionRepository from "@/modules/orders/repository/subscription.repository";
 import OrderService from "@/modules/orders/services/orders.services";
@@ -28,6 +32,13 @@ const orderService = new OrderService(
   mealPlanService,
   kitchenStockRepository,
 );
+
+const notificationRepository = new NotificationRepository();
+const notificationService = new NotificationService(
+  notificationRepository,
+  sseService,
+);
+const notificationHandler = new NotificationHandler(notificationService);
 
 export type BackFillOrdersAttrTypes = {
   mealPlanId: string;
@@ -71,6 +82,10 @@ agenda.define(
       options: subscriptionOptions,
     });
 
+    let ordersAttempted = 0;
+    let ordersCreated = 0;
+    const errors: string[] = [];
+
     for (const sub of subscription) {
       // For each deliveryDate in the subscription within week
       const dates: string[] = (sub.deliveryDates ?? []).filter(
@@ -104,25 +119,51 @@ agenda.define(
           kitchenDates: [kitchenDate],
         };
 
-        await orderService.createOrdersService({
-          subscriptionData: singleDateSub as any,
-          saleTransactionData: {
-            _id: sub.saleTransactionId,
-            addressId: (sub as any).addressId,
-            paymentIntentId: "backfill",
-          } as any,
-          sessionData: {
-            metadata: {
-              mealsPerDay: sub.mealsPerday,
-              calories: sub.calories,
-              deliveryArea: (sub as any).deliveryArea ?? "",
-              customerNotes: (sub as any).customerNotes ?? "",
-            },
-            line_items: [],
-          } as any,
-          session: null as any,
-        });
+        ordersAttempted++;
+        try {
+          await orderService.createOrdersService({
+            subscriptionData: singleDateSub as any,
+            saleTransactionData: {
+              _id: sub.saleTransactionId,
+              addressId: (sub as any).addressId,
+              paymentIntentId: "backfill",
+            } as any,
+            sessionData: {
+              metadata: {
+                mealsPerDay: sub.mealsPerday,
+                calories: sub.calories,
+                deliveryArea: (sub as any).deliveryArea ?? "",
+                customerNotes: (sub as any).customerNotes ?? "",
+              },
+              line_items: [],
+            } as any,
+            session: null as any,
+          });
+          ordersCreated++;
+        } catch (err: any) {
+          errors.push(
+            `sub:${sub._id} date:${deliveryDate} — ${
+              err?.message ?? "unknown error"
+            }`,
+          );
+        }
       }
     }
+
+    const status =
+      ordersCreated === 0 && ordersAttempted > 0
+        ? "failed"
+        : errors.length > 0
+          ? "partial"
+          : "completed";
+
+    await notificationHandler.createBackfillOrderNotification({
+      mealPlanId,
+      weekStartISO,
+      status,
+      ordersCreated,
+      ordersAttempted,
+      ...(errors.length ? { errors } : {}),
+    });
   },
 );
