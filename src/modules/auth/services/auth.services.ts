@@ -1,12 +1,12 @@
 import { APP_ORIGIN } from "../../../config/env";
 import AppErrorCode from "../../../constants/appErrorCode";
 import {
+  BAD_REQUEST,
   CONFLICT,
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
   TOO_MANY_REQUESTS,
   UNAUTHORIZED,
-  UNPROCESSABLE_CONTENT,
 } from "../../../constants/httpStatusCode";
 import {
   accessTokenSignOptions,
@@ -17,13 +17,14 @@ import {
 } from "../../../modules/auth/utils/jwt.utils";
 import BaseService from "../../../shared/BaseService";
 import appAssert from "../../../utils/appAssert.utils";
-import { hashValue } from "../../../utils/bcrypt.utils";
+import { compareValue, hashValue } from "../../../utils/bcrypt.utils";
 import {
   fifteenMinutesFromNow,
   fiveMinutesAgo,
   ONE_DAY_MS,
   oneHourFromNow,
   thirtyDaysFromNow,
+  twentyFourHoursFromNow,
 } from "../../../utils/date.utils";
 import UserModel from "../../user/models/user.model";
 import UserRepository from "../../user/repository/user.repository";
@@ -36,29 +37,39 @@ import {
 } from "../../user/types/user.types";
 import SessionRepository from "../repository/session.repository";
 import VerificationCodeRepository from "../repository/verification.repository";
+import PendingSignupRepository from "../repository/pending-signup.repository";
 import {
+  IPendingSignupDocument,
   ResetPasswordByUserIdParams,
   ResetPasswordParams,
   ResetPasswordSelfServiceParams,
   VerificationCodeType,
+  VerifyOTPParams,
 } from "../types/auth.types";
 import { sendEmailWithReact } from "@/emails/email.services";
-import { VerifyEmailTemplate, PasswordResetTemplate } from "@/emails/templates";
+import { VerifyOTPTemplate, PasswordResetTemplate } from "@/emails/templates";
+import { generateOTP } from "../utils/otp.utils";
+
+const MAX_OTP_ATTEMPTS = 5;
 
 export default class AuthService {
   private readonly userBaseService = new BaseService<IUserDocument>(
     new UserRepository(),
   );
+  private readonly pendingSignupBaseService =
+    new BaseService<IPendingSignupDocument>(new PendingSignupRepository());
 
   constructor(
     private readonly userRepository = new UserRepository(),
     private readonly verificationCodeRepository = new VerificationCodeRepository(),
     private readonly sessionRepository = new SessionRepository(),
+    private readonly pendingSignupRepository = new PendingSignupRepository(),
   ) {}
 
   async createCustomerAccount(userData: CreateAccountParams) {
-    return this.userBaseService.withTransaction(
+    await this.userBaseService.withTransaction(
       async (session, registerPostCommit) => {
+        // Check if email is already taken by a verified user
         const is_existing_user = await this.userRepository.findOne({
           filter: { email: userData.email },
         });
@@ -69,69 +80,72 @@ export default class AuthService {
           AppErrorCode.EmailAlreadyInUse,
         );
 
-        const user = await this.userRepository.create(
-          {
-            email: userData.email,
-            password: userData.password,
-            role: UserRole.Customer,
-          },
+        // Delete any existing pending signup for this email (allows re-signup)
+        await this.pendingSignupRepository.deleteMany({
+          filter: { email: userData.email },
           session,
-        );
-        const user_id = user._id;
+        });
 
-        const verification_code =
-          await this.verificationCodeRepository.createVerificationCode(
+        // Hash password before storing in pending signup
+        const hashedPassword = await hashValue(userData.password);
+
+        // Create pending signup instead of real user
+        const pending_signup =
+          await this.pendingSignupRepository.createPendingSignup(
             {
-              userId: user_id,
-              type: VerificationCodeType.EmailVerification,
-              expiresAt: fifteenMinutesFromNow(),
+              email: userData.email,
+              password: hashedPassword,
+              role: UserRole.Customer,
+              expiresAt: twentyFourHoursFromNow(),
             },
             session,
           );
 
-        const user_session = await this.sessionRepository.createSession({
-          userId: user_id,
-          userAgent: userData.userAgent,
+        // Generate OTP and hash it for storage
+        const otp = generateOTP();
+        const hashedOTP = await hashValue(otp);
+
+        // Delete any existing verification codes for this pending signup
+        await this.verificationCodeRepository.deleteMany({
+          filter: {
+            userId: pending_signup._id,
+            type: VerificationCodeType.EmailVerification,
+          },
+          session,
         });
-        const session_id = user_session._id;
+
+        await this.verificationCodeRepository.createVerificationCode(
+          {
+            userId: pending_signup._id,
+            type: VerificationCodeType.EmailVerification,
+            code: hashedOTP,
+            expiresAt: fifteenMinutesFromNow(),
+          },
+          session,
+        );
 
         registerPostCommit(async () => {
-          const verification_url = `${APP_ORIGIN}/email/verify/${verification_code._id}`;
-
           const { data, error } = await sendEmailWithReact({
-            to: user.email,
-            subject: "Verify Your Email Address",
-            react: VerifyEmailTemplate({
-              customerName: user.email.split("@")[0],
-              verificationUrl: verification_url,
+            to: userData.email,
+            subject: "Your MTG Meal Verification Code",
+            react: VerifyOTPTemplate({
+              customerName: userData.email.split("@")[0],
+              otpCode: otp,
             }),
           });
 
           if (error) console.error(error);
         });
-
-        const refresh_token = signRefreshToken({
-          sessionId: session_id,
-        });
-
-        const access_token = signAccessToken({
-          userId: user._id,
-          sessionId: session_id,
-          role: user.role,
-        });
-
-        const created = user
-          ? user.createdAt.getTime() === user.updatedAt.getTime()
-          : false;
-
-        return {
-          user: user.omitPassword(),
-          access_token,
-          refresh_token,
-          created,
-        };
       },
     );
+
+    // Return outside withTransaction — MongoDB driver v4 may not
+    // propagate the callback's return value, so we build the
+    // response independently to avoid a TypeError in the controller.
+    return {
+      message: "Verification code sent to your email",
+      email: userData.email,
+    };
   }
 
   signInAccount = async (
@@ -253,42 +267,87 @@ export default class AuthService {
     };
   };
 
-  verifyEmail = async (code: string, userAgent?: string) => {
-    const filter = {
-      _id: code,
-      type: VerificationCodeType.EmailVerification,
-      expiresAt: { $gt: new Date() },
-    };
+  verifyEmail = async ({ email, code, userAgent }: VerifyOTPParams) => {
+    // Find the pending signup by email
+    const pending_signup = await this.pendingSignupRepository.findOne({
+      filter: { email },
+    });
+    appAssert(
+      pending_signup,
+      NOT_FOUND,
+      "No pending signup found for this email. Please sign up again.",
+      AppErrorCode.INVALIDVERIFICATIONCODE,
+    );
 
+    // Find the verification code for this pending signup
     const valid_code = await this.verificationCodeRepository.findOne({
-      filter,
+      filter: {
+        userId: pending_signup._id,
+        type: VerificationCodeType.EmailVerification,
+        expiresAt: { $gt: new Date() },
+      },
     });
     appAssert(
       valid_code,
       NOT_FOUND,
-      "Invalid or Expired Verification Code",
+      "Verification code expired. Please request a new one.",
       AppErrorCode.INVALIDVERIFICATIONCODE,
     );
 
-    const update_verified = await UserModel.findByIdAndUpdate(
-      valid_code.userId,
+    // Check brute-force attempt limit
+    appAssert(
+      (valid_code.attempts ?? 0) < MAX_OTP_ATTEMPTS,
+      TOO_MANY_REQUESTS,
+      "Too many failed attempts. Please request a new code.",
+    );
+
+    // Compare submitted OTP against stored hash
+    const is_valid_otp = await compareValue(code, valid_code.code!);
+
+    if (!is_valid_otp) {
+      // Increment attempt counter
+      await this.verificationCodeRepository.findByIdAndUpdate({
+        id: valid_code._id,
+        update: { $inc: { attempts: 1 } },
+        options: { new: true },
+      });
+
+      appAssert(
+        false,
+        BAD_REQUEST,
+        "Invalid verification code. Please try again.",
+        AppErrorCode.INVALIDVERIFICATIONCODE,
+      );
+    }
+
+    // Create the real user account using findOneAndUpdate with upsert
+    // to bypass the pre('save') password hash hook (password is already hashed)
+    const new_user = await UserModel.findOneAndUpdate(
+      { email: pending_signup.email },
       {
-        verified: true,
+        $setOnInsert: {
+          email: pending_signup.email,
+          password: pending_signup.password,
+          role: pending_signup.role,
+          verified: true,
+        },
       },
-      { new: true },
+      { upsert: true, new: true },
     );
     appAssert(
-      update_verified,
+      new_user,
       INTERNAL_SERVER_ERROR,
-      "Failed to Verify Email",
+      "Failed to create account",
       AppErrorCode.FAILEDEMAILVERIFICATION,
     );
 
+    // Cleanup: delete pending signup and verification code
+    await this.pendingSignupRepository.deleteById({ id: pending_signup._id });
     await this.verificationCodeRepository.deleteById({ id: valid_code._id });
 
     // Create session and generate tokens to automatically sign in the user
     const user_session = await this.sessionRepository.createSession({
-      userId: update_verified._id,
+      userId: new_user._id,
       userAgent: userAgent || "unknown",
     });
     const session_id = user_session._id;
@@ -298,13 +357,13 @@ export default class AuthService {
     });
 
     const access_token = signAccessToken({
-      userId: update_verified._id,
+      userId: new_user._id,
       sessionId: session_id,
-      role: update_verified.role,
+      role: new_user.role,
     });
 
     return {
-      user: update_verified.omitPassword(),
+      user: new_user.omitPassword(),
       access_token,
       refresh_token,
     };
@@ -484,18 +543,20 @@ export default class AuthService {
   };
 
   resendVerificationEmail = async (email: string) => {
-    const user = await this.userRepository.findOne({ filter: { email } });
-    appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
-
+    // Look up pending signup instead of user
+    const pending_signup = await this.pendingSignupRepository.findOne({
+      filter: { email },
+    });
     appAssert(
-      !user.verified,
-      UNPROCESSABLE_CONTENT,
-      "Email is already verified",
+      pending_signup,
+      NOT_FOUND,
+      "No pending signup found. Please sign up again.",
     );
 
+    // Rate-limit: max 1 code in last 5 minutes
     const recentCode = await this.verificationCodeRepository.countDoc({
       filter: {
-        userId: user._id,
+        userId: pending_signup._id,
         type: VerificationCodeType.EmailVerification,
         createdAt: { $gt: fiveMinutesAgo() },
       },
@@ -506,21 +567,31 @@ export default class AuthService {
       "Too many requests, please try again later",
     );
 
-    const verification_code =
-      await this.verificationCodeRepository.createVerificationCode({
-        userId: user._id,
-        type: VerificationCodeType.EmailVerification,
-        expiresAt: fifteenMinutesFromNow(),
-      });
+    // Generate new OTP and hash it
+    const otp = generateOTP();
+    const hashedOTP = await hashValue(otp);
 
-    const verification_url = `${APP_ORIGIN}/email/verify/${verification_code._id}`;
+    // Delete old verification codes for this pending signup
+    await this.verificationCodeRepository.deleteMany({
+      filter: {
+        userId: pending_signup._id,
+        type: VerificationCodeType.EmailVerification,
+      },
+    });
+
+    await this.verificationCodeRepository.createVerificationCode({
+      userId: pending_signup._id,
+      type: VerificationCodeType.EmailVerification,
+      code: hashedOTP,
+      expiresAt: fifteenMinutesFromNow(),
+    });
 
     const { data, error } = await sendEmailWithReact({
-      to: user.email,
-      subject: "Verify Your Email Address",
-      react: VerifyEmailTemplate({
-        customerName: user.email.split("@")[0],
-        verificationUrl: verification_url,
+      to: pending_signup.email,
+      subject: "Your MTG Meal Verification Code",
+      react: VerifyOTPTemplate({
+        customerName: pending_signup.email.split("@")[0],
+        otpCode: otp,
       }),
     });
 

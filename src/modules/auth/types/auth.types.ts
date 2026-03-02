@@ -10,6 +10,8 @@ export const enum VerificationCodeType {
 export interface IVerificationCode extends Document {
   userId: mongoose.Types.ObjectId;
   type: VerificationCodeType;
+  code?: string;
+  attempts?: number;
   createdAt: Date;
   expiresAt: Date;
 }
@@ -17,14 +19,15 @@ export interface IVerificationCode extends Document {
 export interface IVerificationMethods {}
 
 export interface IVerificationCodeDocument
-  extends IVerificationCode,
-    Document,
-    IVerificationMethods {
+  extends IVerificationCode, Document, IVerificationMethods {
   _id: mongoose.Types.ObjectId;
 }
 
-export interface IVerificationCodeModel
-  extends Model<IVerificationCodeDocument, {}, IVerificationMethods> {}
+export interface IVerificationCodeModel extends Model<
+  IVerificationCodeDocument,
+  {},
+  IVerificationMethods
+> {}
 
 export interface ISession extends Document {
   userId: mongoose.Types.ObjectId;
@@ -39,8 +42,11 @@ export interface ISessionDocument extends ISession, Document, ISessionMethods {
   _id: mongoose.Types.ObjectId;
 }
 
-export interface ISessionModel
-  extends Model<ISessionDocument, {}, ISessionMethods> {}
+export interface ISessionModel extends Model<
+  ISessionDocument,
+  {},
+  ISessionMethods
+> {}
 
 export type SetAuthCookiesParams = {
   res: Response;
@@ -73,4 +79,32 @@ export type ResetPasswordSelfServiceParams = {
   userId: string;
   currentPassword: string;
   newPassword: string;
+};
+
+// Pending Signup Types (Deferred Account Creation)
+export interface IPendingSignup extends Document {
+  email: string;
+  password: string;
+  role: string;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+export interface IPendingSignupMethods {}
+
+export interface IPendingSignupDocument
+  extends IPendingSignup, Document, IPendingSignupMethods {
+  _id: mongoose.Types.ObjectId;
+}
+
+export interface IPendingSignupModel extends Model<
+  IPendingSignupDocument,
+  {},
+  IPendingSignupMethods
+> {}
+
+export type VerifyOTPParams = {
+  email: string;
+  code: string;
+  userAgent?: string;
 };

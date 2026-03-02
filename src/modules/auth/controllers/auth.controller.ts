@@ -22,15 +22,11 @@ export default class AuthController {
       userAgent: req.headers["user-agent"],
     };
 
-    const { user, access_token, refresh_token, created } =
-      await this.authService.createCustomerAccount(request_data);
+    const result = await this.authService.createCustomerAccount(request_data);
 
-    logger.info("Processed account creation. created=%s", created);
+    logger.info("Pending signup created for email=%s", result.email);
 
-    return response.created(
-      setAuthCookies({ res, access_token, refresh_token }),
-      user,
-    );
+    return response.created(res, result);
   });
 
   customerSignInController = catchErrors(async (req, res) => {
@@ -95,18 +91,13 @@ export default class AuthController {
   });
 
   verifyEmailController = catchErrors(async (req, res) => {
-    const request_data = {
-      code: req.params.code as string,
-      userAgent: req.headers["user-agent"],
-    };
+    const { email, code } = req.body;
+    const userAgent = req.headers["user-agent"];
 
     const { user, access_token, refresh_token } =
-      await this.authService.verifyEmail(
-        request_data.code,
-        request_data.userAgent,
-      );
+      await this.authService.verifyEmail({ email, code, userAgent });
 
-    logger.info("Email verified and user signed in. user=%s", user.userId);
+    logger.info("Email verified and user created. user=%s", user.userId);
 
     return response.ok(
       setAuthCookies({ res, access_token, refresh_token }),

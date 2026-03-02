@@ -18,7 +18,7 @@ export const passwordSchema = z
   .max(55, "Password is too long")
   .regex(
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/,
-    "Must include upper, lower, number, and symbol"
+    "Must include upper, lower, number, and symbol",
   );
 
 export const signInSchema = z
@@ -52,4 +52,12 @@ export const sendEmailRequestSchema = z.object({
 
 export const VerifyEmailParamsSchema = z.object({
   code: verificationCodeSchema,
+});
+
+export const verifyOTPSchema = z.object({
+  email: emailSchema,
+  code: z
+    .string()
+    .length(6, "Code must be 6 digits")
+    .regex(/^\d{6}$/, "Code must be numeric"),
 });

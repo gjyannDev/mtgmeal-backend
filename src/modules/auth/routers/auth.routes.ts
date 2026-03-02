@@ -4,11 +4,11 @@ import AuthService from "../services/auth.services";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
 import { ParamsUserIdSchema } from "@/shared/schema/common.schema";
 import {
-  VerifyEmailParamsSchema,
   sendEmailRequestSchema,
   resetPasswordSchema,
   resetPasswordByIdSchema,
   resetPasswordSelfServiceSchema,
+  verifyOTPSchema,
 } from "../auth.schemas";
 import { signInSchema, signUpSchema } from "../../user/user.schema";
 
@@ -60,13 +60,15 @@ authRouter.patch(
   authController.changePasswordSelfServiceController,
 );
 
+//Post - Email OTP Verification
+authRouter.post(
+  "/email/verify",
+  validateRequest({ body: verifyOTPSchema }),
+  authController.verifyEmailController,
+);
+
 //Get
 authRouter.get("/logout", authController.logOutController);
 authRouter.get("/refresh", authController.refreshController);
-authRouter.get(
-  "/email/verify/:code",
-  validateRequest({ params: VerifyEmailParamsSchema }),
-  authController.verifyEmailController,
-);
 
 export default authRouter;

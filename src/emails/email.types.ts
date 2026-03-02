@@ -3,6 +3,11 @@ export type VerifyEmailProps = {
   verificationUrl: string;
 };
 
+export type VerifyOTPEmailProps = {
+  customerName: string;
+  otpCode: string;
+};
+
 export type PasswordResetProps = {
   customerName: string;
   resetUrl: string;
