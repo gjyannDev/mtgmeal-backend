@@ -67,6 +67,20 @@ export default class AIRecommendationController {
     },
   );
 
+  getHealthProfileController = catchErrors(async (req, res) => {
+    const userId = req.userId;
+    appAssert(userId, UNAUTHORIZED, "User not authenticated");
+
+    const healthProfile =
+      await this.aiRecommendationService.getHealthProfile(userId);
+
+    return response.ok(
+      res,
+      healthProfile,
+      "Health profile retrieved successfully",
+    );
+  });
+
   getRecommendationHistoryController = catchErrors(async (req, res) => {
     const userId = req.userId;
     appAssert(userId, UNAUTHORIZED, "User not authenticated");

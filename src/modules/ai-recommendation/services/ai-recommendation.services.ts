@@ -245,6 +245,12 @@ export default class AIRecommendationService {
     }`;
   }
 
+  async getHealthProfile(userId: mongoose.Types.ObjectId) {
+    const user = await this.userRepository.findById({ id: userId });
+    appAssert(user, NOT_FOUND, "User not found");
+    return user.healthProfile ?? null;
+  }
+
   async getRecommendationHistory(userId: mongoose.Types.ObjectId) {
     return this.userRecommendationRepository.findAllDataInCollection({
       filter: { userId },

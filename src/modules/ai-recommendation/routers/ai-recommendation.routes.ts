@@ -39,6 +39,12 @@ aiRecommendationRouter.post(
   aiRecommendationController.saveProfileAndGenerateRecommendationController,
 );
 
+// Get health profile
+aiRecommendationRouter.get(
+  "/health-profile",
+  aiRecommendationController.getHealthProfileController,
+);
+
 // Get recommendation history
 aiRecommendationRouter.get(
   "/history",
