@@ -5,6 +5,7 @@ import {
   CreateBackfillOrderNotificationParams,
   CreateCancellationRequestNotificationParams,
   CreateCustomerFeedbackNotificationParams,
+  CreatePaymentFailedNotificationParams,
   CreateStockAlertParams,
   CreateStockDeductionNotificationParams,
   CreateSubscriptionNotificationParams,
@@ -14,6 +15,7 @@ import {
   NotificationPriority,
   NotificationRecipientType,
   NotificationStatus,
+  PaymentFailedNotificationMetadata,
   StockDeductionNotificationMetadata,
   StockNotificationMetadata,
   SubscriptionNotificationMetadata,
@@ -299,6 +301,45 @@ export default class NotificationHandler {
       metadata,
       actionUrl: `/admin/customers`,
       actionLabel: "View Feedback",
+      status: NotificationStatus.Unread,
+    });
+  }
+
+  /**
+   * Create notification when a payment fails.
+   * Notifies all admins so they can follow up with the customer.
+   */
+  async createPaymentFailedNotification({
+    paymentEventId,
+    paymentId,
+    customerName,
+    customerEmail,
+    failedCode,
+    failedMessage,
+    amount,
+    currency,
+  }: CreatePaymentFailedNotificationParams) {
+    const metadata: PaymentFailedNotificationMetadata = {
+      paymentEventId,
+      paymentId,
+      customerName,
+      customerEmail,
+      failedCode,
+      failedMessage,
+      ...(amount != null ? { amount } : {}),
+      ...(currency ? { currency } : {}),
+    };
+
+    return await this.notificationService.createNotification({
+      category: NotificationCategory.Payment,
+      type: "payment_failed",
+      priority: NotificationPriority.High,
+      recipientType: NotificationRecipientType.AllAdmins,
+      title: `Payment Failed: ${customerName}`,
+      message: `Payment for ${customerName} (${customerEmail}) failed. Reason: ${failedMessage}. Code: ${failedCode}.`,
+      metadata,
+      actionUrl: `/admin/sales`,
+      actionLabel: "View Transactions",
       status: NotificationStatus.Unread,
     });
   }

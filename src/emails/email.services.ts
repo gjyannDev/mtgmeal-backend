@@ -1,4 +1,3 @@
-import { NODE_ENV } from "@/config/env";
 import resend from "@/config/resend";
 import { logger } from "@/utils/logs.utils";
 import * as React from "react";
@@ -17,12 +16,12 @@ export type SendEmailWithReactParams = {
 };
 
 const getFromEmail = () =>
-  NODE_ENV === "development"
+  process.env.NODE_ENV === "development"
     ? "onboarding@resend.dev"
     : "MTG Meal <noreply@mtgmealplan.com>";
 
 const getToEmail = (to: string) =>
-  NODE_ENV === "development" ? "delivered@resend.dev" : to;
+  process.env.NODE_ENV === "development" ? "delivered@resend.dev" : to;
 
 /**
  * Send email with HTML content

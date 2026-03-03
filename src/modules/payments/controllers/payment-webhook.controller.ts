@@ -102,6 +102,32 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
         break;
       }
 
+      case "payment.failed": {
+        const failedAttributes =
+          event?.data?.attributes?.data?.attributes ?? {};
+        const lastPaymentError = failedAttributes?.last_payment_error ?? {};
+
+        await agenda.now("process failed payment", {
+          paymentEventId,
+          paymentId: event?.data?.attributes?.data?.id ?? paymentId,
+          failedCode:
+            lastPaymentError?.code ?? failedAttributes?.status ?? "unknown",
+          failedMessage:
+            lastPaymentError?.message ??
+            lastPaymentError?.detail ??
+            "Payment failed",
+          customerEmail: failedAttributes?.billing?.email ?? null,
+          customerName: failedAttributes?.billing?.name ?? null,
+          amount: failedAttributes?.amount ?? null,
+          currency: failedAttributes?.currency ?? "PHP",
+        });
+        logger.info(
+          "Enqueued payment.failed event %s to Agenda",
+          paymentEventId,
+        );
+        break;
+      }
+
       default:
         logger.warn(
           "Unhandled webhook event type: %s for event %s",

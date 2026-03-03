@@ -1,9 +1,9 @@
 import { Job } from "agenda";
 import { NOT_FOUND } from "../../constants/httpStatusCode";
 import { handleCheckoutProcessPaid } from "../../modules/orders/orchestrator/checkout.orchestrator";
-import { AgendaJobParams } from "../../modules/payments/types/payment.types";
+import { handleProcessFailedPayment } from "../../modules/orders/orchestrator/checkout.orchestrator";
+import { FailedPaymentJob } from "../../modules/payments/types/payment.types";
 import { PaymentWebhookJob } from "../../modules/sales/types/sales.types";
-import appAssert from "../../utils/appAssert.utils";
 import { logger } from "../../utils/logs.utils";
 import agenda from "../agenda.client";
 
@@ -33,20 +33,34 @@ agenda.define(
       });
     } catch (error: any) {
       logger.error("Failed to process job: %s", error?.message ?? error);
+
+      // Mark job as failed so Agenda can retry it
+      job.fail(error?.message ?? "Unknown error processing payment webhook");
+      await job.save();
+      throw error;
     }
   },
 );
 
-//TODO: Need to do something to make it work
 agenda.define(
   "process failed payment",
   { concurrency: 10 },
   async (job: Job) => {
-    const { paymentId } = job.attrs.data as AgendaJobParams;
-    appAssert(paymentId, NOT_FOUND, "Invalid Parameter");
+    const event = job.attrs.data as FailedPaymentJob;
 
-    console.log("Processing failed payment:", paymentId);
+    if (!event) return;
 
-    // TODO: notify customer, retry logic, update DB status
+    try {
+      await handleProcessFailedPayment(event);
+    } catch (error: any) {
+      logger.error(
+        "Failed to process failed payment job: %s",
+        error?.message ?? error,
+      );
+
+      job.fail(error?.message ?? "Unknown error processing failed payment");
+      await job.save();
+      throw error;
+    }
   },
 );

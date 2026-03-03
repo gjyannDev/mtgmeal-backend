@@ -120,3 +120,14 @@ export type HandleCheckoutProccessParams = {
   paymentEventId: string;
   paymentId: string;
 };
+
+export type FailedPaymentJob = {
+  paymentEventId: string;
+  paymentId?: string;
+  failedCode?: string;
+  failedMessage?: string;
+  customerEmail?: string;
+  customerName?: string;
+  amount?: number;
+  currency?: string;
+};

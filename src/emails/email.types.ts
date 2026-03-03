@@ -51,3 +51,10 @@ export type OrderDeliveredProps = {
   deliveryDate: string;
   meals: string[];
 };
+
+export type PaymentFailedProps = {
+  customerName: string;
+  failedMessage: string;
+  amount?: number;
+  currency?: string;
+};

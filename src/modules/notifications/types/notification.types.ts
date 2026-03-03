@@ -227,6 +227,28 @@ export type CreateCustomerFeedbackNotificationParams = {
   submittedAt: string;
 };
 
+export interface PaymentFailedNotificationMetadata {
+  paymentEventId: string;
+  paymentId: string;
+  customerName: string;
+  customerEmail: string;
+  failedCode: string;
+  failedMessage: string;
+  amount?: number;
+  currency?: string;
+}
+
+export type CreatePaymentFailedNotificationParams = {
+  paymentEventId: string;
+  paymentId: string;
+  customerName: string;
+  customerEmail: string;
+  failedCode: string;
+  failedMessage: string;
+  amount?: number;
+  currency?: string;
+};
+
 export type CreateNotificationParams = {
   category: NotificationCategory;
   status: NotificationStatus;
