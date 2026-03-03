@@ -678,6 +678,207 @@ export default class AdminOrderService {
     return task;
   };
 
+  // ============ On-Hold Orders Methods ============
+  getOnHoldOrders = async ({
+    deliveryArea,
+    deliveryWindow,
+    pageIndex,
+    pageSize,
+  }: {
+    deliveryArea?: string;
+    deliveryWindow?: string;
+    pageIndex: number;
+    pageSize: number;
+  }) => {
+    const filter: Record<string, unknown> = {
+      taskStatus: DeliveryTaskStatus.OnHold,
+      "orderIds.0": { $exists: true }, // Only tasks that still have orders
+    };
+
+    if (deliveryArea) filter.deliveryArea = deliveryArea;
+    if (deliveryWindow) filter.deliveryWindow = deliveryWindow;
+
+    return this.deliveryTaskRepository.findPaginatedData({
+      filter,
+      pageIndex,
+      pageSize,
+      sort: { createdAt: -1 },
+      options: {
+        populate: [
+          {
+            path: "orderIds",
+            select:
+              "mealPlanName deliveryDate orderStatus amount holdAttempts originalDeliveryDate",
+          },
+          {
+            path: "addressId",
+            select: "line1 line2 city state postalCode fullName phone",
+          },
+          {
+            path: "assignedRiderId",
+            select: "riderName phoneNumber",
+          },
+          {
+            path: "userId",
+            select: "email",
+          },
+        ],
+        lean: true,
+      },
+    });
+  };
+
+  cancelOnHoldTask = async ({
+    taskId,
+    adminNotes,
+    processedBy,
+  }: {
+    taskId: string;
+    adminNotes?: string;
+    processedBy: string;
+  }) => {
+    return this.subscriptionCrud.withTransaction(async (session) => {
+      const task = await this.deliveryTaskRepository.findById({
+        id: taskId,
+        options: {
+          populate: [
+            {
+              path: "orderIds",
+              select: "subscriptionId orderStatus holdAttempts",
+            },
+          ],
+        },
+      });
+
+      appAssert(task, NOT_FOUND, "Delivery task not found.");
+      appAssert(
+        task.taskStatus === DeliveryTaskStatus.OnHold,
+        BAD_REQUEST,
+        "Only on-hold tasks can be cancelled via this endpoint.",
+      );
+
+      // Cancel the delivery task
+      await this.deliveryTaskRepository.updateOne({
+        filter: { _id: task._id },
+        update: {
+          $set: {
+            taskStatus: DeliveryTaskStatus.Cancelled,
+            notes: adminNotes
+              ? `${task.notes ? task.notes + "\n" : ""}Admin cancellation: ${adminNotes}`
+              : task.notes,
+          },
+        },
+        options: { session },
+      });
+
+      // Cancel all orders in the task
+      const orderIds = task.orderIds.map((o: any) => o._id || o);
+      await this.orderRepository.updateMany({
+        filter: { _id: { $in: orderIds } },
+        update: { $set: { orderStatus: OrderStatus.Cancelled } },
+        options: { session },
+      });
+
+      // Collect unique subscription IDs to cancel
+      const subscriptionIds = [
+        ...new Set(
+          task.orderIds
+            .map((o: any) => o.subscriptionId?.toString())
+            .filter(Boolean),
+        ),
+      ];
+
+      for (const subId of subscriptionIds) {
+        // Cancel the subscription
+        await this.subscriptionRepository.updateById({
+          id: subId,
+          update: { subscriptionStatus: SubscriptionStatus.Cancelled },
+          options: { session },
+        });
+
+        // Cancel all remaining scheduled orders for the subscription
+        await this.orderRepository.updateMany({
+          filter: {
+            subscriptionId: new mongoose.Types.ObjectId(subId),
+            orderStatus: OrderStatus.Scheduled,
+          },
+          update: { $set: { orderStatus: OrderStatus.Cancelled } },
+          options: { session },
+        });
+      }
+
+      // Get user for notification
+      const user = await this.userRepository.findById({
+        id: task.userId.toString(),
+        options: { select: "email", lean: true },
+      });
+
+      const address = await this.addressRepository.findOne({
+        filter: { userId: task.userId, isDefault: true },
+        options: { select: "fullName", lean: true },
+      });
+
+      const customerName =
+        address?.fullName || user?.email?.split("@")[0] || "Customer";
+
+      // Send notification email
+      if (user?.email) {
+        try {
+          await sendEmailWithReact({
+            to: user.email,
+            subject: "Your Order & Subscription Has Been Cancelled",
+            react: CancellationApprovedTemplate({
+              customerName,
+              subscriptionType: task.mealPlanName || "Meal Plan",
+              refundAmount: 0,
+              refundDays: 0,
+              endDate: new Date().toISOString().split("T")[0],
+            }),
+          });
+        } catch (emailError) {
+          logger.warn(
+            "Failed to send on-hold cancellation email: %s",
+            (emailError as Error)?.message ?? emailError,
+          );
+        }
+      }
+
+      return {
+        message:
+          "On-hold task and associated subscriptions cancelled successfully.",
+        cancelledSubscriptions: subscriptionIds.length,
+        cancelledOrders: orderIds.length,
+      };
+    });
+  };
+
+  getOnHoldOrderById = async (taskId: string) => {
+    const task = await this.deliveryTaskRepository.findById({
+      id: taskId,
+      options: {
+        populate: [
+          {
+            path: "orderIds",
+            select:
+              "mealPlanName deliveryDate orderStatus amount numberOfMeals calories holdAttempts originalDeliveryDate",
+          },
+          {
+            path: "addressId",
+            select: "line1 line2 city state postalCode fullName phone email",
+          },
+          {
+            path: "userId",
+            select: "email",
+          },
+        ],
+      },
+    });
+
+    appAssert(task, NOT_FOUND, "Delivery task not found.");
+
+    return task;
+  };
+
   // ============ Bulk Order Status Methods ============
   bulkUpdateOrderStatus = async (
     orderIds: string[],

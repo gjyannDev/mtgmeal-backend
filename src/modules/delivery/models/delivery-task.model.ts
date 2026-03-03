@@ -56,6 +56,8 @@ const DeliveryTaskSchema = new mongoose.Schema<
       },
     },
     routeSequence: { type: Number, default: null },
+    holdReason: { type: String, default: "" },
+    originalDeliveryDate: { type: String, default: null },
   },
   { timestamps: true },
 );
@@ -66,7 +68,7 @@ DeliveryTaskSchema.index(
   {
     unique: true,
     partialFilterExpression: {
-      taskStatus: { $nin: ["completed", "cancelled"] },
+      taskStatus: { $nin: ["completed", "cancelled", "on_hold"] },
     },
   },
 );

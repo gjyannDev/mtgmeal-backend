@@ -19,6 +19,7 @@ export enum OrderStatus {
   Delivered = "delivered",
   PickedUp = "picked_up",
   Cancelled = "cancelled",
+  OnHold = "on_hold",
 }
 
 export type DeliveryWindow = "AM" | "PM";
@@ -97,6 +98,8 @@ export interface IOrder {
   customerNotes?: string;
   numberOfMeals?: number;
   calories?: number;
+  holdAttempts: number;
+  originalDeliveryDate?: string;
 }
 
 export interface IOrderMethods {}

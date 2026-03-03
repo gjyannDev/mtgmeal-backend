@@ -102,6 +102,8 @@ const OrderSchema = new mongoose.Schema<IOrderDocument, IOrderModel>(
     customerNotes: { type: String, default: "" },
     numberOfMeals: { type: Number, default: 0 },
     calories: { type: Number, default: 0 },
+    holdAttempts: { type: Number, default: 0 },
+    originalDeliveryDate: { type: String, default: null },
   },
   { timestamps: true },
 );

@@ -13,6 +13,8 @@ import {
   GetDeliveredOrdersQuerySchema,
   BulkUpdateOrderStatusSchema,
   AllergyReportQuerySchema,
+  GetOnHoldOrdersQuerySchema,
+  CancelOnHoldTaskSchema,
 } from "../order.schema";
 import {
   ParamsRequestIdSchema,
@@ -104,6 +106,32 @@ adminOrdersRouter.patch(
   "/orders/bulk-status",
   validateRequest({ body: BulkUpdateOrderStatusSchema }),
   adminOrderController.bulkUpdateOrderStatusController,
+);
+
+// ============ On-Hold Orders Routes ============
+
+// Get all on-hold orders (Admin endpoint)
+adminOrdersRouter.get(
+  "/on-hold-orders",
+  validateRequest({ query: GetOnHoldOrdersQuerySchema }),
+  adminOrderController.getOnHoldOrdersController,
+);
+
+// Get on-hold order by task ID
+adminOrdersRouter.get(
+  "/on-hold-orders/:taskId",
+  validateRequest({ params: ParamsTaskIdSchema }),
+  adminOrderController.getOnHoldOrderByIdController,
+);
+
+// Cancel on-hold task and associated subscription (Admin endpoint)
+adminOrdersRouter.post(
+  "/on-hold-orders/:taskId/cancel",
+  validateRequest({
+    params: ParamsTaskIdSchema,
+    body: CancelOnHoldTaskSchema,
+  }),
+  adminOrderController.cancelOnHoldTaskController,
 );
 
 // ============ Allergy Report Routes ============

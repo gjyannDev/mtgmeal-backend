@@ -652,6 +652,7 @@ export default class DeliveryTaskService {
           ],
           [DeliveryTaskStatus.Completed]: [],
           [DeliveryTaskStatus.Cancelled]: [],
+          [DeliveryTaskStatus.OnHold]: [],
         };
 
       appAssert(
@@ -668,6 +669,7 @@ export default class DeliveryTaskService {
         [DeliveryTaskStatus.OutForDelivery]: OrderStatus.OutForDelivery,
         [DeliveryTaskStatus.Completed]: OrderStatus.Delivered,
         [DeliveryTaskStatus.Cancelled]: OrderStatus.Cancelled,
+        [DeliveryTaskStatus.OnHold]: OrderStatus.OnHold,
       };
 
       const updateData: Record<string, unknown> = { taskStatus: status };
@@ -1022,7 +1024,11 @@ export default class DeliveryTaskService {
       deliveryArea,
       deliveryWindow,
       taskStatus: {
-        $nin: [DeliveryTaskStatus.Completed, DeliveryTaskStatus.Cancelled],
+        $nin: [
+          DeliveryTaskStatus.Completed,
+          DeliveryTaskStatus.Cancelled,
+          DeliveryTaskStatus.OnHold,
+        ],
       },
     };
 

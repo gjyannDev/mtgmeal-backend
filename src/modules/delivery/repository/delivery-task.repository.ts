@@ -40,7 +40,11 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       deliveryArea,
       deliveryWindow,
       taskStatus: {
-        $nin: [DeliveryTaskStatus.Cancelled, DeliveryTaskStatus.Completed],
+        $nin: [
+          DeliveryTaskStatus.Cancelled,
+          DeliveryTaskStatus.Completed,
+          DeliveryTaskStatus.OnHold,
+        ],
       },
       assignedRiderId,
     });

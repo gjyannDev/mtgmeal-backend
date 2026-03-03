@@ -249,6 +249,28 @@ export type CreatePaymentFailedNotificationParams = {
   currency?: string;
 };
 
+// ============ On-Hold Delivery Notification Types ============
+export interface OnHoldDeliveryNotificationMetadata {
+  taskId: string;
+  customerName: string;
+  customerEmail: string;
+  deliveryDate: string;
+  originalDeliveryDate: string;
+  holdAttempts: number;
+  holdReason?: string;
+  mealPlanName: string;
+}
+
+export type CreateOnHoldSecondAttemptNotificationParams = {
+  taskId: string;
+  customerName: string;
+  customerEmail: string;
+  deliveryDate: string;
+  originalDeliveryDate: string;
+  holdReason?: string;
+  mealPlanName: string;
+};
+
 export type CreateNotificationParams = {
   category: NotificationCategory;
   status: NotificationStatus;

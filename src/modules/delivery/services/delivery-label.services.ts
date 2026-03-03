@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import QRCode from "qrcode";
+import { DateTime } from "luxon";
 import BaseService from "@/shared/BaseService";
 import DeliveryLabelRepository from "../repository/delivery-label.repository";
 import DeliveryTaskRepository from "../repository/delivery-task.repository";
@@ -28,6 +29,13 @@ import { BAD_REQUEST, FORBIDDEN } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
 import { QR_CODE_JWT_SECRET } from "@/config/env";
 import jwt from "jsonwebtoken";
+import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
+import NotificationService from "@/modules/notifications/services/notification.services";
+import NotificationRepository from "@/modules/notifications/repository/notification.repository";
+import { sseService } from "@/modules/notifications/config/sse.instance";
+import { logger } from "@/utils/logs.utils";
+import UserRepository from "@/modules/user/repository/user.repository";
+import AddressRepository from "@/modules/user/repository/address.repository";
 
 export default class DeliveryLabelService {
   private readonly deliveryLabelCrud: BaseService<IDeliveryLabelDocument>;
@@ -93,10 +101,11 @@ export default class DeliveryLabelService {
       [DeliveryTaskStatus.Assigned]: [DeliveryTaskStatus.OutForDelivery],
       [DeliveryTaskStatus.OutForDelivery]: [
         DeliveryTaskStatus.Completed,
-        DeliveryTaskStatus.Cancelled,
+        DeliveryTaskStatus.OnHold,
       ],
       [DeliveryTaskStatus.Completed]: [],
       [DeliveryTaskStatus.Cancelled]: [],
+      [DeliveryTaskStatus.OnHold]: [],
     };
 
     return validTransitions[currentStatus]?.includes(newStatus) ?? false;
@@ -182,6 +191,7 @@ export default class DeliveryLabelService {
             label = await this.deliveryLabelCrud.findByIdAndUpdate({
               id: existingLabel._id.toString(),
               update: {
+                deliveryTaskId: task._id,
                 token: newToken,
                 validDate: deliveryDate,
                 tokenStatus: LabelTokenStatus.Active,
@@ -444,6 +454,7 @@ export default class DeliveryLabelService {
     status,
     riderId,
     notes,
+    holdReason,
     ipAddress,
     proofOfDeliveryUrl,
   }: UpdateStatusViaQrParams) => {
@@ -480,6 +491,7 @@ export default class DeliveryLabelService {
       [DeliveryTaskStatus.OutForDelivery]: OrderStatus.OutForDelivery,
       [DeliveryTaskStatus.Completed]: OrderStatus.Delivered,
       [DeliveryTaskStatus.Cancelled]: OrderStatus.Cancelled,
+      [DeliveryTaskStatus.OnHold]: OrderStatus.OnHold,
     };
 
     return this.deliveryLabelCrud.withTransaction(async (session) => {
@@ -499,6 +511,13 @@ export default class DeliveryLabelService {
           taskUpdateData.proofOfDeliveryUrl = proofOfDeliveryUrl;
       }
 
+      if (newStatus === DeliveryTaskStatus.OnHold) {
+        if (holdReason) taskUpdateData.holdReason = holdReason;
+        if (!task.originalDeliveryDate) {
+          taskUpdateData.originalDeliveryDate = task.deliveryDate;
+        }
+      }
+
       await this.deliveryTaskRepository.findByIdAndUpdate({
         id: task._id.toString(),
         update: taskUpdateData,
@@ -512,6 +531,11 @@ export default class DeliveryLabelService {
           update: { $set: { orderStatus: orderStatusMap[newStatus] } },
           options: { session },
         });
+      }
+
+      // ── On-Hold: reschedule orders for the next day ──────────────────
+      if (newStatus === DeliveryTaskStatus.OnHold && task.orderIds?.length) {
+        await this.rescheduleOnHoldOrders(task, session);
       }
 
       // Mark ALL labels for this task as Used when completed, log scan on all
@@ -556,6 +580,133 @@ export default class DeliveryLabelService {
         deliveryTask: updatedTask,
         isNowReadOnly: newStatus === DeliveryTaskStatus.Completed,
       };
+    });
+  };
+
+  /**
+   * Reschedules on-hold orders for the next delivery day.
+   *
+   * Clean reset approach:
+   * - All reschedulable orders are fully detached from the current task
+   *   (deliveryTaskId = null, orderStatus = Prepared, deliveryDate = next day)
+   *   so the normal grouping/assignment flow picks them up fresh with no conflicts.
+   * - If holdAttempts >= 2: keeps order as on_hold for manual admin cancellation (no reschedule).
+   */
+  private rescheduleOnHoldOrders = async (
+    task: IDeliveryTaskDocument,
+    session: mongoose.ClientSession,
+  ) => {
+    const orders = await this.orderRepository.findAllDataInCollection({
+      filter: { _id: { $in: task.orderIds } },
+      options: { session, lean: true },
+    });
+
+    // Next delivery day in Asia/Manila timezone
+    const nextDeliveryDate = DateTime.fromISO(task.deliveryDate, {
+      zone: "Asia/Manila",
+    })
+      .plus({ days: 1 })
+      .toISODate()!;
+
+    const rescheduableOrderIds: mongoose.Types.ObjectId[] = [];
+    const secondAttemptOrders: any[] = [];
+
+    for (const order of orders) {
+      const newAttempts = (order.holdAttempts || 0) + 1;
+
+      if (newAttempts >= 2) {
+        // 2nd failed attempt — flag for admin, do NOT reschedule
+        secondAttemptOrders.push(order);
+        await this.orderRepository.updateOne({
+          filter: { _id: order._id },
+          update: { $set: { holdAttempts: newAttempts } },
+          options: { session },
+        });
+      } else {
+        // 1st attempt — full reset for clean re-grouping
+        rescheduableOrderIds.push(order._id);
+        const updateData: Record<string, unknown> = {
+          holdAttempts: newAttempts,
+          deliveryDate: nextDeliveryDate,
+          deliveryTaskId: null,
+          orderStatus: OrderStatus.Scheduled,
+        };
+        if (!order.originalDeliveryDate) {
+          updateData.originalDeliveryDate = order.deliveryDate;
+        }
+
+        await this.orderRepository.updateOne({
+          filter: { _id: order._id },
+          update: { $set: updateData },
+          options: { session },
+        });
+      }
+    }
+
+    // Clean up the on-hold task: remove rescheduled orders, clear rider
+    // Keep original deliveryDate so it stays as an audit record on its original day
+    if (rescheduableOrderIds.length > 0) {
+      await this.deliveryTaskRepository.updateOne({
+        filter: { _id: task._id },
+        update: {
+          $pull: { orderIds: { $in: rescheduableOrderIds } },
+          $set: { assignedRiderId: null },
+        },
+        options: { session },
+      });
+    }
+
+    // Fire notification for second-attempt orders (non-blocking)
+    if (secondAttemptOrders.length > 0) {
+      this.fireOnHoldSecondAttemptNotification(task).catch((err) => {
+        logger.warn(
+          "Failed to send on-hold second attempt notification for task %s: %s",
+          task._id,
+          (err as Error)?.message ?? err,
+        );
+      });
+    }
+  };
+
+  /**
+   * Sends admin notification when a delivery fails for the second time.
+   * This is called asynchronously (non-blocking) after the transaction commits.
+   */
+  private fireOnHoldSecondAttemptNotification = async (
+    task: IDeliveryTaskDocument,
+  ) => {
+    const notificationRepository = new NotificationRepository();
+    const notificationService = new NotificationService(
+      notificationRepository,
+      sseService,
+    );
+    const notificationHandler = new NotificationHandler(notificationService);
+
+    const userRepository = new UserRepository();
+    const addressRepository = new AddressRepository();
+
+    const user = await userRepository.findById({
+      id: task.userId.toString(),
+      options: { select: "email", lean: true },
+    });
+
+    const address = await addressRepository.findOne({
+      filter: { userId: task.userId, isDefault: true },
+      options: { select: "fullName", lean: true },
+    });
+
+    const customerName =
+      address?.fullName || user?.email?.split("@")[0] || "Customer";
+    const customerEmail = user?.email || "unknown";
+
+    await notificationHandler.createOnHoldSecondAttemptNotification({
+      taskId: task._id.toString(),
+      customerName,
+      customerEmail,
+      deliveryDate: task.deliveryDate,
+      originalDeliveryDate: task.originalDeliveryDate || task.deliveryDate,
+      holdReason: task.holdReason,
+      mealPlanName: task.mealPlanName || "Meal Plan",
     });
   };
 
