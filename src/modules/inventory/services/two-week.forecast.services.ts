@@ -240,6 +240,7 @@ export default class TwoWeekForecastService {
     });
 
     let outOfStockCount = 0;
+    let criticalCount = 0;
     let lowStockCount = 0;
     let reorderNeededCount = 0;
     let adequateCount = 0;
@@ -247,6 +248,12 @@ export default class TwoWeekForecastService {
     const categorizedItems = includeItems
       ? {
           outOfStock: [] as Array<
+            TwoWeekForecastResult & {
+              stockPercentage: number;
+              remark: string;
+            }
+          >,
+          critical: [] as Array<
             TwoWeekForecastResult & {
               stockPercentage: number;
               remark: string;
@@ -275,6 +282,7 @@ export default class TwoWeekForecastService {
       let remark: string;
       let category:
         | StockAlertCategoryEnum.OutOfStock
+        | StockAlertCategoryEnum.Critical
         | StockAlertCategoryEnum.LowsStock
         | StockAlertCategoryEnum.ReorderNeeded
         | null;
@@ -286,7 +294,7 @@ export default class TwoWeekForecastService {
             category = StockAlertCategoryEnum.OutOfStock;
           } else {
             remark = "Critical - Reorder Immediately";
-            category = StockAlertCategoryEnum.LowsStock;
+            category = StockAlertCategoryEnum.Critical;
           }
           break;
 
@@ -312,6 +320,7 @@ export default class TwoWeekForecastService {
       }
 
       if (category === StockAlertCategoryEnum.OutOfStock) outOfStockCount++;
+      else if (category === StockAlertCategoryEnum.Critical) criticalCount++;
       else if (category === StockAlertCategoryEnum.LowsStock) lowStockCount++;
       else if (category === StockAlertCategoryEnum.ReorderNeeded)
         reorderNeededCount++;
@@ -328,6 +337,7 @@ export default class TwoWeekForecastService {
     if (!includeItems) {
       return {
         outOfStockCount,
+        criticalCount,
         lowStockCount,
         reorderNeededCount,
         adequateCount,
@@ -337,6 +347,7 @@ export default class TwoWeekForecastService {
 
     const allItems = [
       ...categorizedItems!.outOfStock,
+      ...categorizedItems!.critical,
       ...categorizedItems!.lowStock,
       ...categorizedItems!.reorderNeeded,
     ];

@@ -11,6 +11,7 @@ export enum UnitEnum {
 
 export enum StockAlertCategoryEnum {
   OutOfStock = "outOfStock",
+  Critical = "critical",
   LowsStock = "lowStock",
   ReorderNeeded = "reorderNeeded",
 }
