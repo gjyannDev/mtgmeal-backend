@@ -10,7 +10,7 @@ export type VerifyOTPEmailProps = {
 
 export type PasswordResetProps = {
   customerName: string;
-  resetUrl: string;
+  otpCode: string;
 };
 
 export type SubscriptionEndingReminderProps = {

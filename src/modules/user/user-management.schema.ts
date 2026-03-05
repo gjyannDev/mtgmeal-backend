@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { UserRole } from "./types/user.types";
+import { passwordSchema } from "@/modules/auth/auth.schemas";
 
 // Base user schema for creation
 export const CreateUserBaseSchema = z.object({
@@ -57,11 +58,13 @@ export const UpdateRiderProfileSchema = RiderProfileSchema.partial();
 
 export const UpdateAdminUserSchema = z.object({
   email: z.string().email("Invalid email address").optional(),
+  password: passwordSchema,
   profile: UpdateAdminProfileSchema.optional(),
 });
 
 export const UpdateRiderUserSchema = z.object({
   email: z.string().email("Invalid email address").optional(),
+  password: passwordSchema,
   profile: UpdateRiderProfileSchema.optional(),
 });
 

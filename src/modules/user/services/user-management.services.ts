@@ -2,6 +2,7 @@ import { z } from "zod";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, CONFLICT, NOT_FOUND } from "@/constants/httpStatusCode";
 import AppErrorCode from "@/constants/appErrorCode";
+import { hashValue } from "@/utils/bcrypt.utils";
 import BaseService from "@/shared/BaseService";
 import UserRepository from "../repository/user.repository";
 import AdminProfileRepository from "../repository/admin-profile.repository";
@@ -286,6 +287,7 @@ export default class UserManagementService {
     userId: string,
     data: {
       email?: string;
+      password?: string;
       profile?: Partial<z.infer<typeof CreateAdminUserSchema>["profile"]>;
     },
   ) => {
@@ -297,6 +299,16 @@ export default class UserManagementService {
         BAD_REQUEST,
         "User is not an admin or kitchen user",
       );
+
+      // Update password if provided
+      if (data.password) {
+        const hashedPassword = await hashValue(data.password);
+        await this.userRepository.updateById({
+          id: userId,
+          update: { password: hashedPassword },
+          options: { session },
+        });
+      }
 
       // Update email if provided
       if (data.email && data.email !== user.email) {
@@ -352,6 +364,7 @@ export default class UserManagementService {
     userId: string,
     data: {
       email?: string;
+      password?: string;
       profile?: Partial<z.infer<typeof CreateRiderUserSchema>["profile"]>;
     },
   ) => {
@@ -363,6 +376,16 @@ export default class UserManagementService {
         BAD_REQUEST,
         "User is not a rider",
       );
+
+      // Update password if provided
+      if (data.password) {
+        const hashedPassword = await hashValue(data.password);
+        await this.userRepository.updateById({
+          id: userId,
+          update: { password: hashedPassword },
+          options: { session },
+        });
+      }
 
       // Update email if provided
       if (data.email && data.email !== user.email) {

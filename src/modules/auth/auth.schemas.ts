@@ -33,8 +33,12 @@ type SignInValues = z.Infer<typeof signInSchema>;
 export type AuthFormValues = SignInValues;
 
 export const resetPasswordSchema = z.object({
+  email: emailSchema,
+  code: z
+    .string()
+    .length(6, "Code must be 6 digits")
+    .regex(/^\d{6}$/, "Code must be numeric"),
   password: passwordSchema,
-  verificationCode: verificationCodeSchema,
 });
 
 export const resetPasswordByIdSchema = z.object({
