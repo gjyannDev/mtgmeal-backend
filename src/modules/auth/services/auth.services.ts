@@ -2,6 +2,7 @@ import AppErrorCode from "../../../constants/appErrorCode";
 import {
   BAD_REQUEST,
   CONFLICT,
+  FORBIDDEN,
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
   TOO_MANY_REQUESTS,
@@ -48,6 +49,8 @@ import { sendEmailWithReact } from "@/emails/email.services";
 import { VerifyOTPTemplate, PasswordResetTemplate } from "@/emails/templates";
 import { generateOTP } from "../utils/otp.utils";
 import { logFailedLogin } from "@/utils/security-logger";
+import AdminProfile from "@/modules/user/models/admin-profile.model";
+import RiderProfile from "@/modules/delivery/models/rider-profile.model";
 
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -195,6 +198,37 @@ export default class AuthService {
         AppErrorCode.InvalidEmailPassword,
       );
     }
+
+    // Check if user account is deactivated
+    if (user.role === UserRole.Admin || user.role === UserRole.Kitchen) {
+      const profile = await AdminProfile.findOne({ userId: user._id });
+      if (profile && !profile.isActive) {
+        logFailedLogin(email, "Account deactivated");
+        appAssert(
+          false,
+          FORBIDDEN,
+          "Your account has been deactivated. Please contact the administrator.",
+          AppErrorCode.ForbiddenResource,
+        );
+      }
+    } else if (user.role === UserRole.Rider) {
+      const profile = await RiderProfile.findOne({ userId: user._id });
+      if (profile && !profile.isActive) {
+        logFailedLogin(email, "Account deactivated");
+        appAssert(
+          false,
+          FORBIDDEN,
+          "Your account has been deactivated. Please contact the administrator.",
+          AppErrorCode.ForbiddenResource,
+        );
+      }
+    }
+
+    // Update last login timestamp
+    await this.userRepository.updateById({
+      id: String(user_id),
+      update: { lastLoginAt: new Date() },
+    });
 
     const user_session = await this.sessionRepository.createSession({
       userId: user_id,

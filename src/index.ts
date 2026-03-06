@@ -136,7 +136,12 @@ app.use(
   uploadRouter,
 );
 app.use("/api/payment", paymentRouter);
-app.use("/api/sales", authenticate, requireRole(UserRole.Admin), salesRouter);
+app.use(
+  "/api/sales",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  salesRouter,
+);
 app.use("/api/order", authenticate, ordersRouter);
 app.use("/api/admin/orders", authenticate, adminOrdersRouter);
 app.use("/api/delivery-board", authenticate, deliveryBoardRouter);

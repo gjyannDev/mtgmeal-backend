@@ -190,7 +190,7 @@ export default class UserManagementService {
         options: {
           sort: { createdAt: -1 },
           lean: true,
-          select: "_id email role verified createdAt updatedAt",
+          select: "_id email role verified createdAt updatedAt lastLoginAt",
         },
       }),
       this.userRepository.countDoc({ filter }),

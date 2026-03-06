@@ -18,6 +18,7 @@ export interface IUser {
   role: string;
   healthProfile?: IHealthProfile | null;
   onboardingCompleted: boolean;
+  lastLoginAt: Date | null;
 }
 
 export interface IUserMethods {
