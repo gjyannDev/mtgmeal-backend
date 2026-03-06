@@ -13,17 +13,21 @@ import {
   CreateMealPlanMealSchema,
   CreateMealSchema,
   DeductKitchenStockSchema,
+  GeneratePurchaseRequestSchema,
   MacrosByMealIdQuerySchema,
   MealOptionsQuerySchema,
   PaginatedItemQuerySchema,
   PaginatedMealCategoryQuerySchema,
   PaginatedMealQuerySchema,
+  PaginatedPurchaseRequestQuerySchema,
   StockAdjustmentSchema,
   StockAlertSummarySchema,
   UpdateItemSchema,
   UpdateMealCategorySchema,
   UpdateMealPlanMealSchema,
   UpdateMealSchema,
+  UpdatePurchaseRequestItemsSchema,
+  UpdatePurchaseRequestStatusSchema,
 } from "../inventory.schema";
 import ItemRepository from "../repository/item.repository";
 import MealRepository from "../repository/meal.repository";
@@ -42,6 +46,9 @@ import NotificationService from "@/modules/notifications/services/notification.s
 import NotificationHandler from "@/modules/notifications/services/handlers/notification.handler";
 import { sseService } from "@/modules/notifications/config/sse.instance";
 import StockAdjustmentRepository from "@/modules/inventory/repository/stock-adjustment.repository";
+import PurchaseRequestRepository from "@/modules/inventory/repository/purchase-request.repository";
+import PurchaseRequestService from "@/modules/inventory/services/purchase-request.services";
+import PurchaseRequestController from "@/modules/inventory/controllers/purchase-request.controller";
 
 // NEW: Import stock alert dependencies
 
@@ -102,6 +109,17 @@ const kitchenStockController = new KitchenStockController(kitchenStockService);
 const stockAlertController = new StockAlertController(
   stockAlertService,
   twoWeekForecastService,
+);
+
+// Purchase request
+const purchaseRequestRepository = new PurchaseRequestRepository();
+const purchaseRequestService = new PurchaseRequestService(
+  purchaseRequestRepository,
+  twoWeekForecastService,
+  itemRepository,
+);
+const purchaseRequestController = new PurchaseRequestController(
+  purchaseRequestService,
 );
 
 // ============================================
@@ -359,6 +377,62 @@ inventoryRouter.get(
   authenticate,
   requireRole(UserRole.Admin, UserRole.Kitchen),
   stockAlertController.getLowStockItems,
+);
+
+// ============================================
+// PURCHASE REQUEST ROUTES
+// ============================================
+
+inventoryRouter.post(
+  "/purchase-requests/generate",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  validateRequest({
+    body: GeneratePurchaseRequestSchema,
+  }),
+  purchaseRequestController.generatePurchaseRequest,
+);
+
+inventoryRouter.get(
+  "/purchase-requests",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  validateRequest({
+    query: PaginatedPurchaseRequestQuerySchema,
+  }),
+  purchaseRequestController.getPurchaseRequests,
+);
+
+inventoryRouter.get(
+  "/purchase-requests/:id",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  validateRequest({
+    params: ParamsIdSchema,
+  }),
+  purchaseRequestController.getPurchaseRequestById,
+);
+
+inventoryRouter.patch(
+  "/purchase-requests/:id/status",
+  authenticate,
+  requireRole(UserRole.Admin),
+  validateRequest({
+    params: ParamsIdSchema,
+    body: UpdatePurchaseRequestStatusSchema,
+  }),
+  purchaseRequestController.updatePurchaseRequestStatus,
+);
+
+inventoryRouter.patch(
+  "/purchase-requests/:id/items",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  validateRequest({
+    params: ParamsIdSchema,
+    body: UpdatePurchaseRequestItemsSchema,
+  }),
+  purchaseRequestController.updateDraftItems,
 );
 
 export default inventoryRouter;
