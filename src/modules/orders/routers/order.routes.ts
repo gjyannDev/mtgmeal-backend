@@ -7,6 +7,8 @@ import WeeklyMenuRepository from "@/modules/meal-plans/repository/weekly.menu.re
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import MealPlanService from "@/modules/meal-plans/services/meal.plan.services";
 import { validateRequest } from "@/middleware/validate-request.middleware";
+import { requireRole } from "@/middleware/requireRole.middleware";
+import { UserRole } from "@/modules/user/types/user.types";
 import {
   ParamsSubscriptionIdSchema,
   ParamsUserIdSchema,
@@ -37,6 +39,7 @@ const orderController = new OrderController(orderService);
 
 ordersRouter.get(
   "/get-orders",
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     query: PaginatedDKVQuerySchema,
   }),
@@ -44,14 +47,17 @@ ordersRouter.get(
 );
 ordersRouter.get(
   "/subscriptions",
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   orderController.getAllSubscriptionsWithUsersController,
 );
 ordersRouter.get(
   "/subscriptions/weekly-counts",
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   orderController.getActiveSubscriptionCountsByWeekController,
 );
 ordersRouter.get(
   "/get-subscriptions/:userId/list",
+  requireRole(UserRole.Admin, UserRole.Customer, UserRole.Kitchen),
   validateRequest({
     params: ParamsUserIdSchema,
   }),
@@ -59,6 +65,7 @@ ordersRouter.get(
 );
 ordersRouter.get(
   "/get-orders/:subscriptionId/list",
+  requireRole(UserRole.Admin, UserRole.Customer, UserRole.Kitchen),
   validateRequest({
     params: ParamsSubscriptionIdSchema,
   }),
@@ -67,6 +74,7 @@ ordersRouter.get(
 
 ordersRouter.patch(
   "/subscriptions/:subscriptionId/cancel",
+  requireRole(UserRole.Admin, UserRole.Customer, UserRole.Kitchen),
   validateRequest({
     params: ParamsSubscriptionIdSchema,
   }),

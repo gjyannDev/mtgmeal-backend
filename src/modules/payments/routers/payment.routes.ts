@@ -4,6 +4,10 @@ import {
   createPaymongoRefundController,
 } from "../controllers/payment.controller";
 import { validateRequest } from "@/middleware/validate-request.middleware";
+import authenticate from "@/middleware/authenticate.middleware";
+import requireActiveSession from "@/middleware/requireActiveSession.middleware";
+import { requireRole } from "@/middleware/requireRole.middleware";
+import { UserRole } from "@/modules/user/types/user.types";
 import {
   CreateRefundSchema,
   CreateSessionSchema,
@@ -13,6 +17,7 @@ const paymentRouter = Router();
 
 paymentRouter.post(
   "/checkout-session",
+  authenticate,
   validateRequest({
     body: CreateSessionSchema,
   }),
@@ -21,6 +26,9 @@ paymentRouter.post(
 
 paymentRouter.post(
   "/refund",
+  authenticate,
+  requireActiveSession,
+  requireRole(UserRole.Admin),
   validateRequest({
     body: CreateRefundSchema,
   }),

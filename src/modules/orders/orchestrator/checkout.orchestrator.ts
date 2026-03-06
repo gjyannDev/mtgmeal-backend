@@ -157,14 +157,16 @@ export const handleCheckoutProcessPaid = async ({
     );
 
     // Send notification + email AFTER transaction commits.
-    // Keeping side effects outside the transaction prevents duplicates on retry —
-    // if the transaction rolled back, no SaleTransaction exists so the idempotency
-    // check will re-run the full flow; if it committed, the idempotency check blocks
-    // the retry before reaching this code.
-    const user = await userRepository.findById({
-      id: subscription.userId.toString(),
-      options: { select: "email", lean: true },
-    });
+    // Guard with `created` to prevent duplicates from concurrent jobs that both pass
+    // the idempotency pre-check before either one commits (race condition). Only the
+    // job that actually inserted the new SaleTransaction (created=true) should fire
+    // side effects; the other job updated an existing doc and must skip them.
+    const user = created
+      ? await userRepository.findById({
+          id: subscription.userId.toString(),
+          options: { select: "email", lean: true },
+        })
+      : null;
 
     if (user) {
       try {

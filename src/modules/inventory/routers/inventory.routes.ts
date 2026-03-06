@@ -2,6 +2,9 @@ import MealCategoryRepository from "@/modules/inventory/repository/meal-category
 import MealPlanMealRespository from "@/modules/meal-plans/repository/meal-plan.meal.repository";
 import { Router } from "express";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
+import authenticate from "@/middleware/authenticate.middleware";
+import { requireRole } from "@/middleware/requireRole.middleware";
+import { UserRole } from "@/modules/user/types/user.types";
 import InventoryController from "../controllers/inventory.controller";
 import {
   AggregatedIngredientSchema,
@@ -165,6 +168,8 @@ inventoryRouter.get(
 );
 inventoryRouter.get(
   "/kitchen-stock/aggregate",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     query: AggregatedIngredientSchema,
   }),
@@ -174,6 +179,8 @@ inventoryRouter.get(
 //Post
 inventoryRouter.post(
   "/inventory-items/create",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: CreateItemSchema,
   }),
@@ -181,6 +188,8 @@ inventoryRouter.post(
 );
 inventoryRouter.post(
   "/inventory-meals/create",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: CreateMealSchema,
   }),
@@ -188,6 +197,8 @@ inventoryRouter.post(
 );
 inventoryRouter.post(
   "/inventory-meal-category",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: CreateMealCategorySchema,
   }),
@@ -195,6 +206,8 @@ inventoryRouter.post(
 );
 inventoryRouter.post(
   "/inventory-meal-plan-meals/assign-macros",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: CreateMealPlanMealSchema,
   }),
@@ -202,6 +215,8 @@ inventoryRouter.post(
 );
 inventoryRouter.post(
   "/kitchen-stock/deduct",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     query: DeductKitchenStockSchema,
   }),
@@ -211,6 +226,8 @@ inventoryRouter.post(
 // Stock Adjustment
 inventoryRouter.post(
   "/inventory-items/stock-adjustment",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: StockAdjustmentSchema,
   }),
@@ -220,6 +237,8 @@ inventoryRouter.post(
 //Update
 inventoryRouter.patch(
   "/inventory-items/:id/update",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: UpdateItemSchema,
     params: ParamsIdSchema,
@@ -228,6 +247,8 @@ inventoryRouter.patch(
 );
 inventoryRouter.patch(
   "/inventory-meals/:id/update",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: UpdateMealSchema,
     params: ParamsIdSchema,
@@ -236,6 +257,8 @@ inventoryRouter.patch(
 );
 inventoryRouter.patch(
   "/inventory-meal-category/:id",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: UpdateMealCategorySchema,
     params: ParamsIdSchema,
@@ -244,6 +267,8 @@ inventoryRouter.patch(
 );
 inventoryRouter.patch(
   "/inventory-meal-plan-meals/macro/:id",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: UpdateMealPlanMealSchema,
     params: ParamsIdSchema,
@@ -255,6 +280,8 @@ inventoryRouter.patch(
 //Soft delete
 inventoryRouter.patch(
   "/inventory-items/:id/delete",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     params: ParamsIdSchema,
   }),
@@ -262,6 +289,8 @@ inventoryRouter.patch(
 );
 inventoryRouter.patch(
   "/inventory-meals/:id/delete",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     params: ParamsIdSchema,
   }),
@@ -271,6 +300,8 @@ inventoryRouter.patch(
 // Hard Delete
 inventoryRouter.delete(
   "/inventory-meal-category/:id/delete",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     params: ParamsIdSchema,
   }),
@@ -287,6 +318,8 @@ inventoryRouter.delete(
  */
 inventoryRouter.post(
   "/notifications/check",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   stockAlertController.manualStockCheck,
 );
 
@@ -294,10 +327,17 @@ inventoryRouter.post(
  * Two-Week Forecast Endpoints
  * For viewing future demand and reorder recommendations
  */
-inventoryRouter.get("/forecast", stockAlertController.getAllForecasts);
+inventoryRouter.get(
+  "/forecast",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  stockAlertController.getAllForecasts,
+);
 
 inventoryRouter.get(
   "/forecast/stock-summary",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     query: StockAlertSummarySchema,
   }),
@@ -306,12 +346,19 @@ inventoryRouter.get(
 
 inventoryRouter.get(
   "/forecast/:itemId",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     params: ParamsIdSchema,
   }),
   stockAlertController.getItemForecast,
 );
 
-inventoryRouter.get("/low-stock", stockAlertController.getLowStockItems);
+inventoryRouter.get(
+  "/low-stock",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  stockAlertController.getLowStockItems,
+);
 
 export default inventoryRouter;

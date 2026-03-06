@@ -1,6 +1,8 @@
 import "./config/env-loader.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import riderAdminRouter from "@/modules/auth/routers/auth.rider.routes";
 import express, { Request } from "express";
 import mongoose from "mongoose";
@@ -9,6 +11,8 @@ import connectToMongoDataBase from "./config/db.connection";
 import { APP_ORIGIN, NODE_ENV, PORT } from "./config/env";
 import { OK } from "./constants/httpStatusCode";
 import authenticate from "./middleware/authenticate.middleware";
+import { requireRole } from "./middleware/requireRole.middleware";
+import { UserRole } from "./modules/user/types/user.types";
 import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authKitchenRouter from "./modules/auth/routers/auth.kitchen.routes";
@@ -50,6 +54,49 @@ if (NODE_ENV === "production") {
 
 let server: ReturnType<typeof app.listen> | undefined;
 
+// ───── Security Headers ─────
+app.use(helmet());
+
+// ───── Rate Limiters ─────
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many requests, please try again later." },
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: "Too many authentication attempts, please try again later.",
+  },
+});
+
+const uploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many upload requests, please try again later." },
+});
+
+const paymentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many payment requests, please try again later." },
+});
+
+app.use("/api/", globalLimiter);
+app.use("/api/auth", authLimiter);
+app.use("/api/uploads", uploadLimiter);
+app.use("/api/payment", paymentLimiter);
+
 app.post(
   "/api/payment/webhooks/paymongo",
   express.raw({ type: "application/json" }),
@@ -74,9 +121,27 @@ app.get("/", (req, res) => {
   });
 });
 
+const SENSITIVE_FIELDS = [
+  "password",
+  "currentPassword",
+  "newPassword",
+  "token",
+  "code",
+  "secret",
+];
+
 morgan.token("req-body", (req: Request) => {
   if (req.method === "POST" || req.method === "PUT") {
     if (Buffer.isBuffer(req.body)) return "<raw buffer>";
+    if (req.body && typeof req.body === "object") {
+      const sanitized = { ...req.body };
+      for (const field of SENSITIVE_FIELDS) {
+        if (field in sanitized) {
+          sanitized[field] = "[REDACTED]";
+        }
+      }
+      return JSON.stringify(sanitized);
+    }
     return JSON.stringify(req.body);
   }
   return "";
@@ -93,10 +158,15 @@ app.use("/api/user-management", userManagementRouter);
 app.use("/api/customer-feedback", customerFeedbackRouter);
 app.use("/api/app-settings", appSettingsRouter);
 app.use("/api/meal-plan", mealPlanRouter);
-app.use("/api/uploads", uploadRouter);
+app.use(
+  "/api/uploads",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  uploadRouter,
+);
 app.use("/api/payment", paymentRouter);
-app.use("/api/sales", salesRouter);
-app.use("/api/order", ordersRouter);
+app.use("/api/sales", authenticate, requireRole(UserRole.Admin), salesRouter);
+app.use("/api/order", authenticate, ordersRouter);
 app.use("/api/admin/orders", authenticate, adminOrdersRouter);
 app.use("/api/delivery-board", authenticate, deliveryBoardRouter);
 app.use("/api/delivery-labels", deliveryLabelRouter);

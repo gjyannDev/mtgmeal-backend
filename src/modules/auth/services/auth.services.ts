@@ -47,6 +47,7 @@ import {
 import { sendEmailWithReact } from "@/emails/email.services";
 import { VerifyOTPTemplate, PasswordResetTemplate } from "@/emails/templates";
 import { generateOTP } from "../utils/otp.utils";
+import { logFailedLogin } from "@/utils/security-logger";
 
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -150,17 +151,22 @@ export default class AuthService {
     userData: SignInAccountParams,
     options: SignInAccountOpts = {},
   ) => {
+    const email = userData.email;
+
     const filter = {
-      email: userData.email,
+      email,
     };
 
     const user = await this.userRepository.findOne({ filter });
-    appAssert(
-      user,
-      UNAUTHORIZED,
-      "Invalid Email",
-      AppErrorCode.InvalidEmailPassword,
-    );
+    if (!user) {
+      logFailedLogin(email, "User not found");
+      appAssert(
+        false,
+        UNAUTHORIZED,
+        "Invalid email or password",
+        AppErrorCode.InvalidEmailPassword,
+      );
+    }
     const user_id = user._id;
 
     if (options.allowedRoles && options.allowedRoles.length > 0) {
@@ -168,21 +174,27 @@ export default class AuthService {
         user.role as UserRole,
       );
 
+      if (!is_role_allowed) {
+        logFailedLogin(email, "Role not allowed");
+        appAssert(
+          false,
+          UNAUTHORIZED,
+          "Invalid email or password",
+          AppErrorCode.InvalidEmailPassword,
+        );
+      }
+    }
+
+    const isPasswordMatch = await user.comparePassword(userData.password);
+    if (!isPasswordMatch) {
+      logFailedLogin(email, "Invalid password");
       appAssert(
-        is_role_allowed,
+        false,
         UNAUTHORIZED,
         "Invalid email or password",
         AppErrorCode.InvalidEmailPassword,
       );
     }
-
-    const isPasswordMatch = await user.comparePassword(userData.password);
-    appAssert(
-      isPasswordMatch,
-      UNAUTHORIZED,
-      "Invalid email or password",
-      AppErrorCode.InvalidEmailPassword,
-    );
 
     const user_session = await this.sessionRepository.createSession({
       userId: user_id,

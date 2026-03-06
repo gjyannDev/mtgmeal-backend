@@ -7,6 +7,7 @@ import agenda from "../../../queues/agenda.client";
 import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { logger } from "../../../utils/logs.utils";
+import { logWebhookFailure } from "../../../utils/security-logger";
 import { parseSignatureHeader } from "../../../utils/utils";
 
 export const paymentWebhookController = catchErrors(async (req, res) => {
@@ -35,7 +36,13 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
     .update(payload)
     .digest("hex");
 
-  if (computed !== signature) {
+  const isValid = crypto.timingSafeEqual(
+    Buffer.from(computed, "utf-8"),
+    Buffer.from(signature, "utf-8"),
+  );
+
+  if (!isValid) {
+    logWebhookFailure("HMAC mismatch", req.ip);
     return res.status(400).send("Invalid Signature");
   }
 
