@@ -185,10 +185,16 @@ export default class MealPlanController {
 
     const options = {
       lean: true,
-      populate: {
-        path: "mealPlanId",
-        select: "mealPlanName",
-      },
+      populate: [
+        {
+          path: "mealPlanId",
+          select: "mealPlanName",
+        },
+        {
+          path: "days.slots.mealId",
+          select: "mealName",
+        },
+      ],
     };
 
     const weeklyMenu = await this.mealPlanService.getWeeklyMenuById({
