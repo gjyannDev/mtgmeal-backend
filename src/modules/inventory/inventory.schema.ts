@@ -1,6 +1,10 @@
 import { Types } from "mongoose";
 import z from "zod";
-import { UnitEnum } from "./types/inventory.types";
+import {
+  ItemCategoryEnum,
+  ItemPackagingEnum,
+  UnitEnum,
+} from "./types/inventory.types";
 import { PurchaseRequestStatus } from "./types/purchase-request.types";
 import {
   DateSchema,
@@ -20,6 +24,14 @@ export const ItemUnitSchema = z
     message: "Unit must be a valid option",
   });
 
+export const ItemPackagingSchema = z
+  .enum(Object.values(ItemPackagingEnum))
+  .optional();
+
+export const ItemCategorySchema = z
+  .enum(Object.values(ItemCategoryEnum))
+  .optional();
+
 // Item Library Zod Schema
 export const ItemSchema = z.object({
   sku: z
@@ -31,12 +43,14 @@ export const ItemSchema = z.object({
     .min(1, { message: "Item name is required" })
     .transform((val) => val.trim()),
   unit: ItemUnitSchema,
-  itemCategory: z.string().optional(),
+  itemUnit: ItemPackagingSchema,
+  itemCategory: ItemCategorySchema,
   itemNotes: z.string().optional(),
   currentStock: z.number().refine((val) => !isNaN(val), {
     message: "Current stock must be a number",
   }),
   reorderLevel: z.number().optional(),
+  expirationDate: z.coerce.date().optional().nullable(),
   unitCost: z
     .number()
     .nonnegative("Purchast cost cannot be negative.")
