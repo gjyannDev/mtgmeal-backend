@@ -2,7 +2,12 @@ import "./config/env-loader.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import {
+  globalLimiter,
+  authLimiter,
+  uploadLimiter,
+  paymentLimiter,
+} from "./config/rate.limiter";
 import riderAdminRouter from "@/modules/auth/routers/auth.rider.routes";
 import express, { Request } from "express";
 import mongoose from "mongoose";
@@ -58,40 +63,6 @@ let server: ReturnType<typeof app.listen> | undefined;
 app.use(helmet());
 
 // ───── Rate Limiters ─────
-const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { message: "Too many requests, please try again later." },
-});
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    message: "Too many authentication attempts, please try again later.",
-  },
-});
-
-const uploadLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { message: "Too many upload requests, please try again later." },
-});
-
-const paymentLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { message: "Too many payment requests, please try again later." },
-});
-
 app.use("/api/", globalLimiter);
 app.use("/api/auth", authLimiter);
 app.use("/api/uploads", uploadLimiter);
