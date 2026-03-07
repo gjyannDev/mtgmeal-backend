@@ -4,19 +4,26 @@ import type { UploadApiResponse } from "cloudinary";
 interface CloudinaryUploadOptions {
   folder?: string;
   resourceType?: "image" | "video" | "raw" | "auto";
+  timeout?: number;
 }
 
 export function uploadBufferToCloudinary(
   buffer: Buffer,
   options: CloudinaryUploadOptions = {},
 ): Promise<UploadApiResponse> {
-  const { folder = "mtgmeal", resourceType = "image" } = options;
+  const {
+    folder = "mtgmeal",
+    resourceType = "image",
+    timeout = 60000,
+  } = options;
 
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
         folder,
         resource_type: resourceType,
+        timeout,
+        transformation: [{ quality: "auto", fetch_format: "auto" }],
       },
       (error, result) => {
         if (error || !result) {
