@@ -192,7 +192,11 @@ export default class MealPlanController {
         },
         {
           path: "days.slots.mealId",
-          select: "mealName",
+          select: "mealName ingredientEntry",
+          populate: {
+            path: "ingredientEntry.ingredientId",
+            select: "itemName unit",
+          },
         },
       ],
     };
