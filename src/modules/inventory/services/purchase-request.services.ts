@@ -34,6 +34,7 @@ export default class PurchaseRequestService {
     userId: mongoose.Types.ObjectId,
     params: TwoWeekForecastParams = {},
     notes?: string,
+    sourceReportRef?: string,
   ) {
     const generatedBy = userId;
     const forecasts =
@@ -105,6 +106,7 @@ export default class PurchaseRequestService {
       generatedBy,
       approvedBy: null,
       approvedAt: null,
+      sourceReportRef: sourceReportRef ?? null,
     } as any);
 
     logger.info(

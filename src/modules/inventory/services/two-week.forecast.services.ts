@@ -5,6 +5,8 @@ import {
   IItemsDocument,
   StockAlertCategoryEnum,
   StockAlertSummaryParams,
+  StockStatusReportData,
+  StockStatusReportItem,
   TwoWeekForecastParams,
   TwoWeekForecastResult,
 } from "../types/inventory.types";
@@ -358,6 +360,94 @@ export default class TwoWeekForecastService {
     return {
       rows: paginatedItems,
       totalCount: allItems.length,
+    };
+  };
+
+  generateStockStatusReportData = async (
+    params: TwoWeekForecastParams = {},
+  ): Promise<StockStatusReportData> => {
+    const items = await this.itemCrud.findAllDataInCollection({
+      filter: { isDeleted: false } as any,
+      options: { lean: true } as any,
+    });
+
+    const forecasts = await this.calculateAllItemsForecasts(params);
+
+    const forecastMap = new Map(forecasts.map((f) => [String(f.itemId), f]));
+
+    const priorityOrder: Record<string, number> = {
+      critical: 0,
+      high: 1,
+      medium: 2,
+      low: 3,
+      good: 4,
+    };
+
+    const reportItems: StockStatusReportItem[] = items.map((item) => {
+      const forecast = forecastMap.get(String(item._id));
+      const unitCost = item.unitCost ?? 0;
+
+      return {
+        sku: item.sku,
+        itemName: item.itemName,
+        itemCategory: item.itemCategory ?? null,
+        currentStock: item.currentStock,
+        unit: item.unit,
+        reorderLevel: item.reorderLevel ?? 0,
+        unitCost,
+        expirationDate: item.expirationDate ?? null,
+        twoWeekDemand: forecast?.twoWeekDemand ?? 0,
+        daysUntilStockout: forecast?.daysUntilStockout ?? 999,
+        recommendedOrder: forecast?.recommendedOrder ?? 0,
+        priority: forecast?.priority ?? NotificationPriority.Good,
+        totalValue: item.currentStock * unitCost,
+      };
+    });
+
+    reportItems.sort(
+      (a, b) =>
+        (priorityOrder[a.priority] ?? 99) - (priorityOrder[b.priority] ?? 99),
+    );
+
+    const flaggedItems = reportItems.filter((item) =>
+      [
+        NotificationPriority.Critical,
+        NotificationPriority.High,
+        NotificationPriority.Medium,
+      ].includes(item.priority),
+    );
+
+    const summary = {
+      totalItems: reportItems.length,
+      criticalCount: reportItems.filter(
+        (i) => i.priority === NotificationPriority.Critical,
+      ).length,
+      highCount: reportItems.filter(
+        (i) => i.priority === NotificationPriority.High,
+      ).length,
+      mediumCount: reportItems.filter(
+        (i) => i.priority === NotificationPriority.Medium,
+      ).length,
+      lowCount: reportItems.filter(
+        (i) => i.priority === NotificationPriority.Low,
+      ).length,
+      goodCount: reportItems.filter(
+        (i) => i.priority === NotificationPriority.Good,
+      ).length,
+      totalStockValue: reportItems.reduce((sum, i) => sum + i.totalValue, 0),
+      buyListGenerated: false,
+    };
+
+    const now = DateTime.now().setZone("Asia/Manila");
+    const reportNumber = `SSR-${now.toFormat("yyyyMMdd")}-${now.toFormat("HHmmss")}`;
+    const generatedAt = now.toFormat("MMMM dd, yyyy hh:mm a");
+
+    return {
+      reportNumber,
+      generatedAt,
+      summary,
+      items: reportItems,
+      flaggedItems,
     };
   };
 }

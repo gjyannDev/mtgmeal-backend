@@ -62,6 +62,7 @@ const purchaseRequestSchema = new mongoose.Schema<
       default: null,
     },
     approvedAt: { type: Date, default: null },
+    sourceReportRef: { type: String, default: null },
   },
   {
     timestamps: true,

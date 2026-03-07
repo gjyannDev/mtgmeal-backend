@@ -380,6 +380,17 @@ inventoryRouter.get(
 );
 
 // ============================================
+// STOCK STATUS REPORT
+// ============================================
+
+inventoryRouter.get(
+  "/stock-status-report/download",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  stockAlertController.downloadStockStatusReport,
+);
+
+// ============================================
 // PURCHASE REQUEST ROUTES
 // ============================================
 

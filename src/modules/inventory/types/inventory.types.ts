@@ -176,3 +176,39 @@ export type StockAlertSummaryParams = TwoWeekForecastParams & {
   pageIndex?: number;
   pageSize?: number;
 };
+
+// Stock Status Report Types
+export interface StockStatusReportItem {
+  sku: string;
+  itemName: string;
+  itemCategory: string | null;
+  currentStock: number;
+  unit: string;
+  reorderLevel: number;
+  unitCost: number;
+  expirationDate: Date | null;
+  twoWeekDemand: number;
+  daysUntilStockout: number;
+  recommendedOrder: number;
+  priority: NotificationPriority;
+  totalValue: number;
+}
+
+export interface StockStatusReportSummary {
+  totalItems: number;
+  criticalCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  goodCount: number;
+  totalStockValue: number;
+  buyListGenerated: boolean;
+}
+
+export interface StockStatusReportData {
+  reportNumber: string;
+  generatedAt: string;
+  summary: StockStatusReportSummary;
+  items: StockStatusReportItem[];
+  flaggedItems: StockStatusReportItem[];
+}

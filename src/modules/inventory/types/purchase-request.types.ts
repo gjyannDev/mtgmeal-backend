@@ -29,6 +29,7 @@ export interface IPurchaseRequest {
   generatedBy: Types.ObjectId;
   approvedBy: Types.ObjectId | null;
   approvedAt: Date | null;
+  sourceReportRef: string | null;
 }
 
 export interface IPurchaseRequestMethods {}

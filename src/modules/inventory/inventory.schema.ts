@@ -315,6 +315,7 @@ export const GeneratePurchaseRequestSchema = z.object({
   notes: z.string().optional(),
   forecastDays: z.number().positive().optional(),
   safetyBufferPercent: z.number().positive().optional(),
+  sourceReportRef: z.string().optional(),
 });
 
 export const PaginatedPurchaseRequestQuerySchema = PaginationQuerySchema.extend(
