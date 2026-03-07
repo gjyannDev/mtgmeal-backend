@@ -62,7 +62,7 @@ export default class SalesController {
 
     const options = {
       select:
-        "amount currency transactionDate customerEmail paymentMethodUsed status updatedAt mealPlanName customerName",
+        "transactionId invoiceNumber paymentId amount currency transactionDate createdAt customerEmail paymentMethodUsed status updatedAt mealPlanName customerName",
       lean: true,
     };
 

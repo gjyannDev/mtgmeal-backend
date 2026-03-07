@@ -70,7 +70,6 @@ const purchaseRequestSchema = new mongoose.Schema<
   },
 );
 
-purchaseRequestSchema.index({ referenceNumber: 1 });
 purchaseRequestSchema.index({ status: 1, createdAt: -1 });
 
 purchaseRequestSchema.virtual("generatedByProfile", {

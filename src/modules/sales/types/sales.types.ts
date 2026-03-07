@@ -24,6 +24,8 @@ export interface AnalyticsFilterParams {
 
 export interface ISaleTransaction {
   userId: mongoose.Schema.Types.ObjectId;
+  transactionId: string;
+  invoiceNumber: string;
   paymentIntentId: string;
   paymentId: string;
   paymentEventId: string;

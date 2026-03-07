@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import BaseService from "../../../shared/BaseService";
 import { FindPaginatedDataParams } from "../../../shared/types/db-types";
 import { SalesRepository } from "../repository/sales.repository";
@@ -26,6 +27,12 @@ export default class SalesService {
     const paymentIntentId = intent.id;
 
     const filter = { paymentIntentId: paymentIntentId };
+
+    // Pre-generate IDs so they are ready for both insert and update-fallback paths.
+    const newTransactionId = generateTransactionId();
+    const newInvoiceNumber = generateInvoiceNumber();
+    const newTransactionDate = new Date().toISOString();
+
     const update = {
       $set: {
         userId: checkoutData.metadata.userId,
@@ -68,15 +75,36 @@ export default class SalesService {
         paymentIntentId: paymentIntentId,
         paymentEventId: paymentEventId,
         paymentId: paymentId,
-        transactionDate: new Date().toISOString().split("T")[0],
+        transactionDate: newTransactionDate,
+        transactionId: newTransactionId,
+        invoiceNumber: newInvoiceNumber,
       },
     };
 
-    const doc = await this.salesRepository.findOrCreate({
+    let doc = await this.salesRepository.findOrCreate({
       filter,
       update,
       session,
     });
+
+    // If the upsert matched an existing document (update path), $setOnInsert
+    // does not fire — transactionId and invoiceNumber will be missing.
+    // Patch them now using the pre-generated values so they are always present.
+    if (doc && (!doc.transactionId || !doc.invoiceNumber)) {
+      doc = await this.salesRepository.findOrCreate({
+        filter,
+        update: {
+          $set: {
+            ...(doc.transactionId ? {} : { transactionId: newTransactionId }),
+            ...(doc.invoiceNumber ? {} : { invoiceNumber: newInvoiceNumber }),
+            ...(doc.transactionDate
+              ? {}
+              : { transactionDate: newTransactionDate }),
+          },
+        },
+        session,
+      });
+    }
 
     const created = doc
       ? doc.createdAt.getTime() === doc.updatedAt.getTime()
@@ -198,4 +226,24 @@ export default class SalesService {
       mostActiveCustomers,
     };
   };
+}
+
+function generateTransactionId(): string {
+  const now = new Date();
+  const dateStr = now.toISOString().split("T")[0].replace(/-/g, "");
+  const uniquePart = new mongoose.Types.ObjectId()
+    .toString()
+    .slice(-6)
+    .toUpperCase();
+  return `TXN-${dateStr}-${uniquePart}`;
+}
+
+function generateInvoiceNumber(): string {
+  const now = new Date();
+  const dateStr = now.toISOString().split("T")[0].replace(/-/g, "");
+  const uniquePart = new mongoose.Types.ObjectId()
+    .toString()
+    .slice(-6)
+    .toUpperCase();
+  return `INV-${dateStr}-${uniquePart}`;
 }
