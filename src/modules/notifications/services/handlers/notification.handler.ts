@@ -5,6 +5,7 @@ import {
   CreateBackfillOrderNotificationParams,
   CreateCancellationRequestNotificationParams,
   CreateCustomerFeedbackNotificationParams,
+  CreateOnHoldSecondAttemptNotificationParams,
   CreatePaymentFailedNotificationParams,
   CreateStockAlertParams,
   CreateStockDeductionNotificationParams,
@@ -15,6 +16,7 @@ import {
   NotificationPriority,
   NotificationRecipientType,
   NotificationStatus,
+  OnHoldDeliveryNotificationMetadata,
   PaymentFailedNotificationMetadata,
   StockDeductionNotificationMetadata,
   StockNotificationMetadata,
@@ -340,6 +342,44 @@ export default class NotificationHandler {
       metadata,
       actionUrl: `/admin/sales`,
       actionLabel: "View Transactions",
+      status: NotificationStatus.Unread,
+    });
+  }
+
+  /**
+   * Create notification when a delivery fails for the second time (on-hold).
+   * Notifies admins that manual cancellation is required.
+   */
+  async createOnHoldSecondAttemptNotification({
+    taskId,
+    customerName,
+    customerEmail,
+    deliveryDate,
+    originalDeliveryDate,
+    holdReason,
+    mealPlanName,
+  }: CreateOnHoldSecondAttemptNotificationParams) {
+    const metadata: OnHoldDeliveryNotificationMetadata = {
+      taskId,
+      customerName,
+      customerEmail,
+      deliveryDate,
+      originalDeliveryDate,
+      holdAttempts: 2,
+      holdReason,
+      mealPlanName,
+    };
+
+    return await this.notificationService.createNotification({
+      category: NotificationCategory.Delivery,
+      type: "on_hold_second_attempt",
+      priority: NotificationPriority.Critical,
+      recipientType: NotificationRecipientType.AllAdmins,
+      title: `Second Failed Delivery: ${customerName}`,
+      message: `Delivery for ${customerName} (${mealPlanName}) has failed for the second time. Original date: ${originalDeliveryDate}. ${holdReason ? `Reason: ${holdReason}. ` : ""}Manual cancellation of the order and subscription is required.`,
+      metadata,
+      actionUrl: `/admin/my-orders?tab=on-hold`,
+      actionLabel: "Review On-Hold Orders",
       status: NotificationStatus.Unread,
     });
   }

@@ -1,6 +1,9 @@
 import MealPlanRepository from "@/modules/meal-plans/repository/meal.plan.repository";
 import { Router } from "express";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
+import authenticate from "@/middleware/authenticate.middleware";
+import { requireRole } from "@/middleware/requireRole.middleware";
+import { UserRole } from "@/modules/user/types/user.types";
 import MealPlanController from "../controllers/meal.plan.controller";
 import {
   CreateMealPlanCategorySchema,
@@ -29,6 +32,8 @@ const mealPlanController = new MealPlanController(mealPlanService);
 //Post
 mealPlanRouter.post(
   "/meal-plan-categories/create",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: CreateMealPlanCategorySchema,
   }),
@@ -36,6 +41,8 @@ mealPlanRouter.post(
 );
 mealPlanRouter.post(
   "/weekly-menu",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: CreateWeeklyMenuSchema,
   }),
@@ -45,6 +52,8 @@ mealPlanRouter.post(
 //Patch
 mealPlanRouter.patch(
   "/meal-plan-categories/:id/update",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: UpdateMealPlanCategorySchema,
     params: ParamsIdSchema,
@@ -53,6 +62,8 @@ mealPlanRouter.patch(
 );
 mealPlanRouter.patch(
   "/meal-plan-categories/:id/delete",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     params: ParamsIdSchema,
   }),
@@ -60,6 +71,8 @@ mealPlanRouter.patch(
 );
 mealPlanRouter.patch(
   "/weekly-menu/:id",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: UpdateWeeklyMenuValueTypes,
     params: ParamsIdSchema,
@@ -68,6 +81,8 @@ mealPlanRouter.patch(
 );
 mealPlanRouter.patch(
   "/weekly-menu/:id/full-update",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     body: FullUpdateWeeklyMenuSchema,
     params: ParamsIdSchema,
@@ -106,6 +121,8 @@ mealPlanRouter.get(
 //Soft delete
 mealPlanRouter.patch(
   "/weekly-menu/:id/deleted",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     params: ParamsIdSchema,
   }),

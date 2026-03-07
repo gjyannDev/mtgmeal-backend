@@ -14,6 +14,16 @@ const saleTransactionSchema = new mongoose.Schema<
       ref: "User",
       required: true,
     },
+    transactionId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    invoiceNumber: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     paymentIntentId: {
       type: String,
       required: true,

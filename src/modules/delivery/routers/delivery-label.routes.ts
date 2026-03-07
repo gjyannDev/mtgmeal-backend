@@ -6,6 +6,8 @@ import DeliveryTaskRepository from "../repository/delivery-task.repository";
 import OrderRepository from "@/modules/orders/repository/order.repository";
 import { validateRequest } from "@/middleware/validate-request.middleware";
 import authenticate from "@/middleware/authenticate.middleware";
+import { requireRole } from "@/middleware/requireRole.middleware";
+import { UserRole } from "@/modules/user/types/user.types";
 import {
   GenerateLabelsQuerySchema,
   TokenParamsSchema,
@@ -34,12 +36,16 @@ const deliveryLabelController = new DeliveryLabelController(
 // ============ Admin Endpoints (Label Generation) ============
 deliveryLabelRouter.post(
   "/generate",
+  authenticate,
+  requireRole(UserRole.Admin),
   validateRequest({ query: GenerateLabelsQuerySchema }),
   deliveryLabelController.generateLabelsController,
 );
 
 deliveryLabelRouter.get(
   "/download",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Rider),
   validateRequest({ query: GenerateLabelsQuerySchema }),
   deliveryLabelController.downloadLabelsPdfController,
 );
@@ -48,6 +54,7 @@ deliveryLabelRouter.get(
 deliveryLabelRouter.get(
   "/scan/:token",
   authenticate,
+  requireRole(UserRole.Rider),
   validateRequest({ params: TokenParamsSchema }),
   deliveryLabelController.getDeliveryByTokenController,
 );
@@ -55,6 +62,7 @@ deliveryLabelRouter.get(
 deliveryLabelRouter.patch(
   "/scan/:token/status",
   authenticate,
+  requireRole(UserRole.Rider),
   validateRequest({
     params: TokenParamsSchema,
     body: UpdateStatusViaQrBodySchema,

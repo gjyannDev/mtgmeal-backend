@@ -9,6 +9,28 @@ export enum UnitEnum {
   Milliliter = "ml",
 }
 
+export enum ItemPackagingEnum {
+  Sack = "sack",
+  Box = "box",
+  Tray = "tray",
+  Pack = "pack",
+  Bottle = "bottle",
+  Can = "can",
+}
+
+export enum ItemCategoryEnum {
+  Meat = "meat",
+  Vegetables = "vegetables",
+  Fruits = "fruits",
+  Dairy = "dairy",
+  DryGoods = "dry_goods",
+  Spices = "spices",
+  Beverages = "beverages",
+  Condiments = "condiments",
+  FrozenGoods = "frozen_goods",
+  Packaging = "packaging",
+}
+
 export enum StockAlertCategoryEnum {
   OutOfStock = "outOfStock",
   Critical = "critical",
@@ -27,10 +49,12 @@ export interface IItems {
   sku: string;
   itemName: string;
   unit: UnitEnum;
-  itemCategory: string;
+  itemUnit: ItemPackagingEnum;
+  itemCategory: ItemCategoryEnum;
   currentStock: number;
   reorderLevel: number;
-  status: boolean;
+  stockStatus: NotificationPriority;
+  expirationDate: Date | null;
   unitCost: number;
   itemNotes: string;
   isDeleted: boolean;
@@ -152,3 +176,39 @@ export type StockAlertSummaryParams = TwoWeekForecastParams & {
   pageIndex?: number;
   pageSize?: number;
 };
+
+// Stock Status Report Types
+export interface StockStatusReportItem {
+  sku: string;
+  itemName: string;
+  itemCategory: string | null;
+  currentStock: number;
+  unit: string;
+  reorderLevel: number;
+  unitCost: number;
+  expirationDate: Date | null;
+  twoWeekDemand: number;
+  daysUntilStockout: number;
+  recommendedOrder: number;
+  priority: NotificationPriority;
+  totalValue: number;
+}
+
+export interface StockStatusReportSummary {
+  totalItems: number;
+  criticalCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  goodCount: number;
+  totalStockValue: number;
+  buyListGenerated: boolean;
+}
+
+export interface StockStatusReportData {
+  reportNumber: string;
+  generatedAt: string;
+  summary: StockStatusReportSummary;
+  items: StockStatusReportItem[];
+  flaggedItems: StockStatusReportItem[];
+}

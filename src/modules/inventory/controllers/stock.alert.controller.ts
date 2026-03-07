@@ -6,6 +6,8 @@ import TwoWeekForecastService from "@/modules/inventory/services/two-week.foreca
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import { StockAlertSummarySchema } from "@/modules/inventory/inventory.schema";
+import { generateStockStatusReportPdf } from "@/modules/inventory/utils/stock-status-report-pdf.utils";
+import type { Response } from "express";
 
 export default class StockAlertController {
   constructor(
@@ -108,5 +110,26 @@ export default class StockAlertController {
     );
 
     return response.ok(res, summary);
+  });
+
+  downloadStockStatusReport = catchErrors(async (req, res: Response) => {
+    const reportData =
+      await this.twoWeekForecastService.generateStockStatusReportData();
+
+    const pdfBuffer = await generateStockStatusReportPdf(reportData);
+
+    const filename = `stock-status-report-${reportData.reportNumber}.pdf`;
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Length", pdfBuffer.length);
+
+    logger.info(
+      "Stock status report generated ref=%s items=%d",
+      reportData.reportNumber,
+      reportData.summary.totalItems,
+    );
+
+    return res.send(pdfBuffer);
   });
 }

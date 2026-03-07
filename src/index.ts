@@ -1,6 +1,13 @@
 import "./config/env-loader.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import helmet from "helmet";
+import {
+  globalLimiter,
+  authLimiter,
+  uploadLimiter,
+  paymentLimiter,
+} from "./config/rate.limiter";
 import riderAdminRouter from "@/modules/auth/routers/auth.rider.routes";
 import express, { Request } from "express";
 import mongoose from "mongoose";
@@ -9,6 +16,8 @@ import connectToMongoDataBase from "./config/db.connection";
 import { APP_ORIGIN, NODE_ENV, PORT } from "./config/env";
 import { OK } from "./constants/httpStatusCode";
 import authenticate from "./middleware/authenticate.middleware";
+import { requireRole } from "./middleware/requireRole.middleware";
+import { UserRole } from "./modules/user/types/user.types";
 import errorHandler from "./middleware/error.middleware";
 import authAdminRouter from "./modules/auth/routers/auth.admin.routes";
 import authKitchenRouter from "./modules/auth/routers/auth.kitchen.routes";
@@ -50,6 +59,23 @@ if (NODE_ENV === "production") {
 
 let server: ReturnType<typeof app.listen> | undefined;
 
+// ───── CORS ─────
+app.use(
+  cors({
+    origin: APP_ORIGIN,
+    credentials: true,
+  }),
+);
+
+// ───── Security Headers ─────
+app.use(helmet());
+
+// ───── Rate Limiters ─────
+app.use("/api/", globalLimiter);
+app.use("/api/auth", authLimiter);
+app.use("/api/uploads", uploadLimiter);
+app.use("/api/payment", paymentLimiter);
+
 app.post(
   "/api/payment/webhooks/paymongo",
   express.raw({ type: "application/json" }),
@@ -61,12 +87,6 @@ app.use("/dash", Agendash(agenda));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use(
-  cors({
-    origin: APP_ORIGIN,
-    credentials: true,
-  }),
-);
 
 app.get("/", (req, res) => {
   return res.status(OK).json({
@@ -74,9 +94,27 @@ app.get("/", (req, res) => {
   });
 });
 
+const SENSITIVE_FIELDS = [
+  "password",
+  "currentPassword",
+  "newPassword",
+  "token",
+  "code",
+  "secret",
+];
+
 morgan.token("req-body", (req: Request) => {
   if (req.method === "POST" || req.method === "PUT") {
     if (Buffer.isBuffer(req.body)) return "<raw buffer>";
+    if (req.body && typeof req.body === "object") {
+      const sanitized = { ...req.body };
+      for (const field of SENSITIVE_FIELDS) {
+        if (field in sanitized) {
+          sanitized[field] = "[REDACTED]";
+        }
+      }
+      return JSON.stringify(sanitized);
+    }
     return JSON.stringify(req.body);
   }
   return "";
@@ -93,10 +131,20 @@ app.use("/api/user-management", userManagementRouter);
 app.use("/api/customer-feedback", customerFeedbackRouter);
 app.use("/api/app-settings", appSettingsRouter);
 app.use("/api/meal-plan", mealPlanRouter);
-app.use("/api/uploads", uploadRouter);
+app.use(
+  "/api/uploads",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  uploadRouter,
+);
 app.use("/api/payment", paymentRouter);
-app.use("/api/sales", salesRouter);
-app.use("/api/order", ordersRouter);
+app.use(
+  "/api/sales",
+  authenticate,
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  salesRouter,
+);
+app.use("/api/order", authenticate, ordersRouter);
 app.use("/api/admin/orders", authenticate, adminOrdersRouter);
 app.use("/api/delivery-board", authenticate, deliveryBoardRouter);
 app.use("/api/delivery-labels", deliveryLabelRouter);

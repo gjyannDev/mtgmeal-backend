@@ -131,6 +131,51 @@ export default class AdminOrderController {
     );
   });
 
+  // ============ On-Hold Orders Controllers ============
+  getOnHoldOrdersController = catchErrors(async (req, res) => {
+    const {
+      deliveryArea,
+      deliveryWindow,
+      pageIndex = 0,
+      pageSize = 10,
+    } = req.query;
+
+    const result = await this.adminOrderService.getOnHoldOrders({
+      deliveryArea: deliveryArea as string | undefined,
+      deliveryWindow: deliveryWindow as string | undefined,
+      pageIndex: Number(pageIndex),
+      pageSize: Number(pageSize),
+    });
+
+    return response.ok(res, result);
+  });
+
+  getOnHoldOrderByIdController = catchErrors(async (req, res) => {
+    const { taskId } = req.params;
+
+    const task = await this.adminOrderService.getOnHoldOrderById(
+      taskId as string,
+    );
+
+    return response.ok(res, task);
+  });
+
+  cancelOnHoldTaskController = catchErrors(async (req, res) => {
+    const { taskId } = req.params;
+    const { adminNotes } = req.body;
+    const processedBy = req.userId;
+
+    const result = await this.adminOrderService.cancelOnHoldTask({
+      taskId: taskId as string,
+      adminNotes,
+      processedBy: processedBy!.toString(),
+    });
+
+    logger.info("Cancelled on-hold task id=%s by=%s", taskId, processedBy);
+
+    return response.ok(res, result, "On-hold task cancelled successfully");
+  });
+
   // ============ Allergy Report Controllers ============
   downloadAllergyReportController = catchErrors(async (req, res: Response) => {
     const result = AllergyReportQuerySchema.safeParse(req.query);

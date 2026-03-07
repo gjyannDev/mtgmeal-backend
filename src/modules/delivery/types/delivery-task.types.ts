@@ -7,6 +7,7 @@ export enum DeliveryTaskStatus {
   OutForDelivery = "out_for_delivery",
   Completed = "completed",
   Cancelled = "cancelled",
+  OnHold = "on_hold",
 }
 
 // ============ Delivery Type Enum ============
@@ -57,6 +58,8 @@ export interface IDeliveryTask {
   proofOfDeliveryUrl: string | null;
   coordinates: ICoordinates;
   routeSequence: number | null;
+  holdReason?: string;
+  originalDeliveryDate?: string;
 }
 
 export interface IDeliveryTaskMethods {}

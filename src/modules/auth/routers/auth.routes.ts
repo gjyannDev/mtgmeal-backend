@@ -2,6 +2,10 @@ import { Router } from "express";
 import AuthController from "../controllers/auth.controller";
 import AuthService from "../services/auth.services";
 import { validateRequest } from "../../../middleware/validate-request.middleware";
+import authenticate from "@/middleware/authenticate.middleware";
+import requireActiveSession from "@/middleware/requireActiveSession.middleware";
+import { requireRole } from "@/middleware/requireRole.middleware";
+import { UserRole } from "@/modules/user/types/user.types";
 import { ParamsUserIdSchema } from "@/shared/schema/common.schema";
 import {
   sendEmailRequestSchema,
@@ -45,6 +49,9 @@ authRouter.post(
 );
 authRouter.patch(
   "/password/reset/:userId",
+  authenticate,
+  requireActiveSession,
+  requireRole(UserRole.Admin),
   validateRequest({
     body: resetPasswordByIdSchema,
     params: ParamsUserIdSchema,
@@ -53,6 +60,8 @@ authRouter.patch(
 );
 authRouter.patch(
   "/password/change/:userId",
+  authenticate,
+  requireActiveSession,
   validateRequest({
     body: resetPasswordSelfServiceSchema,
     params: ParamsUserIdSchema,

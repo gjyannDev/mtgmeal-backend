@@ -1,12 +1,10 @@
 import {
   Body,
-  Button,
   Container,
   Head,
   Heading,
   Hr,
   Html,
-  Link,
   Preview,
   Section,
   Text,
@@ -18,39 +16,31 @@ type CSSProperties = Record<string, any>;
 
 export const PasswordResetTemplate = ({
   customerName,
-  resetUrl,
+  otpCode,
 }: PasswordResetProps) => (
   <Html>
     <Head />
-    <Preview>Reset your MTG Meal password</Preview>
+    <Preview>Your MTG Meal password reset code: {otpCode}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={heading}>Reset Your Password</Heading>
         <Text style={paragraph}>Hi {customerName},</Text>
         <Text style={paragraph}>
-          We received a request to reset your password. Click the button below
-          to create a new password.
+          We received a request to reset your password. Use the verification
+          code below to reset your password.
         </Text>
-        <Section style={buttonContainer}>
-          <Button style={button} href={resetUrl}>
-            Reset Password
-          </Button>
+        <Section style={codeContainer}>
+          <Text style={codeText}>{otpCode}</Text>
         </Section>
         <Text style={paragraph}>
-          This link will expire in 1 hour for security reasons.
+          This code expires in <strong>15 minutes</strong>.
         </Text>
         <Text style={paragraph}>
           If you didn&apos;t request a password reset, you can safely ignore
           this email. Your password will remain unchanged.
         </Text>
         <Hr style={hr} />
-        <Text style={footer}>
-          If the button doesn&apos;t work, copy and paste this link into your
-          browser:
-        </Text>
-        <Link href={resetUrl} style={link}>
-          {resetUrl}
-        </Link>
+        <Text style={footer}>Do not share this code with anyone.</Text>
       </Container>
     </Body>
   </Html>
@@ -86,20 +76,21 @@ const paragraph: CSSProperties = {
   margin: "0 0 16px",
 };
 
-const buttonContainer: CSSProperties = {
+const codeContainer: CSSProperties = {
   textAlign: "center",
   margin: "32px 0",
+  padding: "24px",
+  backgroundColor: "#f3f4f6",
+  borderRadius: "8px",
 };
 
-const button: CSSProperties = {
-  backgroundColor: "#2563eb",
-  borderRadius: "8px",
-  color: "#ffffff",
-  fontSize: "16px",
+const codeText: CSSProperties = {
+  fontSize: "36px",
   fontWeight: "bold",
-  textDecoration: "none",
-  textAlign: "center",
-  padding: "12px 24px",
+  letterSpacing: "8px",
+  color: "#1f2937",
+  fontFamily: '"Courier New", monospace',
+  margin: "0",
 };
 
 const hr: CSSProperties = {
@@ -110,13 +101,7 @@ const hr: CSSProperties = {
 const footer: CSSProperties = {
   fontSize: "14px",
   color: "#6b7280",
-  margin: "0 0 8px",
-};
-
-const link: CSSProperties = {
-  fontSize: "14px",
-  color: "#2563eb",
-  wordBreak: "break-all",
+  margin: "0",
 };
 
 export default PasswordResetTemplate;

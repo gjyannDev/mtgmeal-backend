@@ -81,6 +81,16 @@ export const GetDeliveredOrdersQuerySchema = PaginationQuerySchema.extend({
   endDate: z.string().optional(),
 });
 
+// ============ On-Hold Orders Schemas ============
+export const GetOnHoldOrdersQuerySchema = PaginationQuerySchema.extend({
+  deliveryArea: z.string().optional(),
+  deliveryWindow: z.string().optional(),
+});
+
+export const CancelOnHoldTaskSchema = z.object({
+  adminNotes: z.string().max(500).optional(),
+});
+
 // ============ Allergy Report Schemas ============
 export const AllergyReportQuerySchema = z.object({
   kitchenDate: z.string().min(1, "Kitchen date is required"),

@@ -82,6 +82,7 @@ export type UpdateStatusViaQrParams = {
   status: string;
   riderId?: string;
   notes?: string;
+  holdReason?: string;
   ipAddress?: string;
   proofOfDeliveryUrl?: string;
 };

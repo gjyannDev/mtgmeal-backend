@@ -1,6 +1,11 @@
 import { Types } from "mongoose";
 import z from "zod";
-import { UnitEnum } from "./types/inventory.types";
+import {
+  ItemCategoryEnum,
+  ItemPackagingEnum,
+  UnitEnum,
+} from "./types/inventory.types";
+import { PurchaseRequestStatus } from "./types/purchase-request.types";
 import {
   DateSchema,
   ObjectIdSchema,
@@ -19,6 +24,14 @@ export const ItemUnitSchema = z
     message: "Unit must be a valid option",
   });
 
+export const ItemPackagingSchema = z
+  .enum(Object.values(ItemPackagingEnum))
+  .optional();
+
+export const ItemCategorySchema = z
+  .enum(Object.values(ItemCategoryEnum))
+  .optional();
+
 // Item Library Zod Schema
 export const ItemSchema = z.object({
   sku: z
@@ -30,12 +43,14 @@ export const ItemSchema = z.object({
     .min(1, { message: "Item name is required" })
     .transform((val) => val.trim()),
   unit: ItemUnitSchema,
-  itemCategory: z.string().optional(),
+  itemUnit: ItemPackagingSchema,
+  itemCategory: ItemCategorySchema,
   itemNotes: z.string().optional(),
   currentStock: z.number().refine((val) => !isNaN(val), {
     message: "Current stock must be a number",
   }),
   reorderLevel: z.number().optional(),
+  expirationDate: z.coerce.date().optional().nullable(),
   unitCost: z
     .number()
     .nonnegative("Purchast cost cannot be negative.")
@@ -293,4 +308,47 @@ export type StockAdjustmentValueType = z.infer<typeof StockAdjustmentSchema>;
 // Meal Options
 export const MealOptionsQuerySchema = z.object({
   slot: z.enum(["breakfast", "snack", "meal1", "meal2", "meal3"]).optional(),
+});
+
+// Purchase Request Schemas
+export const GeneratePurchaseRequestSchema = z.object({
+  notes: z.string().optional(),
+  forecastDays: z.number().positive().optional(),
+  safetyBufferPercent: z.number().positive().optional(),
+  sourceReportRef: z.string().optional(),
+});
+
+export const PaginatedPurchaseRequestQuerySchema = PaginationQuerySchema.extend(
+  {
+    status: z
+      .enum([
+        PurchaseRequestStatus.Draft,
+        PurchaseRequestStatus.Approved,
+        PurchaseRequestStatus.Ordered,
+        PurchaseRequestStatus.Received,
+        PurchaseRequestStatus.Cancelled,
+      ])
+      .optional(),
+  },
+);
+
+export const UpdatePurchaseRequestStatusSchema = z.object({
+  status: z.enum([
+    PurchaseRequestStatus.Draft,
+    PurchaseRequestStatus.Approved,
+    PurchaseRequestStatus.Ordered,
+    PurchaseRequestStatus.Received,
+    PurchaseRequestStatus.Cancelled,
+  ]),
+});
+
+export const UpdatePurchaseRequestItemsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        itemId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid item ID"),
+        orderQty: z.number().nonnegative("Order quantity cannot be negative."),
+      }),
+    )
+    .min(1, "At least one item is required."),
 });

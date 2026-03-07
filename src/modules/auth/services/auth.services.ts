@@ -1,8 +1,8 @@
-import { APP_ORIGIN } from "../../../config/env";
 import AppErrorCode from "../../../constants/appErrorCode";
 import {
   BAD_REQUEST,
   CONFLICT,
+  FORBIDDEN,
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
   TOO_MANY_REQUESTS,
@@ -22,7 +22,6 @@ import {
   fifteenMinutesFromNow,
   fiveMinutesAgo,
   ONE_DAY_MS,
-  oneHourFromNow,
   thirtyDaysFromNow,
   twentyFourHoursFromNow,
 } from "../../../utils/date.utils";
@@ -49,6 +48,9 @@ import {
 import { sendEmailWithReact } from "@/emails/email.services";
 import { VerifyOTPTemplate, PasswordResetTemplate } from "@/emails/templates";
 import { generateOTP } from "../utils/otp.utils";
+import { logFailedLogin } from "@/utils/security-logger";
+import AdminProfile from "@/modules/user/models/admin-profile.model";
+import RiderProfile from "@/modules/delivery/models/rider-profile.model";
 
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -152,17 +154,22 @@ export default class AuthService {
     userData: SignInAccountParams,
     options: SignInAccountOpts = {},
   ) => {
+    const email = userData.email;
+
     const filter = {
-      email: userData.email,
+      email,
     };
 
     const user = await this.userRepository.findOne({ filter });
-    appAssert(
-      user,
-      UNAUTHORIZED,
-      "Invalid Email",
-      AppErrorCode.InvalidEmailPassword,
-    );
+    if (!user) {
+      logFailedLogin(email, "User not found");
+      appAssert(
+        false,
+        UNAUTHORIZED,
+        "Invalid email or password",
+        AppErrorCode.InvalidEmailPassword,
+      );
+    }
     const user_id = user._id;
 
     if (options.allowedRoles && options.allowedRoles.length > 0) {
@@ -170,21 +177,58 @@ export default class AuthService {
         user.role as UserRole,
       );
 
+      if (!is_role_allowed) {
+        logFailedLogin(email, "Role not allowed");
+        appAssert(
+          false,
+          UNAUTHORIZED,
+          "Invalid email or password",
+          AppErrorCode.InvalidEmailPassword,
+        );
+      }
+    }
+
+    const isPasswordMatch = await user.comparePassword(userData.password);
+    if (!isPasswordMatch) {
+      logFailedLogin(email, "Invalid password");
       appAssert(
-        is_role_allowed,
+        false,
         UNAUTHORIZED,
         "Invalid email or password",
         AppErrorCode.InvalidEmailPassword,
       );
     }
 
-    const isPasswordMatch = await user.comparePassword(userData.password);
-    appAssert(
-      isPasswordMatch,
-      UNAUTHORIZED,
-      "Invalid email or password",
-      AppErrorCode.InvalidEmailPassword,
-    );
+    // Check if user account is deactivated
+    if (user.role === UserRole.Admin || user.role === UserRole.Kitchen) {
+      const profile = await AdminProfile.findOne({ userId: user._id });
+      if (profile && !profile.isActive) {
+        logFailedLogin(email, "Account deactivated");
+        appAssert(
+          false,
+          FORBIDDEN,
+          "Your account has been deactivated. Please contact the administrator.",
+          AppErrorCode.ForbiddenResource,
+        );
+      }
+    } else if (user.role === UserRole.Rider) {
+      const profile = await RiderProfile.findOne({ userId: user._id });
+      if (profile && !profile.isActive) {
+        logFailedLogin(email, "Account deactivated");
+        appAssert(
+          false,
+          FORBIDDEN,
+          "Your account has been deactivated. Please contact the administrator.",
+          AppErrorCode.ForbiddenResource,
+        );
+      }
+    }
+
+    // Update last login timestamp
+    await this.userRepository.updateById({
+      id: String(user_id),
+      update: { lastLoginAt: new Date() },
+    });
 
     const user_session = await this.sessionRepository.createSession({
       userId: user_id,
@@ -387,24 +431,31 @@ export default class AuthService {
         "Too many requests, please try again later",
       );
 
-      const expiresAt = oneHourFromNow();
-      const verfication_code =
-        await this.verificationCodeRepository.createVerificationCode({
+      // Generate OTP and hash it for storage
+      const otp = generateOTP();
+      const hashedOTP = await hashValue(otp);
+
+      // Delete old password reset codes for this user
+      await this.verificationCodeRepository.deleteMany({
+        filter: {
           userId: user._id,
           type: VerificationCodeType.PasswordReset,
-          expiresAt,
-        });
+        },
+      });
 
-      const verification_url = `${APP_ORIGIN}/password/reset?code=${
-        verfication_code._id
-      }&exp=${expiresAt.getTime()}`;
+      await this.verificationCodeRepository.createVerificationCode({
+        userId: user._id,
+        type: VerificationCodeType.PasswordReset,
+        code: hashedOTP,
+        expiresAt: fifteenMinutesFromNow(),
+      });
 
       const { data, error } = await sendEmailWithReact({
         to: user.email,
-        subject: "Reset Your Password",
+        subject: "Your MTG Meal Password Reset Code",
         react: PasswordResetTemplate({
           customerName: user.email.split("@")[0],
-          resetUrl: verification_url,
+          otpCode: otp,
         }),
       });
       appAssert(
@@ -414,7 +465,7 @@ export default class AuthService {
       );
 
       return {
-        verification_url,
+        emailSent: true,
         emailId: data?.id,
       };
     } catch (error: any) {
@@ -424,22 +475,58 @@ export default class AuthService {
   };
 
   resetPassword = async (params: ResetPasswordParams) => {
-    const filter = {
-      _id: params.verificationCode,
-      type: VerificationCodeType.PasswordReset,
-      expiresAt: { $gt: new Date() },
-    };
-
-    const valid_code = await this.verificationCodeRepository.findOne({
-      filter,
+    // Find user by email
+    const user = await this.userRepository.findOne({
+      filter: { email: params.email },
     });
-    appAssert(valid_code, NOT_FOUND, "Invalid or Expired Token");
+    appAssert(user, NOT_FOUND, "User Not Found", AppErrorCode.UserNotFound);
+
+    // Find valid verification code for this user
+    const valid_code = await this.verificationCodeRepository.findOne({
+      filter: {
+        userId: user._id,
+        type: VerificationCodeType.PasswordReset,
+        expiresAt: { $gt: new Date() },
+      },
+    });
+    appAssert(
+      valid_code,
+      NOT_FOUND,
+      "Verification code expired. Please request a new one.",
+      AppErrorCode.INVALIDVERIFICATIONCODE,
+    );
+
+    // Check brute-force attempt limit
+    appAssert(
+      (valid_code.attempts ?? 0) < MAX_OTP_ATTEMPTS,
+      TOO_MANY_REQUESTS,
+      "Too many failed attempts. Please request a new code.",
+    );
+
+    // Compare submitted OTP against stored hash
+    const is_valid_otp = await compareValue(params.code, valid_code.code!);
+
+    if (!is_valid_otp) {
+      // Increment attempt counter
+      await this.verificationCodeRepository.findByIdAndUpdate({
+        id: valid_code._id,
+        update: { $inc: { attempts: 1 } },
+        options: { new: true },
+      });
+
+      appAssert(
+        false,
+        BAD_REQUEST,
+        "Invalid verification code. Please try again.",
+        AppErrorCode.INVALIDVERIFICATIONCODE,
+      );
+    }
 
     const update = { password: await hashValue(params.password) };
     const options = { new: true };
 
     const update_password = await this.userRepository.findByIdAndUpdate({
-      id: valid_code.userId,
+      id: user._id,
       update,
       options,
     });
@@ -452,11 +539,7 @@ export default class AuthService {
 
     await this.verificationCodeRepository.deleteById({ id: valid_code._id });
 
-    const code_filter = {
-      userId: valid_code.userId,
-    };
-
-    await this.sessionRepository.deleteMany({ filter: code_filter });
+    await this.sessionRepository.deleteMany({ filter: { userId: user._id } });
 
     return {
       user: update_password.omitPassword(),

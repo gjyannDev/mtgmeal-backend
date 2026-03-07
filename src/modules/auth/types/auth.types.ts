@@ -66,8 +66,9 @@ export type sendEmailParams = {
 };
 
 export type ResetPasswordParams = {
+  email: string;
+  code: string;
   password: string;
-  verificationCode: string;
 };
 
 export type ResetPasswordByUserIdParams = {

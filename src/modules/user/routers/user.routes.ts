@@ -5,6 +5,8 @@ import UserRepository from "@/modules/user/repository/user.repository";
 import DeliveryAreaRepository from "@/modules/user/repository/delivery-area.repository";
 import AddressRepository from "@/modules/user/repository/address.repository";
 import { validateRequest } from "@/middleware/validate-request.middleware";
+import { requireRole } from "@/middleware/requireRole.middleware";
+import { UserRole } from "@/modules/user/types/user.types";
 import {
   ParamsAddressIdSchema,
   QueryAddressIdSchema,
@@ -34,7 +36,11 @@ userRouter.patch(
   userController.setDefaultAddressController,
 );
 userRouter.get("/get-all-area", userController.getAllDeliveryAreaController);
-userRouter.post("/post-area", userController.createDeliveryAreaController);
+userRouter.post(
+  "/post-area",
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  userController.createDeliveryAreaController,
+);
 userRouter.patch(
   "/address/:addressId",
   validateRequest({
@@ -51,6 +57,10 @@ userRouter.delete(
   userController.deleteAddressController,
 );
 
-userRouter.get("/customers", userController.getAllCustomersController);
+userRouter.get(
+  "/customers",
+  requireRole(UserRole.Admin, UserRole.Kitchen),
+  userController.getAllCustomersController,
+);
 
 export default userRouter;

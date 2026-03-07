@@ -54,6 +54,10 @@ const userSchema = new Schema<IUserDocument, IUserModel>(
       type: Boolean,
       default: false,
     },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
