@@ -4,13 +4,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendEmailWithReact = exports.sendEmail = void 0;
-const env_1 = require("../config/env");
 const resend_1 = __importDefault(require("../config/resend"));
 const logs_utils_1 = require("../utils/logs.utils");
-const getFromEmail = () => env_1.NODE_ENV === "development"
+const getFromEmail = () => process.env.NODE_ENV === "development"
     ? "onboarding@resend.dev"
     : "MTG Meal <noreply@mtgmealplan.com>";
-const getToEmail = (to) => env_1.NODE_ENV === "development" ? "delivered@resend.dev" : to;
+const getToEmail = (to) => process.env.NODE_ENV === "development" ? "delivered@resend.dev" : to;
 /**
  * Send email with HTML content
  */

@@ -9,6 +9,7 @@ var DeliveryTaskStatus;
     DeliveryTaskStatus["OutForDelivery"] = "out_for_delivery";
     DeliveryTaskStatus["Completed"] = "completed";
     DeliveryTaskStatus["Cancelled"] = "cancelled";
+    DeliveryTaskStatus["OnHold"] = "on_hold";
 })(DeliveryTaskStatus || (exports.DeliveryTaskStatus = DeliveryTaskStatus = {}));
 // ============ Delivery Type Enum ============
 var DeliveryType;

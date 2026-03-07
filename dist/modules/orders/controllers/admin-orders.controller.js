@@ -78,6 +78,34 @@ class AdminOrderController {
             const updatedOrders = await this.adminOrderService.bulkUpdateOrderStatus(orderIds, orderStatus);
             return response_utils_1.default.ok(res, updatedOrders, `Orders updated to ${orderStatus} successfully`);
         });
+        // ============ On-Hold Orders Controllers ============
+        this.getOnHoldOrdersController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { deliveryArea, deliveryWindow, pageIndex = 0, pageSize = 10, } = req.query;
+            const result = await this.adminOrderService.getOnHoldOrders({
+                deliveryArea: deliveryArea,
+                deliveryWindow: deliveryWindow,
+                pageIndex: Number(pageIndex),
+                pageSize: Number(pageSize),
+            });
+            return response_utils_1.default.ok(res, result);
+        });
+        this.getOnHoldOrderByIdController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { taskId } = req.params;
+            const task = await this.adminOrderService.getOnHoldOrderById(taskId);
+            return response_utils_1.default.ok(res, task);
+        });
+        this.cancelOnHoldTaskController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { taskId } = req.params;
+            const { adminNotes } = req.body;
+            const processedBy = req.userId;
+            const result = await this.adminOrderService.cancelOnHoldTask({
+                taskId: taskId,
+                adminNotes,
+                processedBy: processedBy.toString(),
+            });
+            logs_utils_1.logger.info("Cancelled on-hold task id=%s by=%s", taskId, processedBy);
+            return response_utils_1.default.ok(res, result, "On-hold task cancelled successfully");
+        });
         // ============ Allergy Report Controllers ============
         this.downloadAllergyReportController = (0, catchError_utils_1.default)(async (req, res) => {
             const result = order_schema_1.AllergyReportQuerySchema.safeParse(req.query);

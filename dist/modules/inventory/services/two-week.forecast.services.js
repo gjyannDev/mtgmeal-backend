@@ -35,12 +35,14 @@ class TwoWeekForecastService {
                 startDate,
             });
             let outOfStockCount = 0;
+            let criticalCount = 0;
             let lowStockCount = 0;
             let reorderNeededCount = 0;
             let adequateCount = 0;
             const categorizedItems = includeItems
                 ? {
                     outOfStock: [],
+                    critical: [],
                     lowStock: [],
                     reorderNeeded: [],
                 }
@@ -59,7 +61,7 @@ class TwoWeekForecastService {
                         }
                         else {
                             remark = "Critical - Reorder Immediately";
-                            category = inventory_types_1.StockAlertCategoryEnum.LowsStock;
+                            category = inventory_types_1.StockAlertCategoryEnum.Critical;
                         }
                         break;
                     case notification_types_1.NotificationPriority.High:
@@ -81,6 +83,8 @@ class TwoWeekForecastService {
                 }
                 if (category === inventory_types_1.StockAlertCategoryEnum.OutOfStock)
                     outOfStockCount++;
+                else if (category === inventory_types_1.StockAlertCategoryEnum.Critical)
+                    criticalCount++;
                 else if (category === inventory_types_1.StockAlertCategoryEnum.LowsStock)
                     lowStockCount++;
                 else if (category === inventory_types_1.StockAlertCategoryEnum.ReorderNeeded)
@@ -96,6 +100,7 @@ class TwoWeekForecastService {
             if (!includeItems) {
                 return {
                     outOfStockCount,
+                    criticalCount,
                     lowStockCount,
                     reorderNeededCount,
                     adequateCount,
@@ -104,6 +109,7 @@ class TwoWeekForecastService {
             }
             const allItems = [
                 ...categorizedItems.outOfStock,
+                ...categorizedItems.critical,
                 ...categorizedItems.lowStock,
                 ...categorizedItems.reorderNeeded,
             ];
@@ -112,6 +118,66 @@ class TwoWeekForecastService {
             return {
                 rows: paginatedItems,
                 totalCount: allItems.length,
+            };
+        };
+        this.generateStockStatusReportData = async (params = {}) => {
+            const items = await this.itemCrud.findAllDataInCollection({
+                filter: { isDeleted: false },
+                options: { lean: true },
+            });
+            const forecasts = await this.calculateAllItemsForecasts(params);
+            const forecastMap = new Map(forecasts.map((f) => [String(f.itemId), f]));
+            const priorityOrder = {
+                critical: 0,
+                high: 1,
+                medium: 2,
+                low: 3,
+                good: 4,
+            };
+            const reportItems = items.map((item) => {
+                const forecast = forecastMap.get(String(item._id));
+                const unitCost = item.unitCost ?? 0;
+                return {
+                    sku: item.sku,
+                    itemName: item.itemName,
+                    itemCategory: item.itemCategory ?? null,
+                    currentStock: item.currentStock,
+                    unit: item.unit,
+                    reorderLevel: item.reorderLevel ?? 0,
+                    unitCost,
+                    expirationDate: item.expirationDate ?? null,
+                    twoWeekDemand: forecast?.twoWeekDemand ?? 0,
+                    daysUntilStockout: forecast?.daysUntilStockout ?? 999,
+                    recommendedOrder: forecast?.recommendedOrder ?? 0,
+                    priority: forecast?.priority ?? notification_types_1.NotificationPriority.Good,
+                    totalValue: item.currentStock * unitCost,
+                };
+            });
+            reportItems.sort((a, b) => (priorityOrder[a.priority] ?? 99) - (priorityOrder[b.priority] ?? 99));
+            const flaggedItems = reportItems.filter((item) => [
+                notification_types_1.NotificationPriority.Critical,
+                notification_types_1.NotificationPriority.High,
+                notification_types_1.NotificationPriority.Medium,
+            ].includes(item.priority));
+            const summary = {
+                totalItems: reportItems.length,
+                criticalCount: reportItems.filter((i) => i.priority === notification_types_1.NotificationPriority.Critical).length,
+                highCount: reportItems.filter((i) => i.priority === notification_types_1.NotificationPriority.High).length,
+                mediumCount: reportItems.filter((i) => i.priority === notification_types_1.NotificationPriority.Medium).length,
+                lowCount: reportItems.filter((i) => i.priority === notification_types_1.NotificationPriority.Low).length,
+                goodCount: reportItems.filter((i) => i.priority === notification_types_1.NotificationPriority.Good).length,
+                totalStockValue: reportItems.reduce((sum, i) => sum + i.totalValue, 0),
+                buyListGenerated: false,
+            };
+            const now = luxon_1.DateTime.now().setZone("Asia/Manila");
+            const reportNumber = `SSR-${now.toFormat("yyyyMMdd")}-${now.toFormat("HHmmss")}`;
+            const generatedAt = now.toFormat("MMMM dd, yyyy hh:mm a");
+            return {
+                reportNumber,
+                generatedAt,
+                summary,
+                items: reportItems,
+                flaggedItems,
             };
         };
         this.orderCrud = new BaseService_1.default(orderRepository);

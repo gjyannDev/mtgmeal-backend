@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importDefault(require("mongoose"));
 const qrcode_1 = __importDefault(require("qrcode"));
+const luxon_1 = require("luxon");
 const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
 const orders_types_1 = require("../../../modules/orders/types/orders.types");
 const delivery_label_types_1 = require("../types/delivery-label.types");
@@ -13,6 +14,13 @@ const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.util
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const env_1 = require("../../../config/env");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
+const notification_handler_1 = __importDefault(require("../../../modules/notifications/services/handlers/notification.handler"));
+const notification_services_1 = __importDefault(require("../../../modules/notifications/services/notification.services"));
+const notification_repository_1 = __importDefault(require("../../../modules/notifications/repository/notification.repository"));
+const sse_instance_1 = require("../../../modules/notifications/config/sse.instance");
+const logs_utils_1 = require("../../../utils/logs.utils");
+const user_repository_1 = __importDefault(require("../../../modules/user/repository/user.repository"));
+const address_repository_1 = __importDefault(require("../../../modules/user/repository/address.repository"));
 class DeliveryLabelService {
     constructor(deliveryLabelRepository, deliveryTaskRepository, orderRepository) {
         this.deliveryLabelRepository = deliveryLabelRepository;
@@ -52,10 +60,11 @@ class DeliveryLabelService {
                 [delivery_task_types_1.DeliveryTaskStatus.Assigned]: [delivery_task_types_1.DeliveryTaskStatus.OutForDelivery],
                 [delivery_task_types_1.DeliveryTaskStatus.OutForDelivery]: [
                     delivery_task_types_1.DeliveryTaskStatus.Completed,
-                    delivery_task_types_1.DeliveryTaskStatus.Cancelled,
+                    delivery_task_types_1.DeliveryTaskStatus.OnHold,
                 ],
                 [delivery_task_types_1.DeliveryTaskStatus.Completed]: [],
                 [delivery_task_types_1.DeliveryTaskStatus.Cancelled]: [],
+                [delivery_task_types_1.DeliveryTaskStatus.OnHold]: [],
             };
             return validTransitions[currentStatus]?.includes(newStatus) ?? false;
         };
@@ -122,6 +131,7 @@ class DeliveryLabelService {
                             label = await this.deliveryLabelCrud.findByIdAndUpdate({
                                 id: existingLabel._id.toString(),
                                 update: {
+                                    deliveryTaskId: task._id,
                                     token: newToken,
                                     validDate: deliveryDate,
                                     tokenStatus: delivery_label_types_1.LabelTokenStatus.Active,
@@ -341,7 +351,7 @@ class DeliveryLabelService {
          *
          * Throws error if token is used, expired, or transition is invalid.
          */
-        this.updateStatusViaQr = async ({ token, status, riderId, notes, ipAddress, proofOfDeliveryUrl, }) => {
+        this.updateStatusViaQr = async ({ token, status, riderId, notes, holdReason, ipAddress, proofOfDeliveryUrl, }) => {
             const validation = await this.validateToken(token);
             (0, appAssert_utils_1.default)(validation.isValid, httpStatusCode_1.BAD_REQUEST, validation.errorMessage || "Invalid token", "QR_TOKEN_INVALID" /* AppErrorCode.QR_TOKEN_INVALID */);
             (0, appAssert_utils_1.default)(!validation.isReadOnly, httpStatusCode_1.FORBIDDEN, "This delivery has already been completed. Status cannot be changed.", "QR_TOKEN_ALREADY_USED" /* AppErrorCode.QR_TOKEN_ALREADY_USED */);
@@ -355,6 +365,7 @@ class DeliveryLabelService {
                 [delivery_task_types_1.DeliveryTaskStatus.OutForDelivery]: orders_types_1.OrderStatus.OutForDelivery,
                 [delivery_task_types_1.DeliveryTaskStatus.Completed]: orders_types_1.OrderStatus.Delivered,
                 [delivery_task_types_1.DeliveryTaskStatus.Cancelled]: orders_types_1.OrderStatus.Cancelled,
+                [delivery_task_types_1.DeliveryTaskStatus.OnHold]: orders_types_1.OrderStatus.OnHold,
             };
             return this.deliveryLabelCrud.withTransaction(async (session) => {
                 const previousStatus = task.taskStatus;
@@ -371,6 +382,13 @@ class DeliveryLabelService {
                     if (proofOfDeliveryUrl)
                         taskUpdateData.proofOfDeliveryUrl = proofOfDeliveryUrl;
                 }
+                if (newStatus === delivery_task_types_1.DeliveryTaskStatus.OnHold) {
+                    if (holdReason)
+                        taskUpdateData.holdReason = holdReason;
+                    if (!task.originalDeliveryDate) {
+                        taskUpdateData.originalDeliveryDate = task.deliveryDate;
+                    }
+                }
                 await this.deliveryTaskRepository.findByIdAndUpdate({
                     id: task._id.toString(),
                     update: taskUpdateData,
@@ -383,6 +401,10 @@ class DeliveryLabelService {
                         update: { $set: { orderStatus: orderStatusMap[newStatus] } },
                         options: { session },
                     });
+                }
+                // ── On-Hold: reschedule orders for the next day ──────────────────
+                if (newStatus === delivery_task_types_1.DeliveryTaskStatus.OnHold && task.orderIds?.length) {
+                    await this.rescheduleOnHoldOrders(task, session);
                 }
                 // Mark ALL labels for this task as Used when completed, log scan on all
                 const labelSetFields = newStatus === delivery_task_types_1.DeliveryTaskStatus.Completed
@@ -422,6 +444,107 @@ class DeliveryLabelService {
                     deliveryTask: updatedTask,
                     isNowReadOnly: newStatus === delivery_task_types_1.DeliveryTaskStatus.Completed,
                 };
+            });
+        };
+        /**
+         * Reschedules on-hold orders for the next delivery day.
+         *
+         * Clean reset approach:
+         * - All reschedulable orders are fully detached from the current task
+         *   (deliveryTaskId = null, orderStatus = Prepared, deliveryDate = next day)
+         *   so the normal grouping/assignment flow picks them up fresh with no conflicts.
+         * - If holdAttempts >= 2: keeps order as on_hold for manual admin cancellation (no reschedule).
+         */
+        this.rescheduleOnHoldOrders = async (task, session) => {
+            const orders = await this.orderRepository.findAllDataInCollection({
+                filter: { _id: { $in: task.orderIds } },
+                options: { session, lean: true },
+            });
+            // Next delivery day in Asia/Manila timezone
+            const nextDeliveryDate = luxon_1.DateTime.fromISO(task.deliveryDate, {
+                zone: "Asia/Manila",
+            })
+                .plus({ days: 1 })
+                .toISODate();
+            const rescheduableOrderIds = [];
+            const secondAttemptOrders = [];
+            for (const order of orders) {
+                const newAttempts = (order.holdAttempts || 0) + 1;
+                if (newAttempts >= 2) {
+                    // 2nd failed attempt — flag for admin, do NOT reschedule
+                    secondAttemptOrders.push(order);
+                    await this.orderRepository.updateOne({
+                        filter: { _id: order._id },
+                        update: { $set: { holdAttempts: newAttempts } },
+                        options: { session },
+                    });
+                }
+                else {
+                    // 1st attempt — full reset for clean re-grouping
+                    rescheduableOrderIds.push(order._id);
+                    const updateData = {
+                        holdAttempts: newAttempts,
+                        deliveryDate: nextDeliveryDate,
+                        deliveryTaskId: null,
+                        orderStatus: orders_types_1.OrderStatus.Scheduled,
+                    };
+                    if (!order.originalDeliveryDate) {
+                        updateData.originalDeliveryDate = order.deliveryDate;
+                    }
+                    await this.orderRepository.updateOne({
+                        filter: { _id: order._id },
+                        update: { $set: updateData },
+                        options: { session },
+                    });
+                }
+            }
+            // Clean up the on-hold task: remove rescheduled orders, clear rider
+            // Keep original deliveryDate so it stays as an audit record on its original day
+            if (rescheduableOrderIds.length > 0) {
+                await this.deliveryTaskRepository.updateOne({
+                    filter: { _id: task._id },
+                    update: {
+                        $pull: { orderIds: { $in: rescheduableOrderIds } },
+                        $set: { assignedRiderId: null },
+                    },
+                    options: { session },
+                });
+            }
+            // Fire notification for second-attempt orders (non-blocking)
+            if (secondAttemptOrders.length > 0) {
+                this.fireOnHoldSecondAttemptNotification(task).catch((err) => {
+                    logs_utils_1.logger.warn("Failed to send on-hold second attempt notification for task %s: %s", task._id, err?.message ?? err);
+                });
+            }
+        };
+        /**
+         * Sends admin notification when a delivery fails for the second time.
+         * This is called asynchronously (non-blocking) after the transaction commits.
+         */
+        this.fireOnHoldSecondAttemptNotification = async (task) => {
+            const notificationRepository = new notification_repository_1.default();
+            const notificationService = new notification_services_1.default(notificationRepository, sse_instance_1.sseService);
+            const notificationHandler = new notification_handler_1.default(notificationService);
+            const userRepository = new user_repository_1.default();
+            const addressRepository = new address_repository_1.default();
+            const user = await userRepository.findById({
+                id: task.userId.toString(),
+                options: { select: "email", lean: true },
+            });
+            const address = await addressRepository.findOne({
+                filter: { userId: task.userId, isDefault: true },
+                options: { select: "fullName", lean: true },
+            });
+            const customerName = address?.fullName || user?.email?.split("@")[0] || "Customer";
+            const customerEmail = user?.email || "unknown";
+            await notificationHandler.createOnHoldSecondAttemptNotification({
+                taskId: task._id.toString(),
+                customerName,
+                customerEmail,
+                deliveryDate: task.deliveryDate,
+                originalDeliveryDate: task.originalDeliveryDate || task.deliveryDate,
+                holdReason: task.holdReason,
+                mealPlanName: task.mealPlanName || "Meal Plan",
             });
         };
         this.expireLabelsForDate = async (date) => {

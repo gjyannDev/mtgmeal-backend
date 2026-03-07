@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.GetStaffUsersQuerySchema = exports.UpdateRiderUserSchema = exports.UpdateAdminUserSchema = exports.UpdateRiderProfileSchema = exports.UpdateAdminProfileSchema = exports.CreateStaffUserSchema = exports.CreateRiderUserSchema = exports.CreateKitchenUserSchema = exports.CreateAdminUserSchema = exports.RiderProfileSchema = exports.AdminProfileSchema = exports.CreateUserBaseSchema = void 0;
 const zod_1 = require("zod");
 const user_types_1 = require("./types/user.types");
+const auth_schemas_1 = require("../../modules/auth/auth.schemas");
 // Base user schema for creation
 exports.CreateUserBaseSchema = zod_1.z.object({
     email: zod_1.z.string().email("Invalid email address"),
@@ -51,10 +52,12 @@ exports.UpdateAdminProfileSchema = exports.AdminProfileSchema.partial();
 exports.UpdateRiderProfileSchema = exports.RiderProfileSchema.partial();
 exports.UpdateAdminUserSchema = zod_1.z.object({
     email: zod_1.z.string().email("Invalid email address").optional(),
+    password: auth_schemas_1.passwordSchema,
     profile: exports.UpdateAdminProfileSchema.optional(),
 });
 exports.UpdateRiderUserSchema = zod_1.z.object({
     email: zod_1.z.string().email("Invalid email address").optional(),
+    password: auth_schemas_1.passwordSchema,
     profile: exports.UpdateRiderProfileSchema.optional(),
 });
 // Query schema for getting users

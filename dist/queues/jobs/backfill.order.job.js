@@ -8,6 +8,10 @@ const kitchen_stock_repository_1 = __importDefault(require("../../modules/invent
 const meal_plan_repository_1 = __importDefault(require("../../modules/meal-plans/repository/meal.plan.repository"));
 const weekly_menu_repository_1 = __importDefault(require("../../modules/meal-plans/repository/weekly.menu.repository"));
 const meal_plan_services_1 = __importDefault(require("../../modules/meal-plans/services/meal.plan.services"));
+const notification_handler_1 = __importDefault(require("../../modules/notifications/services/handlers/notification.handler"));
+const notification_repository_1 = __importDefault(require("../../modules/notifications/repository/notification.repository"));
+const notification_services_1 = __importDefault(require("../../modules/notifications/services/notification.services"));
+const sse_instance_1 = require("../../modules/notifications/config/sse.instance");
 const order_repository_1 = __importDefault(require("../../modules/orders/repository/order.repository"));
 const subscription_repository_1 = __importDefault(require("../../modules/orders/repository/subscription.repository"));
 const orders_services_1 = __importDefault(require("../../modules/orders/services/orders.services"));
@@ -22,6 +26,9 @@ const weeklyMenuRepository = new weekly_menu_repository_1.default();
 const kitchenStockRepository = new kitchen_stock_repository_1.default();
 const mealPlanService = new meal_plan_services_1.default(mealPlanRepository, weeklyMenuRepository);
 const orderService = new orders_services_1.default(orderRepository, subscriptionRepository, mealPlanService, kitchenStockRepository);
+const notificationRepository = new notification_repository_1.default();
+const notificationService = new notification_services_1.default(notificationRepository, sse_instance_1.sseService);
+const notificationHandler = new notification_handler_1.default(notificationService);
 agenda_client_1.default.define("backfill missing orders", { concurrency: 5 }, async (job) => {
     const { mealPlanId, weekStartISO } = job.attrs
         .data;
@@ -42,6 +49,9 @@ agenda_client_1.default.define("backfill missing orders", { concurrency: 5 }, as
         filter: subscriptionFilter,
         options: subscriptionOptions,
     });
+    let ordersAttempted = 0;
+    let ordersCreated = 0;
+    const errors = [];
     for (const sub of subscription) {
         // For each deliveryDate in the subscription within week
         const dates = (sub.deliveryDates ?? []).filter((d) => d >= weekStart.toISODate() && d <= weekEnd);
@@ -66,24 +76,44 @@ agenda_client_1.default.define("backfill missing orders", { concurrency: 5 }, as
                 deliveryDates: [deliveryDate],
                 kitchenDates: [kitchenDate],
             };
-            await orderService.createOrdersService({
-                subscriptionData: singleDateSub,
-                saleTransactionData: {
-                    _id: sub.saleTransactionId,
-                    addressId: sub.addressId,
-                    paymentIntentId: "backfill",
-                },
-                sessionData: {
-                    metadata: {
-                        mealsPerDay: sub.mealsPerday,
-                        calories: sub.calories,
-                        deliveryArea: sub.deliveryArea ?? "",
-                        customerNotes: sub.customerNotes ?? "",
+            ordersAttempted++;
+            try {
+                await orderService.createOrdersService({
+                    subscriptionData: singleDateSub,
+                    saleTransactionData: {
+                        _id: sub.saleTransactionId,
+                        addressId: sub.addressId,
+                        paymentIntentId: "backfill",
                     },
-                    line_items: [],
-                },
-                session: null,
-            });
+                    sessionData: {
+                        metadata: {
+                            mealsPerDay: sub.mealsPerday,
+                            calories: sub.calories,
+                            deliveryArea: sub.deliveryArea ?? "",
+                            customerNotes: sub.customerNotes ?? "",
+                        },
+                        line_items: [],
+                    },
+                    session: null,
+                });
+                ordersCreated++;
+            }
+            catch (err) {
+                errors.push(`sub:${sub._id} date:${deliveryDate} — ${err?.message ?? "unknown error"}`);
+            }
         }
     }
+    const status = ordersCreated === 0 && ordersAttempted > 0
+        ? "failed"
+        : errors.length > 0
+            ? "partial"
+            : "completed";
+    await notificationHandler.createBackfillOrderNotification({
+        mealPlanId,
+        weekStartISO,
+        status,
+        ordersCreated,
+        ordersAttempted,
+        ...(errors.length ? { errors } : {}),
+    });
 });

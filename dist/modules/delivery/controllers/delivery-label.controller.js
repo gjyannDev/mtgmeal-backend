@@ -98,6 +98,7 @@ class DeliveryLabelController {
                 status: bodyResult.data.status,
                 riderId,
                 notes: bodyResult.data.notes,
+                holdReason: bodyResult.data.holdReason,
                 ipAddress,
                 proofOfDeliveryUrl: bodyResult.data.proofOfDeliveryUrl,
             });

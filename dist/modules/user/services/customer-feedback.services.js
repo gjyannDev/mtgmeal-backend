@@ -7,11 +7,13 @@ const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
 const customer_feedback_types_1 = require("../types/customer-feedback.types");
 const mongoose_1 = __importDefault(require("mongoose"));
 const orders_types_1 = require("../../../modules/orders/types/orders.types");
+const luxon_1 = require("luxon");
 class CustomerFeedbackService {
-    constructor(feedbackRepository, userRepository, subscriptionRepository) {
+    constructor(feedbackRepository, userRepository, subscriptionRepository, notificationHandler) {
         this.feedbackRepository = feedbackRepository;
         this.userRepository = userRepository;
         this.subscriptionRepository = subscriptionRepository;
+        this.notificationHandler = notificationHandler;
         this.createFeedback = async (data) => {
             const payload = {
                 customerName: data.customerName,
@@ -24,7 +26,17 @@ class CustomerFeedbackService {
                 // convert string userId to ObjectId
                 payload.userId = new mongoose_1.default.Types.ObjectId(data.userId);
             }
-            return this.feedbackRepository.create(payload);
+            const feedback = await this.feedbackRepository.create(payload);
+            await this.notificationHandler.createCustomerFeedbackNotification({
+                customerId: data.userId,
+                customerName: data.customerName,
+                customerEmail: data.email,
+                subject: data.category,
+                message: data.message,
+                submittedAt: luxon_1.DateTime.now().setZone("Asia/Manila").toISO() ??
+                    new Date().toISOString(),
+            });
+            return feedback;
         };
         this.getAllFeedbacks = async (params) => {
             const { status, category, pageIndex, pageSize } = params;

@@ -52,12 +52,14 @@ const DeliveryTaskSchema = new mongoose_1.default.Schema({
         },
     },
     routeSequence: { type: Number, default: null },
+    holdReason: { type: String, default: "" },
+    originalDeliveryDate: { type: String, default: null },
 }, { timestamps: true });
 // Compound index for efficient querying
 DeliveryTaskSchema.index({ userId: 1, deliveryArea: 1, deliveryWindow: 1, deliveryDate: 1 }, {
     unique: true,
     partialFilterExpression: {
-        taskStatus: { $nin: ["completed", "cancelled"] },
+        taskStatus: { $nin: ["completed", "cancelled", "on_hold"] },
     },
 });
 DeliveryTaskSchema.index({ assignedRiderId: 1, taskStatus: 1 });

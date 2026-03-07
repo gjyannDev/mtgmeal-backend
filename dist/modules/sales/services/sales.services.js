@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+const mongoose_1 = __importDefault(require("mongoose"));
 const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
 const sales_repository_1 = require("../repository/sales.repository");
 class SalesService {
@@ -13,6 +14,10 @@ class SalesService {
             const intent = checkoutData.payment_intent;
             const paymentIntentId = intent.id;
             const filter = { paymentIntentId: paymentIntentId };
+            // Pre-generate IDs so they are ready for both insert and update-fallback paths.
+            const newTransactionId = generateTransactionId();
+            const newInvoiceNumber = generateInvoiceNumber();
+            const newTransactionDate = new Date().toISOString();
             const update = {
                 $set: {
                     userId: checkoutData.metadata.userId,
@@ -55,14 +60,34 @@ class SalesService {
                     paymentIntentId: paymentIntentId,
                     paymentEventId: paymentEventId,
                     paymentId: paymentId,
-                    transactionDate: new Date().toISOString().split("T")[0],
+                    transactionDate: newTransactionDate,
+                    transactionId: newTransactionId,
+                    invoiceNumber: newInvoiceNumber,
                 },
             };
-            const doc = await this.salesRepository.findOrCreate({
+            let doc = await this.salesRepository.findOrCreate({
                 filter,
                 update,
                 session,
             });
+            // If the upsert matched an existing document (update path), $setOnInsert
+            // does not fire — transactionId and invoiceNumber will be missing.
+            // Patch them now using the pre-generated values so they are always present.
+            if (doc && (!doc.transactionId || !doc.invoiceNumber)) {
+                doc = await this.salesRepository.findOrCreate({
+                    filter,
+                    update: {
+                        $set: {
+                            ...(doc.transactionId ? {} : { transactionId: newTransactionId }),
+                            ...(doc.invoiceNumber ? {} : { invoiceNumber: newInvoiceNumber }),
+                            ...(doc.transactionDate
+                                ? {}
+                                : { transactionDate: newTransactionDate }),
+                        },
+                    },
+                    session,
+                });
+            }
             const created = doc
                 ? doc.createdAt.getTime() === doc.updatedAt.getTime()
                 : false;
@@ -153,3 +178,21 @@ class SalesService {
     }
 }
 exports.default = SalesService;
+function generateTransactionId() {
+    const now = new Date();
+    const dateStr = now.toISOString().split("T")[0].replace(/-/g, "");
+    const uniquePart = new mongoose_1.default.Types.ObjectId()
+        .toString()
+        .slice(-6)
+        .toUpperCase();
+    return `TXN-${dateStr}-${uniquePart}`;
+}
+function generateInvoiceNumber() {
+    const now = new Date();
+    const dateStr = now.toISOString().split("T")[0].replace(/-/g, "");
+    const uniquePart = new mongoose_1.default.Types.ObjectId()
+        .toString()
+        .slice(-6)
+        .toUpperCase();
+    return `INV-${dateStr}-${uniquePart}`;
+}

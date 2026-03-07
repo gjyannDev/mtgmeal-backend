@@ -484,6 +484,161 @@ class AdminOrderService {
             (0, appAssert_utils_1.default)(task, httpStatusCode_1.NOT_FOUND, "Delivery task not found.");
             return task;
         };
+        // ============ On-Hold Orders Methods ============
+        this.getOnHoldOrders = async ({ deliveryArea, deliveryWindow, pageIndex, pageSize, }) => {
+            const filter = {
+                taskStatus: delivery_task_types_1.DeliveryTaskStatus.OnHold,
+                "orderIds.0": { $exists: true }, // Only tasks that still have orders
+            };
+            if (deliveryArea)
+                filter.deliveryArea = deliveryArea;
+            if (deliveryWindow)
+                filter.deliveryWindow = deliveryWindow;
+            return this.deliveryTaskRepository.findPaginatedData({
+                filter,
+                pageIndex,
+                pageSize,
+                sort: { createdAt: -1 },
+                options: {
+                    populate: [
+                        {
+                            path: "orderIds",
+                            select: "mealPlanName deliveryDate orderStatus amount holdAttempts originalDeliveryDate",
+                        },
+                        {
+                            path: "addressId",
+                            select: "line1 line2 city state postalCode fullName phone",
+                        },
+                        {
+                            path: "assignedRiderId",
+                            select: "riderName phoneNumber",
+                        },
+                        {
+                            path: "userId",
+                            select: "email",
+                        },
+                    ],
+                    lean: true,
+                },
+            });
+        };
+        this.cancelOnHoldTask = async ({ taskId, adminNotes, processedBy, }) => {
+            return this.subscriptionCrud.withTransaction(async (session) => {
+                const task = await this.deliveryTaskRepository.findById({
+                    id: taskId,
+                    options: {
+                        populate: [
+                            {
+                                path: "orderIds",
+                                select: "subscriptionId orderStatus holdAttempts",
+                            },
+                        ],
+                    },
+                });
+                (0, appAssert_utils_1.default)(task, httpStatusCode_1.NOT_FOUND, "Delivery task not found.");
+                (0, appAssert_utils_1.default)(task.taskStatus === delivery_task_types_1.DeliveryTaskStatus.OnHold, httpStatusCode_1.BAD_REQUEST, "Only on-hold tasks can be cancelled via this endpoint.");
+                // Cancel the delivery task
+                await this.deliveryTaskRepository.updateOne({
+                    filter: { _id: task._id },
+                    update: {
+                        $set: {
+                            taskStatus: delivery_task_types_1.DeliveryTaskStatus.Cancelled,
+                            notes: adminNotes
+                                ? `${task.notes ? task.notes + "\n" : ""}Admin cancellation: ${adminNotes}`
+                                : task.notes,
+                        },
+                    },
+                    options: { session },
+                });
+                // Cancel all orders in the task
+                const orderIds = task.orderIds.map((o) => o._id || o);
+                await this.orderRepository.updateMany({
+                    filter: { _id: { $in: orderIds } },
+                    update: { $set: { orderStatus: orders_types_1.OrderStatus.Cancelled } },
+                    options: { session },
+                });
+                // Collect unique subscription IDs to cancel
+                const subscriptionIds = [
+                    ...new Set(task.orderIds
+                        .map((o) => o.subscriptionId?.toString())
+                        .filter(Boolean)),
+                ];
+                for (const subId of subscriptionIds) {
+                    // Cancel the subscription
+                    await this.subscriptionRepository.updateById({
+                        id: subId,
+                        update: { subscriptionStatus: orders_types_1.SubscriptionStatus.Cancelled },
+                        options: { session },
+                    });
+                    // Cancel all remaining scheduled orders for the subscription
+                    await this.orderRepository.updateMany({
+                        filter: {
+                            subscriptionId: new mongoose_1.default.Types.ObjectId(subId),
+                            orderStatus: orders_types_1.OrderStatus.Scheduled,
+                        },
+                        update: { $set: { orderStatus: orders_types_1.OrderStatus.Cancelled } },
+                        options: { session },
+                    });
+                }
+                // Get user for notification
+                const user = await this.userRepository.findById({
+                    id: task.userId.toString(),
+                    options: { select: "email", lean: true },
+                });
+                const address = await this.addressRepository.findOne({
+                    filter: { userId: task.userId, isDefault: true },
+                    options: { select: "fullName", lean: true },
+                });
+                const customerName = address?.fullName || user?.email?.split("@")[0] || "Customer";
+                // Send notification email
+                if (user?.email) {
+                    try {
+                        await (0, email_services_1.sendEmailWithReact)({
+                            to: user.email,
+                            subject: "Your Order & Subscription Has Been Cancelled",
+                            react: (0, templates_1.CancellationApprovedTemplate)({
+                                customerName,
+                                subscriptionType: task.mealPlanName || "Meal Plan",
+                                refundAmount: 0,
+                                refundDays: 0,
+                                endDate: new Date().toISOString().split("T")[0],
+                            }),
+                        });
+                    }
+                    catch (emailError) {
+                        logs_utils_1.logger.warn("Failed to send on-hold cancellation email: %s", emailError?.message ?? emailError);
+                    }
+                }
+                return {
+                    message: "On-hold task and associated subscriptions cancelled successfully.",
+                    cancelledSubscriptions: subscriptionIds.length,
+                    cancelledOrders: orderIds.length,
+                };
+            });
+        };
+        this.getOnHoldOrderById = async (taskId) => {
+            const task = await this.deliveryTaskRepository.findById({
+                id: taskId,
+                options: {
+                    populate: [
+                        {
+                            path: "orderIds",
+                            select: "mealPlanName deliveryDate orderStatus amount numberOfMeals calories holdAttempts originalDeliveryDate",
+                        },
+                        {
+                            path: "addressId",
+                            select: "line1 line2 city state postalCode fullName phone email",
+                        },
+                        {
+                            path: "userId",
+                            select: "email",
+                        },
+                    ],
+                },
+            });
+            (0, appAssert_utils_1.default)(task, httpStatusCode_1.NOT_FOUND, "Delivery task not found.");
+            return task;
+        };
         // ============ Bulk Order Status Methods ============
         this.bulkUpdateOrderStatus = async (orderIds, orderStatus) => {
             const allowedTransitions = {

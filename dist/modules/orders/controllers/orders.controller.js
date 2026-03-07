@@ -57,9 +57,15 @@ class OrderController {
         this.getAllSubscriptionsWithUsersController = (0, catchError_utils_1.default)(async (req, res) => {
             const page = parseInt(req.query.page) || 1;
             const limit = parseInt(req.query.limit) || 10;
+            const search = req.query.search;
+            const mealPlanName = req.query.mealPlanName;
+            const subscriptionStatus = req.query.subscriptionStatus;
             const result = await this.orderService.getAllSubscriptionsWithUsers({
                 page,
                 limit,
+                search,
+                mealPlanName,
+                subscriptionStatus,
             });
             return response_utils_1.default.ok(res, result);
         });

@@ -19,9 +19,9 @@ class AuthController {
                 ...req.body,
                 userAgent: req.headers["user-agent"],
             };
-            const { user, access_token, refresh_token, created } = await this.authService.createCustomerAccount(request_data);
-            logs_utils_1.logger.info("Processed account creation. created=%s", created);
-            return response_utils_1.default.created((0, cookie_utils_1.setAuthCookies)({ res, access_token, refresh_token }), user);
+            const result = await this.authService.createCustomerAccount(request_data);
+            logs_utils_1.logger.info("Pending signup created for email=%s", result.email);
+            return response_utils_1.default.created(res, result);
         });
         this.customerSignInController = (0, catchError_utils_1.default)(async (req, res) => {
             const request_data = {
@@ -53,12 +53,10 @@ class AuthController {
             }, "Access Token Refreshed");
         });
         this.verifyEmailController = (0, catchError_utils_1.default)(async (req, res) => {
-            const request_data = {
-                code: req.params.code,
-                userAgent: req.headers["user-agent"],
-            };
-            const { user, access_token, refresh_token } = await this.authService.verifyEmail(request_data.code, request_data.userAgent);
-            logs_utils_1.logger.info("Email verified and user signed in. user=%s", user.userId);
+            const { email, code } = req.body;
+            const userAgent = req.headers["user-agent"];
+            const { user, access_token, refresh_token } = await this.authService.verifyEmail({ email, code, userAgent });
+            logs_utils_1.logger.info("Email verified and user created. user=%s", user.userId);
             return response_utils_1.default.ok((0, cookie_utils_1.setAuthCookies)({ res, access_token, refresh_token }), user, "Email was successfully verified");
         });
         this.sendEmailPasswordResetController = (0, catchError_utils_1.default)(async (req, res) => {

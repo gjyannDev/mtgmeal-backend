@@ -46,6 +46,12 @@ class AIRecommendationController {
             });
             return response_utils_1.default.ok(res, recommendation, "Profile saved and recommendation generated successfully");
         });
+        this.getHealthProfileController = (0, catchError_utils_1.default)(async (req, res) => {
+            const userId = req.userId;
+            (0, appAssert_utils_1.default)(userId, httpStatusCode_1.UNAUTHORIZED, "User not authenticated");
+            const healthProfile = await this.aiRecommendationService.getHealthProfile(userId);
+            return response_utils_1.default.ok(res, healthProfile, "Health profile retrieved successfully");
+        });
         this.getRecommendationHistoryController = (0, catchError_utils_1.default)(async (req, res) => {
             const userId = req.userId;
             (0, appAssert_utils_1.default)(userId, httpStatusCode_1.UNAUTHORIZED, "User not authenticated");

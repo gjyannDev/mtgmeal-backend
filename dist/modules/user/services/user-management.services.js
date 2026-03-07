@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
+const bcrypt_utils_1 = require("../../../utils/bcrypt.utils");
 const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
 const user_types_1 = require("../types/user.types");
 class UserManagementService {
@@ -110,7 +111,7 @@ class UserManagementService {
                     options: {
                         sort: { createdAt: -1 },
                         lean: true,
-                        select: "_id email role verified createdAt updatedAt",
+                        select: "_id email role verified createdAt updatedAt lastLoginAt",
                     },
                 }),
                 this.userRepository.countDoc({ filter }),
@@ -191,6 +192,15 @@ class UserManagementService {
                 const user = await this.userRepository.findById({ id: userId });
                 (0, appAssert_utils_1.default)(user, httpStatusCode_1.NOT_FOUND, "User not found");
                 (0, appAssert_utils_1.default)(user.role === user_types_1.UserRole.Admin || user.role === user_types_1.UserRole.Kitchen, httpStatusCode_1.BAD_REQUEST, "User is not an admin or kitchen user");
+                // Update password if provided
+                if (data.password) {
+                    const hashedPassword = await (0, bcrypt_utils_1.hashValue)(data.password);
+                    await this.userRepository.updateById({
+                        id: userId,
+                        update: { password: hashedPassword },
+                        options: { session },
+                    });
+                }
                 // Update email if provided
                 if (data.email && data.email !== user.email) {
                     const existingUser = await this.userRepository.findOne({
@@ -235,6 +245,15 @@ class UserManagementService {
                 const user = await this.userRepository.findById({ id: userId });
                 (0, appAssert_utils_1.default)(user, httpStatusCode_1.NOT_FOUND, "User not found");
                 (0, appAssert_utils_1.default)(user.role === user_types_1.UserRole.Rider, httpStatusCode_1.BAD_REQUEST, "User is not a rider");
+                // Update password if provided
+                if (data.password) {
+                    const hashedPassword = await (0, bcrypt_utils_1.hashValue)(data.password);
+                    await this.userRepository.updateById({
+                        id: userId,
+                        update: { password: hashedPassword },
+                        options: { session },
+                    });
+                }
                 // Update email if provided
                 if (data.email && data.email !== user.email) {
                     const existingUser = await this.userRepository.findOne({

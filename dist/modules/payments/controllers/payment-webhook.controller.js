@@ -12,6 +12,7 @@ const agenda_client_1 = __importDefault(require("../../../queues/agenda.client")
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const catchError_utils_1 = __importDefault(require("../../../utils/catchError.utils"));
 const logs_utils_1 = require("../../../utils/logs.utils");
+const security_logger_1 = require("../../../utils/security-logger");
 const utils_1 = require("../../../utils/utils");
 exports.paymentWebhookController = (0, catchError_utils_1.default)(async (req, res) => {
     const signature_header = (req.headers["paymongo-signature"] || "");
@@ -26,7 +27,9 @@ exports.paymentWebhookController = (0, catchError_utils_1.default)(async (req, r
         .createHmac("sha256", env_1.PAYMONGO_WEBHOOK_SECRET_KEY)
         .update(payload)
         .digest("hex");
-    if (computed !== signature) {
+    const isValid = crypto_1.default.timingSafeEqual(Buffer.from(computed, "utf-8"), Buffer.from(signature, "utf-8"));
+    if (!isValid) {
+        (0, security_logger_1.logWebhookFailure)("HMAC mismatch", req.ip);
         return res.status(400).send("Invalid Signature");
     }
     res.status(httpStatusCode_1.OK).send("OK");
@@ -69,6 +72,24 @@ exports.paymentWebhookController = (0, catchError_utils_1.default)(async (req, r
                     paymentId,
                 });
                 logs_utils_1.logger.info("Enqueued payment.paid event for session %s to Agenda", checkoutSessionId);
+                break;
+            }
+            case "payment.failed": {
+                const failedAttributes = event?.data?.attributes?.data?.attributes ?? {};
+                const lastPaymentError = failedAttributes?.last_payment_error ?? {};
+                await agenda_client_1.default.now("process failed payment", {
+                    paymentEventId,
+                    paymentId: event?.data?.attributes?.data?.id ?? paymentId,
+                    failedCode: lastPaymentError?.code ?? failedAttributes?.status ?? "unknown",
+                    failedMessage: lastPaymentError?.message ??
+                        lastPaymentError?.detail ??
+                        "Payment failed",
+                    customerEmail: failedAttributes?.billing?.email ?? null,
+                    customerName: failedAttributes?.billing?.name ?? null,
+                    amount: failedAttributes?.amount ?? null,
+                    currency: failedAttributes?.currency ?? "PHP",
+                });
+                logs_utils_1.logger.info("Enqueued payment.failed event %s to Agenda", paymentEventId);
                 break;
             }
             default:

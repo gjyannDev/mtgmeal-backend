@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.VerifyEmailParamsSchema = exports.sendEmailRequestSchema = exports.resetPasswordSelfServiceSchema = exports.resetPasswordByIdSchema = exports.resetPasswordSchema = exports.signInSchema = exports.passwordSchema = exports.emailSchema = exports.verificationCodeSchema = void 0;
+exports.verifyOTPSchema = exports.VerifyEmailParamsSchema = exports.sendEmailRequestSchema = exports.resetPasswordSelfServiceSchema = exports.resetPasswordByIdSchema = exports.resetPasswordSchema = exports.signInSchema = exports.passwordSchema = exports.emailSchema = exports.verificationCodeSchema = void 0;
 const zod_1 = __importDefault(require("zod"));
 exports.verificationCodeSchema = zod_1.default.string().min(1).max(24);
 exports.emailSchema = zod_1.default
@@ -27,8 +27,12 @@ exports.signInSchema = zod_1.default
 })
     .strict();
 exports.resetPasswordSchema = zod_1.default.object({
+    email: exports.emailSchema,
+    code: zod_1.default
+        .string()
+        .length(6, "Code must be 6 digits")
+        .regex(/^\d{6}$/, "Code must be numeric"),
     password: exports.passwordSchema,
-    verificationCode: exports.verificationCodeSchema,
 });
 exports.resetPasswordByIdSchema = zod_1.default.object({
     password: exports.passwordSchema,
@@ -42,4 +46,11 @@ exports.sendEmailRequestSchema = zod_1.default.object({
 });
 exports.VerifyEmailParamsSchema = zod_1.default.object({
     code: exports.verificationCodeSchema,
+});
+exports.verifyOTPSchema = zod_1.default.object({
+    email: exports.emailSchema,
+    code: zod_1.default
+        .string()
+        .length(6, "Code must be 6 digits")
+        .regex(/^\d{6}$/, "Code must be numeric"),
 });

@@ -119,10 +119,20 @@ class MealPlanController {
             (0, appAssert_utils_1.default)(id, httpStatusCode_1.NOT_FOUND, "Missing ID.");
             const options = {
                 lean: true,
-                populate: {
-                    path: "mealPlanId",
-                    select: "mealPlanName",
-                },
+                populate: [
+                    {
+                        path: "mealPlanId",
+                        select: "mealPlanName",
+                    },
+                    {
+                        path: "days.slots.mealId",
+                        select: "mealName ingredientEntry",
+                        populate: {
+                            path: "ingredientEntry.ingredientId",
+                            select: "itemName unit",
+                        },
+                    },
+                ],
             };
             const weeklyMenu = await this.mealPlanService.getWeeklyMenuById({
                 id,

@@ -255,30 +255,55 @@ class OrderService {
             return subscription;
         };
         this.getAllSubscriptionsWithUsers = async (params) => {
-            const { page, limit } = params;
-            const skip = (page - 1) * limit;
-            const [allSubscriptions, total] = await Promise.all([
-                this.subscriptionCrud.findAllDataInCollection({
-                    filter: {},
-                    options: {
-                        sort: { createdAt: -1 },
-                        lean: true,
-                        populate: {
+            const { page, limit, search, mealPlanName, subscriptionStatus } = params;
+            const pageIndex = page - 1;
+            const filter = {};
+            if (mealPlanName) {
+                filter.mealPlanName = mealPlanName;
+            }
+            if (subscriptionStatus) {
+                filter.subscriptionStatus = subscriptionStatus;
+            }
+            const { rows, totalCount } = await this.subscriptionCrud.findPaginatedData({
+                filter,
+                pageIndex,
+                pageSize: limit,
+                sort: { createdAt: -1 },
+                options: {
+                    lean: true,
+                    populate: [
+                        {
                             path: "userId",
                             select: "_id email verified role createdAt updatedAt",
                         },
-                    },
-                }),
-                this.subscriptionRepository.countDoc({ filter: {} }),
-            ]);
-            const subscriptions = allSubscriptions.slice(skip, skip + limit);
+                        {
+                            path: "saleTransactionId",
+                            select: "customerName",
+                        },
+                    ],
+                },
+            });
+            let subscriptions = rows;
+            if (search) {
+                const searchRegex = new RegExp(search, "i");
+                subscriptions = subscriptions.filter((sub) => {
+                    const emailMatch = sub.userId &&
+                        typeof sub.userId === "object" &&
+                        searchRegex.test(sub.userId.email);
+                    const nameMatch = sub.saleTransactionId &&
+                        typeof sub.saleTransactionId === "object" &&
+                        sub.saleTransactionId.customerName &&
+                        searchRegex.test(sub.saleTransactionId.customerName);
+                    return emailMatch || nameMatch;
+                });
+            }
             return {
                 subscriptions,
                 pagination: {
-                    total,
+                    total: totalCount,
                     page,
                     limit,
-                    totalPages: Math.ceil(total / limit),
+                    totalPages: Math.ceil(totalCount / limit),
                 },
             };
         };

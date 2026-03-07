@@ -17,4 +17,5 @@ var OrderStatus;
     OrderStatus["Delivered"] = "delivered";
     OrderStatus["PickedUp"] = "picked_up";
     OrderStatus["Cancelled"] = "cancelled";
+    OrderStatus["OnHold"] = "on_hold";
 })(OrderStatus || (exports.OrderStatus = OrderStatus = {}));

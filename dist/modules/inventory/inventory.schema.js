@@ -3,10 +3,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MealOptionsQuerySchema = exports.StockAdjustmentSchema = exports.StockAlertSummarySchema = exports.PaginatedNotificationQuerySchema = exports.AggregatedIngredientSchema = exports.DeductKitchenStockSchema = exports.MacrosByMealIdQuerySchema = exports.UpdateMealPlanMealSchema = exports.CreateMealPlanMealSchema = exports.UpdateMealCategorySchema = exports.CreateMealCategorySchema = exports.PaginatedMealCategoryQuerySchema = exports.MealCategorySchema = exports.UpdateMealSchema = exports.CreateMealSchema = exports.PaginatedMealQuerySchema = exports.MealSchema = exports.NutritionalSchema = exports.IngredientEntrySchema = exports.PaginatedItemQuerySchema = exports.UpdateItemSchema = exports.CreateItemSchema = exports.ItemSchema = exports.ItemUnitSchema = void 0;
+exports.UpdatePurchaseRequestItemsSchema = exports.UpdatePurchaseRequestStatusSchema = exports.PaginatedPurchaseRequestQuerySchema = exports.GeneratePurchaseRequestSchema = exports.MealOptionsQuerySchema = exports.StockAdjustmentSchema = exports.StockAlertSummarySchema = exports.PaginatedNotificationQuerySchema = exports.AggregatedIngredientSchema = exports.DeductKitchenStockSchema = exports.MacrosByMealIdQuerySchema = exports.UpdateMealPlanMealSchema = exports.CreateMealPlanMealSchema = exports.UpdateMealCategorySchema = exports.CreateMealCategorySchema = exports.PaginatedMealCategoryQuerySchema = exports.MealCategorySchema = exports.UpdateMealSchema = exports.CreateMealSchema = exports.PaginatedMealQuerySchema = exports.MealSchema = exports.NutritionalSchema = exports.IngredientEntrySchema = exports.PaginatedItemQuerySchema = exports.UpdateItemSchema = exports.CreateItemSchema = exports.ItemSchema = exports.ItemCategorySchema = exports.ItemPackagingSchema = exports.ItemUnitSchema = void 0;
 const mongoose_1 = require("mongoose");
 const zod_1 = __importDefault(require("zod"));
 const inventory_types_1 = require("./types/inventory.types");
+const purchase_request_types_1 = require("./types/purchase-request.types");
 const common_schema_1 = require("../../shared/schema/common.schema");
 exports.ItemUnitSchema = zod_1.default
     .enum([
@@ -19,6 +20,12 @@ exports.ItemUnitSchema = zod_1.default
     .refine((val) => Object.values(inventory_types_1.UnitEnum).includes(val), {
     message: "Unit must be a valid option",
 });
+exports.ItemPackagingSchema = zod_1.default
+    .enum(Object.values(inventory_types_1.ItemPackagingEnum))
+    .optional();
+exports.ItemCategorySchema = zod_1.default
+    .enum(Object.values(inventory_types_1.ItemCategoryEnum))
+    .optional();
 // Item Library Zod Schema
 exports.ItemSchema = zod_1.default.object({
     sku: zod_1.default
@@ -30,12 +37,14 @@ exports.ItemSchema = zod_1.default.object({
         .min(1, { message: "Item name is required" })
         .transform((val) => val.trim()),
     unit: exports.ItemUnitSchema,
-    itemCategory: zod_1.default.string().optional(),
+    itemUnit: exports.ItemPackagingSchema,
+    itemCategory: exports.ItemCategorySchema,
     itemNotes: zod_1.default.string().optional(),
     currentStock: zod_1.default.number().refine((val) => !isNaN(val), {
         message: "Current stock must be a number",
     }),
     reorderLevel: zod_1.default.number().optional(),
+    expirationDate: zod_1.default.coerce.date().optional().nullable(),
     unitCost: zod_1.default
         .number()
         .nonnegative("Purchast cost cannot be negative.")
@@ -223,4 +232,39 @@ exports.StockAdjustmentSchema = zod_1.default.object({
 // Meal Options
 exports.MealOptionsQuerySchema = zod_1.default.object({
     slot: zod_1.default.enum(["breakfast", "snack", "meal1", "meal2", "meal3"]).optional(),
+});
+// Purchase Request Schemas
+exports.GeneratePurchaseRequestSchema = zod_1.default.object({
+    notes: zod_1.default.string().optional(),
+    forecastDays: zod_1.default.number().positive().optional(),
+    safetyBufferPercent: zod_1.default.number().positive().optional(),
+    sourceReportRef: zod_1.default.string().optional(),
+});
+exports.PaginatedPurchaseRequestQuerySchema = common_schema_1.PaginationQuerySchema.extend({
+    status: zod_1.default
+        .enum([
+        purchase_request_types_1.PurchaseRequestStatus.Draft,
+        purchase_request_types_1.PurchaseRequestStatus.Approved,
+        purchase_request_types_1.PurchaseRequestStatus.Ordered,
+        purchase_request_types_1.PurchaseRequestStatus.Received,
+        purchase_request_types_1.PurchaseRequestStatus.Cancelled,
+    ])
+        .optional(),
+});
+exports.UpdatePurchaseRequestStatusSchema = zod_1.default.object({
+    status: zod_1.default.enum([
+        purchase_request_types_1.PurchaseRequestStatus.Draft,
+        purchase_request_types_1.PurchaseRequestStatus.Approved,
+        purchase_request_types_1.PurchaseRequestStatus.Ordered,
+        purchase_request_types_1.PurchaseRequestStatus.Received,
+        purchase_request_types_1.PurchaseRequestStatus.Cancelled,
+    ]),
+});
+exports.UpdatePurchaseRequestItemsSchema = zod_1.default.object({
+    items: zod_1.default
+        .array(zod_1.default.object({
+        itemId: zod_1.default.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid item ID"),
+        orderQty: zod_1.default.number().nonnegative("Order quantity cannot be negative."),
+    }))
+        .min(1, "At least one item is required."),
 });

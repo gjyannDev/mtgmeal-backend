@@ -51,6 +51,16 @@ adminOrdersRouter.get("/delivered-orders/:taskId", (0, validate_request_middlewa
 // ============ Bulk Order Status Routes ============
 // Bulk update order status (Admin endpoint)
 adminOrdersRouter.patch("/orders/bulk-status", (0, validate_request_middleware_1.validateRequest)({ body: order_schema_1.BulkUpdateOrderStatusSchema }), adminOrderController.bulkUpdateOrderStatusController);
+// ============ On-Hold Orders Routes ============
+// Get all on-hold orders (Admin endpoint)
+adminOrdersRouter.get("/on-hold-orders", (0, validate_request_middleware_1.validateRequest)({ query: order_schema_1.GetOnHoldOrdersQuerySchema }), adminOrderController.getOnHoldOrdersController);
+// Get on-hold order by task ID
+adminOrdersRouter.get("/on-hold-orders/:taskId", (0, validate_request_middleware_1.validateRequest)({ params: common_schema_1.ParamsTaskIdSchema }), adminOrderController.getOnHoldOrderByIdController);
+// Cancel on-hold task and associated subscription (Admin endpoint)
+adminOrdersRouter.post("/on-hold-orders/:taskId/cancel", (0, validate_request_middleware_1.validateRequest)({
+    params: common_schema_1.ParamsTaskIdSchema,
+    body: order_schema_1.CancelOnHoldTaskSchema,
+}), adminOrderController.cancelOnHoldTaskController);
 // ============ Allergy Report Routes ============
 // Download allergy exclusion report PDF (Admin endpoint)
 adminOrdersRouter.get("/allergy-report/download", (0, validate_request_middleware_1.validateRequest)({ query: order_schema_1.AllergyReportQuerySchema }), adminOrderController.downloadAllergyReportController);

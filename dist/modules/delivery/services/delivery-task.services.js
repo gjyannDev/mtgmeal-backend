@@ -431,6 +431,7 @@ class DeliveryTaskService {
                     ],
                     [delivery_task_types_1.DeliveryTaskStatus.Completed]: [],
                     [delivery_task_types_1.DeliveryTaskStatus.Cancelled]: [],
+                    [delivery_task_types_1.DeliveryTaskStatus.OnHold]: [],
                 };
                 (0, appAssert_utils_1.default)(validTransitions[task.taskStatus].includes(status), httpStatusCode_1.BAD_REQUEST, `Cannot transition from ${task.taskStatus} to ${status}`, "INVALID_STATUS_TRANSITION" /* AppErrorCode.INVALID_STATUS_TRANSITION */);
                 // Map task status to order status
@@ -440,6 +441,7 @@ class DeliveryTaskService {
                     [delivery_task_types_1.DeliveryTaskStatus.OutForDelivery]: orders_types_1.OrderStatus.OutForDelivery,
                     [delivery_task_types_1.DeliveryTaskStatus.Completed]: orders_types_1.OrderStatus.Delivered,
                     [delivery_task_types_1.DeliveryTaskStatus.Cancelled]: orders_types_1.OrderStatus.Cancelled,
+                    [delivery_task_types_1.DeliveryTaskStatus.OnHold]: orders_types_1.OrderStatus.OnHold,
                 };
                 const updateData = { taskStatus: status };
                 if (status === delivery_task_types_1.DeliveryTaskStatus.Completed) {
@@ -667,7 +669,11 @@ class DeliveryTaskService {
                 deliveryArea,
                 deliveryWindow,
                 taskStatus: {
-                    $nin: [delivery_task_types_1.DeliveryTaskStatus.Completed, delivery_task_types_1.DeliveryTaskStatus.Cancelled],
+                    $nin: [
+                        delivery_task_types_1.DeliveryTaskStatus.Completed,
+                        delivery_task_types_1.DeliveryTaskStatus.Cancelled,
+                        delivery_task_types_1.DeliveryTaskStatus.OnHold,
+                    ],
                 },
             };
             if (assignedRiderId) {

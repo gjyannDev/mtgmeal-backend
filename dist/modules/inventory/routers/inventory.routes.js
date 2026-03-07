@@ -7,6 +7,9 @@ const meal_category_repository_1 = __importDefault(require("../../../modules/inv
 const meal_plan_meal_repository_1 = __importDefault(require("../../../modules/meal-plans/repository/meal-plan.meal.repository"));
 const express_1 = require("express");
 const validate_request_middleware_1 = require("../../../middleware/validate-request.middleware");
+const authenticate_middleware_1 = __importDefault(require("../../../middleware/authenticate.middleware"));
+const requireRole_middleware_1 = require("../../../middleware/requireRole.middleware");
+const user_types_1 = require("../../../modules/user/types/user.types");
 const inventory_controller_1 = __importDefault(require("../controllers/inventory.controller"));
 const inventory_schema_1 = require("../inventory.schema");
 const item_repository_1 = __importDefault(require("../repository/item.repository"));
@@ -26,6 +29,9 @@ const notification_services_1 = __importDefault(require("../../../modules/notifi
 const notification_handler_1 = __importDefault(require("../../../modules/notifications/services/handlers/notification.handler"));
 const sse_instance_1 = require("../../../modules/notifications/config/sse.instance");
 const stock_adjustment_repository_1 = __importDefault(require("../../../modules/inventory/repository/stock-adjustment.repository"));
+const purchase_request_repository_1 = __importDefault(require("../../../modules/inventory/repository/purchase-request.repository"));
+const purchase_request_services_1 = __importDefault(require("../../../modules/inventory/services/purchase-request.services"));
+const purchase_request_controller_1 = __importDefault(require("../../../modules/inventory/controllers/purchase-request.controller"));
 // NEW: Import stock alert dependencies
 const inventoryRouter = (0, express_1.Router)();
 // Existing repositories
@@ -52,6 +58,10 @@ const inventoryController = new inventory_controller_1.default(inventoryService)
 const kitchenStockController = new kitchen_stock_controller_1.KitchenStockController(kitchenStockService);
 // NEW: Stock alert controller
 const stockAlertController = new stock_alert_controller_1.default(stockAlertService, twoWeekForecastService);
+// Purchase request
+const purchaseRequestRepository = new purchase_request_repository_1.default();
+const purchaseRequestService = new purchase_request_services_1.default(purchaseRequestRepository, twoWeekForecastService, itemRepository);
+const purchaseRequestController = new purchase_request_controller_1.default(purchaseRequestService);
 // ============================================
 // EXISTING ROUTES (unchanged)
 // ============================================
@@ -79,56 +89,56 @@ inventoryRouter.get("/inventory-meal-plan-meals/macros", (0, validate_request_mi
 inventoryRouter.get("/inventory-meals/get-options", (0, validate_request_middleware_1.validateRequest)({
     query: inventory_schema_1.MealOptionsQuerySchema,
 }), inventoryController.getMealOptionsController);
-inventoryRouter.get("/kitchen-stock/aggregate", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.get("/kitchen-stock/aggregate", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     query: inventory_schema_1.AggregatedIngredientSchema,
 }), kitchenStockController.aggregateKitchenIngredientController);
 //Post
-inventoryRouter.post("/inventory-items/create", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.post("/inventory-items/create", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.CreateItemSchema,
 }), inventoryController.createItemController);
-inventoryRouter.post("/inventory-meals/create", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.post("/inventory-meals/create", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.CreateMealSchema,
 }), inventoryController.createMealController);
-inventoryRouter.post("/inventory-meal-category", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.post("/inventory-meal-category", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.CreateMealCategorySchema,
 }), inventoryController.createMealCategoryController);
-inventoryRouter.post("/inventory-meal-plan-meals/assign-macros", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.post("/inventory-meal-plan-meals/assign-macros", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.CreateMealPlanMealSchema,
 }), inventoryController.assignMacrosMealPlanMeal);
-inventoryRouter.post("/kitchen-stock/deduct", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.post("/kitchen-stock/deduct", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     query: inventory_schema_1.DeductKitchenStockSchema,
 }), kitchenStockController.duductEndOfDayKitchenStockController);
 // Stock Adjustment
-inventoryRouter.post("/inventory-items/stock-adjustment", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.post("/inventory-items/stock-adjustment", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.StockAdjustmentSchema,
 }), inventoryController.adjustStockController);
 //Update
-inventoryRouter.patch("/inventory-items/:id/update", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.patch("/inventory-items/:id/update", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.UpdateItemSchema,
     params: common_schema_1.ParamsIdSchema,
 }), inventoryController.updateItemController);
-inventoryRouter.patch("/inventory-meals/:id/update", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.patch("/inventory-meals/:id/update", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.UpdateMealSchema,
     params: common_schema_1.ParamsIdSchema,
 }), inventoryController.updateMealController);
-inventoryRouter.patch("/inventory-meal-category/:id", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.patch("/inventory-meal-category/:id", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.UpdateMealCategorySchema,
     params: common_schema_1.ParamsIdSchema,
 }), inventoryController.updateMealCategoryController);
-inventoryRouter.patch("/inventory-meal-plan-meals/macro/:id", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.patch("/inventory-meal-plan-meals/macro/:id", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     body: inventory_schema_1.UpdateMealPlanMealSchema,
     params: common_schema_1.ParamsIdSchema,
 }), inventoryController.updateMacrosController);
 //! need to make sure that you cannot delete items that is used by meal library
 //Soft delete
-inventoryRouter.patch("/inventory-items/:id/delete", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.patch("/inventory-items/:id/delete", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsIdSchema,
 }), inventoryController.deleteItemController);
-inventoryRouter.patch("/inventory-meals/:id/delete", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.patch("/inventory-meals/:id/delete", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsIdSchema,
 }), inventoryController.deleteMealAndCascadeMacrosController);
 // Hard Delete
-inventoryRouter.delete("/inventory-meal-category/:id/delete", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.delete("/inventory-meal-category/:id/delete", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsIdSchema,
 }), inventoryController.deleteMealCategoryController);
 // ============================================
@@ -138,17 +148,41 @@ inventoryRouter.delete("/inventory-meal-category/:id/delete", (0, validate_reque
  * Stock Notifications Endpoints
  * For managing low-stock alerts
  */
-inventoryRouter.post("/notifications/check", stockAlertController.manualStockCheck);
+inventoryRouter.post("/notifications/check", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), stockAlertController.manualStockCheck);
 /**
  * Two-Week Forecast Endpoints
  * For viewing future demand and reorder recommendations
  */
-inventoryRouter.get("/forecast", stockAlertController.getAllForecasts);
-inventoryRouter.get("/forecast/stock-summary", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.get("/forecast", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), stockAlertController.getAllForecasts);
+inventoryRouter.get("/forecast/stock-summary", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     query: inventory_schema_1.StockAlertSummarySchema,
 }), stockAlertController.getStockAlertSummaryController);
-inventoryRouter.get("/forecast/:itemId", (0, validate_request_middleware_1.validateRequest)({
+inventoryRouter.get("/forecast/:itemId", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsIdSchema,
 }), stockAlertController.getItemForecast);
-inventoryRouter.get("/low-stock", stockAlertController.getLowStockItems);
+inventoryRouter.get("/low-stock", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), stockAlertController.getLowStockItems);
+// ============================================
+// STOCK STATUS REPORT
+// ============================================
+inventoryRouter.get("/stock-status-report/download", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), stockAlertController.downloadStockStatusReport);
+// ============================================
+// PURCHASE REQUEST ROUTES
+// ============================================
+inventoryRouter.post("/purchase-requests/generate", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
+    body: inventory_schema_1.GeneratePurchaseRequestSchema,
+}), purchaseRequestController.generatePurchaseRequest);
+inventoryRouter.get("/purchase-requests", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
+    query: inventory_schema_1.PaginatedPurchaseRequestQuerySchema,
+}), purchaseRequestController.getPurchaseRequests);
+inventoryRouter.get("/purchase-requests/:id", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
+    params: common_schema_1.ParamsIdSchema,
+}), purchaseRequestController.getPurchaseRequestById);
+inventoryRouter.patch("/purchase-requests/:id/status", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin), (0, validate_request_middleware_1.validateRequest)({
+    params: common_schema_1.ParamsIdSchema,
+    body: inventory_schema_1.UpdatePurchaseRequestStatusSchema,
+}), purchaseRequestController.updatePurchaseRequestStatus);
+inventoryRouter.patch("/purchase-requests/:id/items", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
+    params: common_schema_1.ParamsIdSchema,
+    body: inventory_schema_1.UpdatePurchaseRequestItemsSchema,
+}), purchaseRequestController.updateDraftItems);
 exports.default = inventoryRouter;

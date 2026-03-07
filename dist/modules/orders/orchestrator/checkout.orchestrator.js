@@ -3,12 +3,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.handleCheckoutProcessPaid = void 0;
+exports.handleProcessFailedPayment = exports.handleCheckoutProcessPaid = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const logs_utils_1 = require("../../../utils/logs.utils");
 const sales_services_1 = __importDefault(require("../../sales/services/sales.services"));
+const sale_transactions_model_1 = __importDefault(require("../../sales/models/sale-transactions.model"));
 const orders_services_1 = __importDefault(require("../services/orders.services"));
 const order_repository_1 = __importDefault(require("../../../modules/orders/repository/order.repository"));
 const subscription_repository_1 = __importDefault(require("../../../modules/orders/repository/subscription.repository"));
@@ -41,6 +42,14 @@ const orderService = new orders_services_1.default(orderRepository, subscription
  * - Services must NOT call commitTransaction/abortTransaction/endSession themselves
  */
 const handleCheckoutProcessPaid = async ({ sessionData, paymentEventId, paymentId, }) => {
+    // Idempotency pre-check: skip if this event was already processed
+    const existingTransaction = await sale_transactions_model_1.default.findOne({
+        paymentEventId,
+    }).lean();
+    if (existingTransaction) {
+        logs_utils_1.logger.info("Payment event %s already processed (transaction %s) — skipping duplicate", paymentEventId, existingTransaction._id.toString());
+        return { skipped: true, reason: "duplicate_event" };
+    }
     const session = await mongoose_1.default.startSession();
     try {
         // Guard: metadata must be present (PayMongo webhook payloads omit it)
@@ -61,38 +70,6 @@ const handleCheckoutProcessPaid = async ({ sessionData, paymentEventId, paymentI
                 session,
             });
             (0, appAssert_utils_1.default)(subscription, httpStatusCode_1.NOT_FOUND, "Failed to create subscription");
-            const user = await userRepository.findById({
-                id: subscription.userId.toString(),
-                options: { select: "email", lean: true },
-            });
-            if (user) {
-                try {
-                    await notificationHandler.createCustomerSubscriptionNotification({
-                        customerId: subscription.userId.toString(),
-                        customerName: sessionData.billing.name,
-                        customerEmail: user.email || sessionData.billing.email,
-                        subscriptionType: subscription.mealPlanName,
-                        startDate: subscription.startDate.toISOString().split("T")[0],
-                    });
-                    const { data, error } = await (0, email_services_1.sendEmailWithReact)({
-                        to: user.email,
-                        subject: "Subscription Successfull!",
-                        react: (0, templates_1.WelcomeSubscriptionTemplate)({
-                            customerName: user.email.split("@")[0],
-                            subscriptionType: subscription.mealPlanName,
-                            startDate: subscription.startDate.toISOString().split("T")[0],
-                            endDate: subscription.endDate.toISOString().split("T")[0],
-                            deliveryWindow: subscription.deliveryWindow,
-                            mealsPerDay: subscription.mealsPerday,
-                        }),
-                    });
-                    if (error)
-                        console.error(error);
-                }
-                catch (notifError) {
-                    logs_utils_1.logger.warn("Failed to create subscription notification: %s", notifError?.message ?? notifError);
-                }
-            }
             // 3) Create orders
             const orders = await orderService.createOrdersService({
                 subscriptionData: subscription,
@@ -117,6 +94,45 @@ const handleCheckoutProcessPaid = async ({ sessionData, paymentEventId, paymentI
         }
         const { saleTransaction, created, subscription, orders } = result;
         logs_utils_1.logger.info("Processed job for paymentIntent=%s created=%s subscription=%s orders=%d", saleTransaction?.paymentIntentId ?? "unknown", created, subscription?._id?.toString() ?? "unknown", Array.isArray(orders) ? orders.length : 0);
+        // Send notification + email AFTER transaction commits.
+        // Guard with `created` to prevent duplicates from concurrent jobs that both pass
+        // the idempotency pre-check before either one commits (race condition). Only the
+        // job that actually inserted the new SaleTransaction (created=true) should fire
+        // side effects; the other job updated an existing doc and must skip them.
+        const user = created
+            ? await userRepository.findById({
+                id: subscription.userId.toString(),
+                options: { select: "email", lean: true },
+            })
+            : null;
+        if (user) {
+            try {
+                await notificationHandler.createCustomerSubscriptionNotification({
+                    customerId: subscription.userId.toString(),
+                    customerName: sessionData.billing.name,
+                    customerEmail: user.email || sessionData.billing.email,
+                    subscriptionType: subscription.mealPlanName,
+                    startDate: subscription.startDate.toISOString().split("T")[0],
+                });
+                const { error } = await (0, email_services_1.sendEmailWithReact)({
+                    to: user.email,
+                    subject: "Subscription Successfull!",
+                    react: (0, templates_1.WelcomeSubscriptionTemplate)({
+                        customerName: user.email.split("@")[0],
+                        subscriptionType: subscription.mealPlanName,
+                        startDate: subscription.startDate.toISOString().split("T")[0],
+                        endDate: subscription.endDate.toISOString().split("T")[0],
+                        deliveryWindow: subscription.deliveryWindow,
+                        mealsPerDay: subscription.mealsPerday,
+                    }),
+                });
+                if (error)
+                    console.error(error);
+            }
+            catch (notifError) {
+                logs_utils_1.logger.warn("Failed to send subscription notification/email: %s", notifError?.message ?? notifError);
+            }
+        }
         return result;
     }
     catch (error) {
@@ -133,3 +149,65 @@ const handleCheckoutProcessPaid = async ({ sessionData, paymentEventId, paymentI
     }
 };
 exports.handleCheckoutProcessPaid = handleCheckoutProcessPaid;
+/**
+ * Handle failed payment events from PayMongo webhook.
+ * - Updates existing sale transaction status to "failed" (if found)
+ * - Notifies admins via notification system
+ * - Sends failure email to the customer
+ */
+const handleProcessFailedPayment = async ({ paymentEventId, paymentId, failedCode, failedMessage, customerEmail, customerName, amount, currency, }) => {
+    logs_utils_1.logger.info("Processing failed payment — event=%s paymentId=%s code=%s", paymentEventId, paymentId, failedCode ?? "unknown");
+    // Update sale transaction status if one exists for this payment
+    let saleTransaction = null;
+    if (paymentId) {
+        saleTransaction = await sale_transactions_model_1.default.findOneAndUpdate({ paymentId }, { $set: { status: "failed" } }, { new: true }).lean();
+        if (saleTransaction) {
+            logs_utils_1.logger.info("Marked sale transaction %s as failed (paymentId=%s)", saleTransaction._id.toString(), paymentId);
+        }
+        else {
+            logs_utils_1.logger.warn("No existing sale transaction found for paymentId=%s — payment may have failed before checkout completed", paymentId);
+        }
+    }
+    // Notify admins about the failed payment
+    try {
+        await notificationHandler.createPaymentFailedNotification({
+            paymentEventId,
+            paymentId: paymentId ?? "unknown",
+            customerName: customerName ?? saleTransaction?.customerName ?? "Unknown",
+            customerEmail: customerEmail ?? saleTransaction?.customerEmail ?? "unknown",
+            failedCode: failedCode ?? "unknown",
+            failedMessage: failedMessage ?? "Payment processing failed",
+            amount: amount ?? saleTransaction?.amount,
+            currency: currency ?? saleTransaction?.currency ?? "PHP",
+        });
+    }
+    catch (notifError) {
+        logs_utils_1.logger.warn("Failed to create payment-failed notification: %s", notifError?.message ?? notifError);
+    }
+    // Send failure email to customer
+    const recipientEmail = customerEmail ?? saleTransaction?.customerEmail ?? null;
+    if (recipientEmail) {
+        try {
+            await (0, email_services_1.sendEmailWithReact)({
+                to: recipientEmail,
+                subject: "Payment Failed — Action Required",
+                react: (0, templates_1.PaymentFailedTemplate)({
+                    customerName: customerName ??
+                        saleTransaction?.customerName ??
+                        recipientEmail.split("@")[0],
+                    failedMessage: failedMessage ?? "Your payment could not be processed.",
+                    amount: amount ?? saleTransaction?.amount,
+                    currency: currency ?? saleTransaction?.currency ?? "PHP",
+                }),
+            });
+        }
+        catch (emailError) {
+            logs_utils_1.logger.warn("Failed to send payment-failed email to %s: %s", recipientEmail, emailError?.message ?? emailError);
+        }
+    }
+    else {
+        logs_utils_1.logger.warn("No customer email available for failed payment event %s — skipping email", paymentEventId);
+    }
+    logs_utils_1.logger.info("Finished processing failed payment event %s", paymentEventId);
+};
+exports.handleProcessFailedPayment = handleProcessFailedPayment;

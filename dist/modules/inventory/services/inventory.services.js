@@ -396,7 +396,7 @@ class InventoryService {
             return this.itemCrud.withTransaction(async (session) => {
                 const updatedItem = await this.itemCrud.findByIdAndUpdate({
                     id: data.itemId,
-                    update: { currentStock: newStock },
+                    update: { currentStock: newStock, reorderLevel: item.reorderLevel },
                     options: { new: true, runValidators: true, session },
                 });
                 const adjustmentLog = await this.stockAdjustmentCrud.create({

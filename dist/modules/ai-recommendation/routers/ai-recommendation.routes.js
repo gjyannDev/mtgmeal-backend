@@ -20,6 +20,8 @@ aiRecommendationRouter.post("/health-profile", (0, validate_request_middleware_1
 aiRecommendationRouter.post("/generate", (0, validate_request_middleware_1.validateRequest)({ body: ai_recommendation_schema_1.generateRecommendationSchema }), aiRecommendationController.generateRecommendationController);
 // Save profile and generate recommendation in one call (for onboarding)
 aiRecommendationRouter.post("/onboarding", (0, validate_request_middleware_1.validateRequest)({ body: ai_recommendation_schema_1.saveHealthProfileSchema }), aiRecommendationController.saveProfileAndGenerateRecommendationController);
+// Get health profile
+aiRecommendationRouter.get("/health-profile", aiRecommendationController.getHealthProfileController);
 // Get recommendation history
 aiRecommendationRouter.get("/history", aiRecommendationController.getRecommendationHistoryController);
 // Get latest recommendation

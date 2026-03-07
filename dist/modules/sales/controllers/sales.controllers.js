@@ -47,7 +47,7 @@ class SalesController {
                 query.paymentMethodUsed = paymentMethodUsed;
             }
             const options = {
-                select: "amount currency transactionDate customerEmail paymentMethodUsed status updatedAt mealPlanName customerName",
+                select: "transactionId invoiceNumber paymentId amount currency transactionDate createdAt customerEmail paymentMethodUsed status updatedAt mealPlanName customerName",
                 lean: true,
             };
             const sales_transactions = await this.salesService.getTableSalesTransactionData({

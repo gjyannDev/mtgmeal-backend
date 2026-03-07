@@ -89,6 +89,8 @@ const OrderSchema = new mongoose_1.default.Schema({
     customerNotes: { type: String, default: "" },
     numberOfMeals: { type: Number, default: 0 },
     calories: { type: Number, default: 0 },
+    holdAttempts: { type: Number, default: 0 },
+    originalDeliveryDate: { type: String, default: null },
 }, { timestamps: true });
 const Order = mongoose_1.default.model("Orders", OrderSchema);
 exports.default = Order;

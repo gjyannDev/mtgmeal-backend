@@ -6,6 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 require("./config/env-loader.js");
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const cors_1 = __importDefault(require("cors"));
+const helmet_1 = __importDefault(require("helmet"));
+const rate_limiter_1 = require("./config/rate.limiter");
 const auth_rider_routes_1 = __importDefault(require("./modules/auth/routers/auth.rider.routes"));
 const express_1 = __importDefault(require("express"));
 const mongoose_1 = __importDefault(require("mongoose"));
@@ -14,6 +16,8 @@ const db_connection_1 = __importDefault(require("./config/db.connection"));
 const env_1 = require("./config/env");
 const httpStatusCode_1 = require("./constants/httpStatusCode");
 const authenticate_middleware_1 = __importDefault(require("./middleware/authenticate.middleware"));
+const requireRole_middleware_1 = require("./middleware/requireRole.middleware");
+const user_types_1 = require("./modules/user/types/user.types");
 const error_middleware_1 = __importDefault(require("./middleware/error.middleware"));
 const auth_admin_routes_1 = __importDefault(require("./modules/auth/routers/auth.admin.routes"));
 const auth_kitchen_routes_1 = __importDefault(require("./modules/auth/routers/auth.kitchen.routes"));
@@ -48,24 +52,49 @@ if (env_1.NODE_ENV === "production") {
     app.set("trust proxy", 1);
 }
 let server;
+// ───── CORS ─────
+app.use((0, cors_1.default)({
+    origin: env_1.APP_ORIGIN,
+    credentials: true,
+}));
+// ───── Security Headers ─────
+app.use((0, helmet_1.default)());
+// ───── Rate Limiters ─────
+app.use("/api/", rate_limiter_1.globalLimiter);
+app.use("/api/auth", rate_limiter_1.authLimiter);
+app.use("/api/uploads", rate_limiter_1.uploadLimiter);
+app.use("/api/payment", rate_limiter_1.paymentLimiter);
 app.post("/api/payment/webhooks/paymongo", express_1.default.raw({ type: "application/json" }), payment_webhook_controller_1.paymentWebhookController);
 app.use("/dash", (0, agendash_1.default)(agenda_client_1.default));
 app.use(express_1.default.json());
 app.use(express_1.default.urlencoded({ extended: true }));
 app.use((0, cookie_parser_1.default)());
-app.use((0, cors_1.default)({
-    origin: env_1.APP_ORIGIN,
-    credentials: true,
-}));
 app.get("/", (req, res) => {
     return res.status(httpStatusCode_1.OK).json({
         status: "Good",
     });
 });
+const SENSITIVE_FIELDS = [
+    "password",
+    "currentPassword",
+    "newPassword",
+    "token",
+    "code",
+    "secret",
+];
 morgan_1.default.token("req-body", (req) => {
     if (req.method === "POST" || req.method === "PUT") {
         if (Buffer.isBuffer(req.body))
             return "<raw buffer>";
+        if (req.body && typeof req.body === "object") {
+            const sanitized = { ...req.body };
+            for (const field of SENSITIVE_FIELDS) {
+                if (field in sanitized) {
+                    sanitized[field] = "[REDACTED]";
+                }
+            }
+            return JSON.stringify(sanitized);
+        }
         return JSON.stringify(req.body);
     }
     return "";
@@ -80,10 +109,10 @@ app.use("/api/user-management", user_management_routes_1.default);
 app.use("/api/customer-feedback", customer_feedback_routes_1.default);
 app.use("/api/app-settings", app_settings_routes_1.default);
 app.use("/api/meal-plan", meal_plan_routes_1.default);
-app.use("/api/uploads", uploads_routes_1.default);
+app.use("/api/uploads", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), uploads_routes_1.default);
 app.use("/api/payment", payment_routes_1.default);
-app.use("/api/sales", sales_routes_1.default);
-app.use("/api/order", order_routes_1.default);
+app.use("/api/sales", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), sales_routes_1.default);
+app.use("/api/order", authenticate_middleware_1.default, order_routes_1.default);
 app.use("/api/admin/orders", authenticate_middleware_1.default, admin_orders_routes_1.default);
 app.use("/api/delivery-board", authenticate_middleware_1.default, delivery_board_routes_1.default);
 app.use("/api/delivery-labels", delivery_label_routes_1.default);

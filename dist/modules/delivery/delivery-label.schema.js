@@ -24,9 +24,10 @@ exports.UpdateStatusViaQrBodySchema = zod_1.z.object({
     status: zod_1.z.enum([
         delivery_task_types_1.DeliveryTaskStatus.OutForDelivery,
         delivery_task_types_1.DeliveryTaskStatus.Completed,
-        delivery_task_types_1.DeliveryTaskStatus.Cancelled,
+        delivery_task_types_1.DeliveryTaskStatus.OnHold,
     ]),
     notes: zod_1.z.string().max(500).optional(),
+    holdReason: zod_1.z.string().max(500).optional(),
     // proofOfDeliveryUrl is optional per-bag; attach it on the final bag scan
     // to associate proof with the completed task
     proofOfDeliveryUrl: zod_1.z.string().url().optional(),

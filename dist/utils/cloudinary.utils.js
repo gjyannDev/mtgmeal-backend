@@ -6,16 +6,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.uploadBufferToCloudinary = uploadBufferToCloudinary;
 exports.uploadFilesToCloudinary = uploadFilesToCloudinary;
 const cloudinary_client_1 = __importDefault(require("../config/api/cloudinary.client"));
-/**
- * Uploads a single buffer to Cloudinary.
- * Returns the Cloudinary upload response.
- */
 function uploadBufferToCloudinary(buffer, options = {}) {
-    const { folder = "mtgmeal", resourceType = "image" } = options;
+    const { folder = "mtgmeal", resourceType = "image", timeout = 60000, } = options;
     return new Promise((resolve, reject) => {
         const stream = cloudinary_client_1.default.uploader.upload_stream({
             folder,
             resource_type: resourceType,
+            timeout,
+            transformation: [{ quality: "auto", fetch_format: "auto" }],
         }, (error, result) => {
             if (error || !result) {
                 return reject(error ?? new Error("Cloudinary upload failed"));
@@ -25,10 +23,6 @@ function uploadBufferToCloudinary(buffer, options = {}) {
         stream.end(buffer);
     });
 }
-/**
- * Uploads multiple Multer files to Cloudinary in parallel.
- * Returns an array of formatted upload results.
- */
 async function uploadFilesToCloudinary(files, options = {}) {
     const uploads = files.map(async (file) => {
         const result = await uploadBufferToCloudinary(file.buffer, options);

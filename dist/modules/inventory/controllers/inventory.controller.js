@@ -55,15 +55,23 @@ class InventoryController {
         this.getAllItemController = (0, catchError_utils_1.default)(async (req, res) => {
             const pageIndex = Number(req.query.pageIndex ?? 0);
             const pageSize = Number(req.query.pageSize ?? 10);
+            const { itemName, itemCategory, stockStatus } = req.query;
+            const filter = { isDeleted: false };
+            if (itemName)
+                filter.itemName = { $regex: itemName, $options: "i" };
+            if (itemCategory)
+                filter.itemCategory = itemCategory;
+            if (stockStatus)
+                filter.stockStatus = stockStatus;
             const options = {
-                select: "_id itemName unit createdAt sku itemCategory unitCost reorderLevel currentStock",
+                select: "_id itemName unit itemUnit createdAt sku itemCategory unitCost reorderLevel currentStock stockStatus expirationDate",
                 lean: true,
             };
             const itemsData = await this.inventoryService.getTableItemData({
-                filter: {},
+                filter,
                 pageIndex,
                 pageSize,
-                sort: { createdAt: 1 },
+                sort: { createdAt: -1 },
                 options,
             });
             return response_utils_1.default.ok(res, itemsData);
@@ -121,7 +129,7 @@ class InventoryController {
                 filter: {},
                 pageIndex,
                 pageSize,
-                sort: { createdAt: 1 },
+                sort: { createdAt: -1 },
                 options,
             });
             return response_utils_1.default.ok(res, mealData);

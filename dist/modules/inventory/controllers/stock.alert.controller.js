@@ -9,6 +9,7 @@ const logs_utils_1 = require("../../../utils/logs.utils");
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const inventory_schema_1 = require("../../../modules/inventory/inventory.schema");
+const stock_status_report_pdf_utils_1 = require("../../../modules/inventory/utils/stock-status-report-pdf.utils");
 class StockAlertController {
     constructor(stockAlertService, twoWeekForecastService) {
         this.stockAlertService = stockAlertService;
@@ -70,6 +71,16 @@ class StockAlertController {
             (0, appAssert_utils_1.default)(summary, httpStatusCode_1.BAD_REQUEST, "Failed to get stock alert summary");
             logs_utils_1.logger.info("Retrieved stock alert summary includeItems=%s page=%d", includeItems, pageSize);
             return response_utils_1.default.ok(res, summary);
+        });
+        this.downloadStockStatusReport = (0, catchError_utils_1.default)(async (req, res) => {
+            const reportData = await this.twoWeekForecastService.generateStockStatusReportData();
+            const pdfBuffer = await (0, stock_status_report_pdf_utils_1.generateStockStatusReportPdf)(reportData);
+            const filename = `stock-status-report-${reportData.reportNumber}.pdf`;
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+            res.setHeader("Content-Length", pdfBuffer.length);
+            logs_utils_1.logger.info("Stock status report generated ref=%s items=%d", reportData.reportNumber, reportData.summary.totalItems);
+            return res.send(pdfBuffer);
         });
     }
 }

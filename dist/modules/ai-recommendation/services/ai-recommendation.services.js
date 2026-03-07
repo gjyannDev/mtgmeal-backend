@@ -156,6 +156,11 @@ class AIRecommendationService {
       "explanation": "<a friendly, personalized 2-3 sentence explanation of why this plan is recommended for the user, mentioning their specific goals and how the plan helps achieve them>"
     }`;
     }
+    async getHealthProfile(userId) {
+        const user = await this.userRepository.findById({ id: userId });
+        (0, appAssert_utils_1.default)(user, httpStatusCode_1.NOT_FOUND, "User not found");
+        return user.healthProfile ?? null;
+    }
     async getRecommendationHistory(userId) {
         return this.userRecommendationRepository.findAllDataInCollection({
             filter: { userId },

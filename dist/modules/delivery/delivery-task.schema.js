@@ -31,6 +31,7 @@ const DeliveryTaskFilterSchema = zod_1.z.object({
         delivery_task_types_1.DeliveryTaskStatus.OutForDelivery,
         delivery_task_types_1.DeliveryTaskStatus.Completed,
         delivery_task_types_1.DeliveryTaskStatus.Cancelled,
+        delivery_task_types_1.DeliveryTaskStatus.OnHold,
     ])
         .optional(),
     assignedRiderId: ObjectIdStringSchema.optional(),

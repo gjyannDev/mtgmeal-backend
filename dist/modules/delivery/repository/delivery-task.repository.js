@@ -22,7 +22,11 @@ class DeliveryTaskRepository extends BaseRepository_1.default {
             deliveryArea,
             deliveryWindow,
             taskStatus: {
-                $nin: [delivery_task_types_1.DeliveryTaskStatus.Cancelled, delivery_task_types_1.DeliveryTaskStatus.Completed],
+                $nin: [
+                    delivery_task_types_1.DeliveryTaskStatus.Cancelled,
+                    delivery_task_types_1.DeliveryTaskStatus.Completed,
+                    delivery_task_types_1.DeliveryTaskStatus.OnHold,
+                ],
             },
             assignedRiderId,
         });
