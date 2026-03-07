@@ -59,6 +59,14 @@ if (NODE_ENV === "production") {
 
 let server: ReturnType<typeof app.listen> | undefined;
 
+// ───── CORS ─────
+app.use(
+  cors({
+    origin: APP_ORIGIN,
+    credentials: true,
+  }),
+);
+
 // ───── Security Headers ─────
 app.use(helmet());
 
@@ -79,12 +87,6 @@ app.use("/dash", Agendash(agenda));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use(
-  cors({
-    origin: APP_ORIGIN,
-    credentials: true,
-  }),
-);
 
 app.get("/", (req, res) => {
   return res.status(OK).json({

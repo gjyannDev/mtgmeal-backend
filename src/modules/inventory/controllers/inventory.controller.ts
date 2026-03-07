@@ -183,7 +183,7 @@ export default class InventoryController {
       filter: {},
       pageIndex,
       pageSize,
-      sort: { createdAt: 1 },
+      sort: { createdAt: -1 },
       options,
     });
 
