@@ -49,7 +49,7 @@ const SHUTDOWN_TIMEOUT_MS = 10000;
 // Trust the first proxy (e.g. Nginx) so req.protocol / req.hostname
 // reflect the real client values via X-Forwarded-* headers.
 if (env_1.NODE_ENV === "production") {
-    app.set("trust proxy", 1);
+    app.set("trust proxy", true);
 }
 let server;
 // ───── CORS ─────
