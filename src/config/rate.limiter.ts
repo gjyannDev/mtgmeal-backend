@@ -1,8 +1,12 @@
-import rateLimit from "express-rate-limit";
+import { Request } from "express";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 500,
+  keyGenerator: (req: Request) => {
+    return req.cookies?.accessToken || ipKeyGenerator(req.ip ?? "");
+  },
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many requests, please try again later." },
@@ -10,7 +14,8 @@ export const globalLimiter = rateLimit({
 
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 20,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
