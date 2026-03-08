@@ -86,7 +86,7 @@ class MealPlanService {
             });
             if (weeklyMenu.status === meal_plan_types_1.WeeklyMenuStatus.Published) {
                 await agenda_client_1.default.now("backfill missing orders", {
-                    mealPlanId: weeklyMenu.mealPlanId,
+                    mealPlanId: weeklyMenu.mealPlanId.toString(),
                     weekStartISO: weeklyMenu.weekStart,
                 });
             }
@@ -118,7 +118,7 @@ class MealPlanService {
             if (saved.status === meal_plan_types_1.WeeklyMenuStatus.Published &&
                 priorStatus !== meal_plan_types_1.WeeklyMenuStatus.Published) {
                 await agenda_client_1.default.now("backfill missing orders", {
-                    mealPlanId: saved.mealPlanId,
+                    mealPlanId: saved.mealPlanId.toString(),
                     weekStartISO: saved.weekStart,
                 });
             }
@@ -159,7 +159,7 @@ class MealPlanService {
             if (saved.status === meal_plan_types_1.WeeklyMenuStatus.Published &&
                 priorStatus !== meal_plan_types_1.WeeklyMenuStatus.Published) {
                 await agenda_client_1.default.now("backfill missing orders", {
-                    mealPlanId: saved.mealPlanId,
+                    mealPlanId: saved.mealPlanId.toString(),
                     weekStartISO: saved.weekStart,
                 });
             }

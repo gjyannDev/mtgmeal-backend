@@ -35,9 +35,18 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.paymentLimiter = exports.uploadLimiter = exports.authLimiter = exports.globalLimiter = void 0;
 const express_rate_limit_1 = __importStar(require("express-rate-limit"));
+const env_1 = require("./env");
+const whitelistedIPs = new Set(env_1.RATE_LIMIT_WHITELIST.split(",")
+    .map((ip) => ip.trim())
+    .filter(Boolean));
+const isWhitelisted = (req) => {
+    const ip = req.ip ?? "";
+    return whitelistedIPs.size > 0 && whitelistedIPs.has(ip);
+};
 exports.globalLimiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000,
     max: 500,
+    skip: isWhitelisted,
     keyGenerator: (req) => {
         return req.cookies?.accessToken || (0, express_rate_limit_1.ipKeyGenerator)(req.ip ?? "");
     },
@@ -48,6 +57,7 @@ exports.globalLimiter = (0, express_rate_limit_1.default)({
 exports.authLimiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000,
     max: 20,
+    skip: isWhitelisted,
     skipSuccessfulRequests: true,
     standardHeaders: true,
     legacyHeaders: false,
@@ -58,6 +68,7 @@ exports.authLimiter = (0, express_rate_limit_1.default)({
 exports.uploadLimiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000,
     max: 20,
+    skip: isWhitelisted,
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: "Too many upload requests, please try again later." },
@@ -65,6 +76,7 @@ exports.uploadLimiter = (0, express_rate_limit_1.default)({
 exports.paymentLimiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000,
     max: 30,
+    skip: isWhitelisted,
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: "Too many payment requests, please try again later." },

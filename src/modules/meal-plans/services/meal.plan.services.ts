@@ -168,7 +168,7 @@ export default class MealPlanService {
 
     if (weeklyMenu.status === WeeklyMenuStatus.Published) {
       await agenda.now("backfill missing orders", {
-        mealPlanId: weeklyMenu.mealPlanId,
+        mealPlanId: weeklyMenu.mealPlanId.toString(),
         weekStartISO: weeklyMenu.weekStart,
       });
     }
@@ -219,7 +219,7 @@ export default class MealPlanService {
       priorStatus !== WeeklyMenuStatus.Published
     ) {
       await agenda.now("backfill missing orders", {
-        mealPlanId: saved.mealPlanId,
+        mealPlanId: saved.mealPlanId.toString(),
         weekStartISO: saved.weekStart,
       });
     }
@@ -276,7 +276,7 @@ export default class MealPlanService {
       priorStatus !== WeeklyMenuStatus.Published
     ) {
       await agenda.now("backfill missing orders", {
-        mealPlanId: saved.mealPlanId,
+        mealPlanId: saved.mealPlanId.toString(),
         weekStartISO: saved.weekStart,
       });
     }

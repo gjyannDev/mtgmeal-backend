@@ -38,7 +38,6 @@ const customer_feedback_routes_1 = __importDefault(require("./modules/user/route
 const app_settings_routes_1 = __importDefault(require("./modules/user/routers/app-settings.routes"));
 require("./queues/jobs");
 const agenda_client_1 = __importDefault(require("./queues/agenda.client"));
-const agendash_1 = __importDefault(require("agendash"));
 const logs_utils_1 = require("./utils/logs.utils");
 const schedules_1 = require("./queues/schedules");
 const notification_routes_1 = __importDefault(require("./modules/notifications/routers/notification.routes"));
@@ -51,6 +50,8 @@ const SHUTDOWN_TIMEOUT_MS = 10000;
 if (env_1.NODE_ENV === "production") {
     app.set("trust proxy", true);
 }
+// ───── Disable X-Powered-By (fixes: Server Leaks X-Powered-By alert) ─────
+app.disable("x-powered-by");
 let server;
 // ───── CORS ─────
 app.use((0, cors_1.default)({
@@ -58,17 +59,66 @@ app.use((0, cors_1.default)({
     credentials: true,
 }));
 // ───── Security Headers ─────
-app.use((0, helmet_1.default)());
+// Fixes: CSP alerts, X-Powered-By, Anti-clickjacking, X-Content-Type-Options
+app.use((0, helmet_1.default)({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            // Fixes: unsafe-eval and unsafe-inline by NOT including them
+            scriptSrc: ["'self'"],
+            scriptSrcAttr: ["'none'"],
+            styleSrc: ["'self'"],
+            imgSrc: ["'self'", "data:", "https:"],
+            connectSrc: ["'self'"],
+            fontSrc: ["'self'"],
+            objectSrc: ["'none'"],
+            mediaSrc: ["'self'"],
+            frameSrc: ["'none'"],
+            // Fixes: CSP Failure to Define Directive with No Fallback
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"],
+            baseUri: ["'self'"],
+            workerSrc: ["'none'"],
+            manifestSrc: ["'self'"],
+            upgradeInsecureRequests: [],
+        },
+    },
+    // Fixes: Anti-clickjacking
+    frameguard: { action: "deny" },
+    // Fixes: X-Content-Type-Options
+    noSniff: true,
+    // Fixes: Strict Transport Security
+    hsts: {
+        maxAge: 31536000,
+        includeSubDomains: true,
+        preload: true,
+    },
+    crossOriginEmbedderPolicy: true,
+    crossOriginOpenerPolicy: true,
+    crossOriginResourcePolicy: { policy: "same-origin" },
+    // Explicitly hide X-Powered-By via helmet too
+    hidePoweredBy: true,
+}));
 // ───── Rate Limiters ─────
 app.use("/api/", rate_limiter_1.globalLimiter);
 app.use("/api/auth", rate_limiter_1.authLimiter);
 app.use("/api/uploads", rate_limiter_1.uploadLimiter);
 app.use("/api/payment", rate_limiter_1.paymentLimiter);
 app.post("/api/payment/webhooks/paymongo", express_1.default.raw({ type: "application/json" }), payment_webhook_controller_1.paymentWebhookController);
-app.use("/dash", (0, agendash_1.default)(agenda_client_1.default));
 app.use(express_1.default.json());
 app.use(express_1.default.urlencoded({ extended: true }));
 app.use((0, cookie_parser_1.default)());
+// ───── Static Routes ─────
+app.get("/robots.txt", (req, res) => {
+    res.type("text/plain");
+    res.send("User-agent: *\nDisallow: /api/\nDisallow: /dash/");
+});
+app.get("/sitemap.xml", (req, res) => {
+    res.type("application/xml");
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+</urlset>`);
+});
 app.get("/", (req, res) => {
     return res.status(httpStatusCode_1.OK).json({
         status: "Good",
@@ -185,6 +235,11 @@ async function bootstrap() {
     try {
         await initMongo();
         await initAgenda();
+        // Agendash only available in development (fixes: CSP unsafe-eval/inline and SRI alerts)
+        if (env_1.NODE_ENV !== "production") {
+            const Agendash = (await import("agendash")).default;
+            app.use("/dash", Agendash(agenda_client_1.default));
+        }
         await startServer();
         await initSSE();
         console.log("Application started successfully");
