@@ -28,3 +28,5 @@ export const GEMINI_API_KEY = getEnv("GEMINI_API_KEY");
 export const CLOUDINARY_CLOUD_NAME = getEnv("CLOUDINARY_CLOUD_NAME");
 export const CLOUDINARY_API_KEY = getEnv("CLOUDINARY_API_KEY");
 export const CLOUDINARY_SECRET_KEY = getEnv("CLOUDINARY_SECRET_KEY");
+// Comma-separated list of IPs to bypass rate limiting (e.g. for security testing)
+export const RATE_LIMIT_WHITELIST = getEnv("RATE_LIMIT_WHITELIST", "");

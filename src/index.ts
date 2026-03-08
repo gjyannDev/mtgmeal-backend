@@ -38,7 +38,6 @@ import customerFeedbackRouter from "./modules/user/routers/customer-feedback.rou
 import appSettingsRouter from "./modules/user/routers/app-settings.routes";
 import "./queues/jobs";
 import agenda from "./queues/agenda.client";
-import Agendash from "agendash";
 import { customColoredFormat } from "./utils/logs.utils";
 import { registerSchedules } from "@/queues/schedules";
 import notificationRouter from "@/modules/notifications/routers/notification.routes";
@@ -57,6 +56,9 @@ if (NODE_ENV === "production") {
   app.set("trust proxy", true);
 }
 
+// ───── Disable X-Powered-By (fixes: Server Leaks X-Powered-By alert) ─────
+app.disable("x-powered-by");
+
 let server: ReturnType<typeof app.listen> | undefined;
 
 // ───── CORS ─────
@@ -68,7 +70,48 @@ app.use(
 );
 
 // ───── Security Headers ─────
-app.use(helmet());
+// Fixes: CSP alerts, X-Powered-By, Anti-clickjacking, X-Content-Type-Options
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        // Fixes: unsafe-eval and unsafe-inline by NOT including them
+        scriptSrc: ["'self'"],
+        scriptSrcAttr: ["'none'"],
+        styleSrc: ["'self'"],
+        imgSrc: ["'self'", "data:", "https:"],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'self'"],
+        frameSrc: ["'none'"],
+        // Fixes: CSP Failure to Define Directive with No Fallback
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        workerSrc: ["'none'"],
+        manifestSrc: ["'self'"],
+        upgradeInsecureRequests: [],
+      },
+    },
+    // Fixes: Anti-clickjacking
+    frameguard: { action: "deny" },
+    // Fixes: X-Content-Type-Options
+    noSniff: true,
+    // Fixes: Strict Transport Security
+    hsts: {
+      maxAge: 31536000,
+      includeSubDomains: true,
+      preload: true,
+    },
+    crossOriginEmbedderPolicy: true,
+    crossOriginOpenerPolicy: true,
+    crossOriginResourcePolicy: { policy: "same-origin" },
+    // Explicitly hide X-Powered-By via helmet too
+    hidePoweredBy: true,
+  }),
+);
 
 // ───── Rate Limiters ─────
 app.use("/api/", globalLimiter);
@@ -82,11 +125,22 @@ app.post(
   paymentWebhookController,
 );
 
-app.use("/dash", Agendash(agenda));
-
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// ───── Static Routes ─────
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain");
+  res.send("User-agent: *\nDisallow: /api/\nDisallow: /dash/");
+});
+
+app.get("/sitemap.xml", (req, res) => {
+  res.type("application/xml");
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+</urlset>`);
+});
 
 app.get("/", (req, res) => {
   return res.status(OK).json({
@@ -229,6 +283,13 @@ async function bootstrap() {
   try {
     await initMongo();
     await initAgenda();
+
+    // Agendash only available in development (fixes: CSP unsafe-eval/inline and SRI alerts)
+    if (NODE_ENV !== "production") {
+      const Agendash = (await import("agendash")).default;
+      app.use("/dash", Agendash(agenda));
+    }
+
     await startServer();
     await initSSE();
     console.log("Application started successfully");
