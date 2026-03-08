@@ -11,6 +11,7 @@ import OrderRepository from "@/modules/orders/repository/order.repository";
 import SubscriptionRepository from "@/modules/orders/repository/subscription.repository";
 import OrderService from "@/modules/orders/services/orders.services";
 import { SubscriptionStatus } from "@/modules/orders/types/orders.types";
+import { SalesRepository } from "@/modules/sales/repository/sales.repository";
 import agenda from "@/queues/agenda.client";
 import appAssert from "@/utils/appAssert.utils";
 import { Job } from "agenda";
@@ -21,6 +22,7 @@ const orderRepository = new OrderRepository();
 const mealPlanRepository = new MealPlanRepository();
 const weeklyMenuRepository = new WeeklyMenuRepository();
 const kitchenStockRepository = new KitchenStockRepository();
+const salesRepository = new SalesRepository();
 
 const mealPlanService = new MealPlanService(
   mealPlanRepository,
@@ -87,6 +89,14 @@ agenda.define(
     const errors: string[] = [];
 
     for (const sub of subscription) {
+      // Fetch deliveryArea from the SaleTransaction metadata — it is not stored
+      // on the subscription document itself.
+      const saleTx = await salesRepository.findById({
+        id: String(sub.saleTransactionId),
+        options: { lean: true },
+      });
+      const deliveryArea = (saleTx as any)?.metadata?.deliveryArea ?? "";
+
       // For each deliveryDate in the subscription within week
       const dates: string[] = (sub.deliveryDates ?? []).filter(
         (d: string) => d >= weekStart.toISODate()! && d <= weekEnd,
@@ -132,7 +142,7 @@ agenda.define(
               metadata: {
                 mealsPerDay: sub.mealsPerday,
                 calories: sub.calories,
-                deliveryArea: (sub as any).deliveryArea ?? "",
+                deliveryArea,
                 customerNotes: (sub as any).customerNotes ?? "",
               },
               line_items: [],

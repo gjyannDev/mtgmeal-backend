@@ -16,6 +16,7 @@ const order_repository_1 = __importDefault(require("../../modules/orders/reposit
 const subscription_repository_1 = __importDefault(require("../../modules/orders/repository/subscription.repository"));
 const orders_services_1 = __importDefault(require("../../modules/orders/services/orders.services"));
 const orders_types_1 = require("../../modules/orders/types/orders.types");
+const sales_repository_1 = require("../../modules/sales/repository/sales.repository");
 const agenda_client_1 = __importDefault(require("../../queues/agenda.client"));
 const appAssert_utils_1 = __importDefault(require("../../utils/appAssert.utils"));
 const luxon_1 = require("luxon");
@@ -24,6 +25,7 @@ const orderRepository = new order_repository_1.default();
 const mealPlanRepository = new meal_plan_repository_1.default();
 const weeklyMenuRepository = new weekly_menu_repository_1.default();
 const kitchenStockRepository = new kitchen_stock_repository_1.default();
+const salesRepository = new sales_repository_1.SalesRepository();
 const mealPlanService = new meal_plan_services_1.default(mealPlanRepository, weeklyMenuRepository);
 const orderService = new orders_services_1.default(orderRepository, subscriptionRepository, mealPlanService, kitchenStockRepository);
 const notificationRepository = new notification_repository_1.default();
@@ -53,6 +55,13 @@ agenda_client_1.default.define("backfill missing orders", { concurrency: 5 }, as
     let ordersCreated = 0;
     const errors = [];
     for (const sub of subscription) {
+        // Fetch deliveryArea from the SaleTransaction metadata — it is not stored
+        // on the subscription document itself.
+        const saleTx = await salesRepository.findById({
+            id: String(sub.saleTransactionId),
+            options: { lean: true },
+        });
+        const deliveryArea = saleTx?.metadata?.deliveryArea ?? "";
         // For each deliveryDate in the subscription within week
         const dates = (sub.deliveryDates ?? []).filter((d) => d >= weekStart.toISODate() && d <= weekEnd);
         for (const deliveryDate of dates) {
@@ -89,7 +98,7 @@ agenda_client_1.default.define("backfill missing orders", { concurrency: 5 }, as
                         metadata: {
                             mealsPerDay: sub.mealsPerday,
                             calories: sub.calories,
-                            deliveryArea: sub.deliveryArea ?? "",
+                            deliveryArea,
                             customerNotes: sub.customerNotes ?? "",
                         },
                         line_items: [],
