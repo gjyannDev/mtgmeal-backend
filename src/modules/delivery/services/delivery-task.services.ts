@@ -898,6 +898,53 @@ export default class DeliveryTaskService {
     });
   };
 
+  getRiderTaskStats = async ({
+    riderId,
+    deliveryDate,
+  }: {
+    riderId: string;
+    deliveryDate?: string;
+  }) => {
+    const result = await this.deliveryTaskRepository.getRiderTaskStatsCounts({
+      riderId,
+      deliveryDate,
+    });
+
+    const stats = {
+      assigned: 0,
+      outForDelivery: 0,
+      completed: 0,
+      onHold: 0,
+      pending: 0,
+      cancelled: 0,
+    };
+
+    for (const row of result) {
+      switch (row._id) {
+        case DeliveryTaskStatus.Assigned:
+          stats.assigned = row.count;
+          break;
+        case DeliveryTaskStatus.OutForDelivery:
+          stats.outForDelivery = row.count;
+          break;
+        case DeliveryTaskStatus.Completed:
+          stats.completed = row.count;
+          break;
+        case DeliveryTaskStatus.OnHold:
+          stats.onHold = row.count;
+          break;
+        case DeliveryTaskStatus.Pending:
+          stats.pending = row.count;
+          break;
+        case DeliveryTaskStatus.Cancelled:
+          stats.cancelled = row.count;
+          break;
+      }
+    }
+
+    return stats;
+  };
+
   getRiderTasks = async ({
     riderId,
     deliveryDate,
