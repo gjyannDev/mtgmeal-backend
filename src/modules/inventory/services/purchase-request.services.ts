@@ -12,6 +12,7 @@ import { TwoWeekForecastParams } from "../types/inventory.types";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
 import { logger } from "@/utils/logs.utils";
+import { NotificationPriority } from "@/modules/notifications/types/notification.types";
 
 export default class PurchaseRequestService {
   private readonly purchaseRequestCrud: BaseService<IPurchaseRequestDocument>;
@@ -37,8 +38,19 @@ export default class PurchaseRequestService {
     sourceReportRef?: string,
   ) {
     const generatedBy = userId;
-    const forecasts =
-      await this.twoWeekForecastService.getItemsNeedingReorder(params);
+    const allForecasts =
+      await this.twoWeekForecastService.calculateAllItemsForecasts(params);
+
+    const INCLUDED_PRIORITIES = new Set([
+      NotificationPriority.Critical,
+      NotificationPriority.High,
+      NotificationPriority.Medium,
+      NotificationPriority.Low,
+    ]);
+
+    const forecasts = allForecasts.filter((f) =>
+      INCLUDED_PRIORITIES.has(f.priority as NotificationPriority),
+    );
 
     appAssert(
       forecasts.length > 0,
