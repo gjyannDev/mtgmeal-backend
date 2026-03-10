@@ -65,3 +65,7 @@ export const verifyOTPSchema = z.object({
     .length(6, "Code must be 6 digits")
     .regex(/^\d{6}$/, "Code must be numeric"),
 });
+
+export const deleteCustomerAccountSchema = z.object({
+  password: z.string().min(1, "Password is required"),
+});

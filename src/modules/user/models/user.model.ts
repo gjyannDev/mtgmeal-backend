@@ -58,6 +58,10 @@ const userSchema = new Schema<IUserDocument, IUserModel>(
       type: Date,
       default: null,
     },
+    isAnonymized: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

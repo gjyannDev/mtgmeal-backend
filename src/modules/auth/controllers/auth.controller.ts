@@ -174,4 +174,31 @@ export default class AuthController {
 
     return response.ok(res, result, "Verification email resent successfully");
   });
+
+  deleteCustomerAccountController = catchErrors(async (req, res) => {
+    const userId = req.userId;
+    const { password } = req.body;
+
+    appAssert(userId, UNAUTHORIZED, "Missing User ID.");
+
+    await this.authService.deleteCustomerAccount(String(userId), password);
+
+    return response.ok(
+      clearAuthCookies(res),
+      { deleted: true },
+      "Account deleted successfully",
+    );
+  });
+
+  getDeleteAccountPreCheckController = catchErrors(async (req, res) => {
+    const userId = req.userId;
+
+    appAssert(userId, UNAUTHORIZED, "Missing User ID.");
+
+    const result = await this.authService.getDeleteAccountPreCheck(
+      String(userId),
+    );
+
+    return response.ok(res, result, "Pre-check completed");
+  });
 }

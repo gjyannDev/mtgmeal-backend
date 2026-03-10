@@ -191,7 +191,7 @@ deliveryBoardRouter.post(
 
 deliveryBoardRouter.patch(
   "/riders/:userId",
-  requireRole(UserRole.Admin, UserRole.Kitchen),
+  requireRole(UserRole.Admin, UserRole.Kitchen, UserRole.Rider),
   validateRequest({
     params: ParamsUserIdSchema,
     body: UpdateRiderProfileBodySchema,
