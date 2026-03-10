@@ -191,8 +191,8 @@ export type AssignRiderToMultipleTaskParams = {
 
 export type CreateDeliveryTasksFromGroupingParams = {
   deliveryDate: string;
-  deliveryArea: string;
-  deliveryWindow: string;
+  deliveryArea?: string;
+  deliveryWindow?: string;
   riderId?: string;
 };
 

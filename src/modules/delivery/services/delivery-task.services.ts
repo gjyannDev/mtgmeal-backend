@@ -1191,8 +1191,8 @@ export default class DeliveryTaskService {
     deliveryWindow,
   }: {
     deliveryDate: string;
-    deliveryArea: string;
-    deliveryWindow: string;
+    deliveryArea?: string;
+    deliveryWindow?: string;
   }) => {
     // Reuse the existing method but explicitly pass riderId as undefined
     return this.createDeliveryTasksFromGrouping({

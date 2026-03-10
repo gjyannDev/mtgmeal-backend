@@ -107,8 +107,8 @@ export const CreateDeliveryTaskBodySchema = z.object({
 
 export const CreateDeliveryTasksFromGroupingBodySchema = z.object({
   deliveryDate: DateSchema,
-  deliveryArea: z.string().min(1, "Delivery area is required"),
-  deliveryWindow: DeliveryWindowSchema,
+  deliveryArea: z.string().optional(),
+  deliveryWindow: z.string().optional(),
 });
 
 export const AssignRiderBodySchema = z.object({
