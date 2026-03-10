@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.verifyOTPSchema = exports.VerifyEmailParamsSchema = exports.sendEmailRequestSchema = exports.resetPasswordSelfServiceSchema = exports.resetPasswordByIdSchema = exports.resetPasswordSchema = exports.signInSchema = exports.passwordSchema = exports.emailSchema = exports.verificationCodeSchema = void 0;
+exports.deleteCustomerAccountSchema = exports.verifyOTPSchema = exports.VerifyEmailParamsSchema = exports.sendEmailRequestSchema = exports.resetPasswordSelfServiceSchema = exports.resetPasswordByIdSchema = exports.resetPasswordSchema = exports.signInSchema = exports.passwordSchema = exports.emailSchema = exports.verificationCodeSchema = void 0;
 const zod_1 = __importDefault(require("zod"));
 exports.verificationCodeSchema = zod_1.default.string().min(1).max(24);
 exports.emailSchema = zod_1.default
@@ -53,4 +53,7 @@ exports.verifyOTPSchema = zod_1.default.object({
         .string()
         .length(6, "Code must be 6 digits")
         .regex(/^\d{6}$/, "Code must be numeric"),
+});
+exports.deleteCustomerAccountSchema = zod_1.default.object({
+    password: zod_1.default.string().min(1, "Password is required"),
 });

@@ -93,12 +93,16 @@ app.use((0, helmet_1.default)({
         includeSubDomains: true,
         preload: true,
     },
-    crossOriginEmbedderPolicy: true,
+    crossOriginEmbedderPolicy: false,
     crossOriginOpenerPolicy: true,
-    crossOriginResourcePolicy: { policy: "same-origin" },
+    crossOriginResourcePolicy: { policy: "cross-origin" },
     // Explicitly hide X-Powered-By via helmet too
     hidePoweredBy: true,
 }));
+app.use("/api/notifications/stream", (req, res, next) => {
+    res.setHeader("X-Accel-Buffering", "no");
+    next();
+});
 // ───── Rate Limiters ─────
 app.use("/api/", rate_limiter_1.globalLimiter);
 app.use("/api/auth", rate_limiter_1.authLimiter);
@@ -159,7 +163,7 @@ app.use("/api/user-management", user_management_routes_1.default);
 app.use("/api/customer-feedback", customer_feedback_routes_1.default);
 app.use("/api/app-settings", app_settings_routes_1.default);
 app.use("/api/meal-plan", meal_plan_routes_1.default);
-app.use("/api/uploads", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), uploads_routes_1.default);
+app.use("/api/uploads", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen, user_types_1.UserRole.Rider), uploads_routes_1.default);
 app.use("/api/payment", payment_routes_1.default);
 app.use("/api/sales", authenticate_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), sales_routes_1.default);
 app.use("/api/order", authenticate_middleware_1.default, order_routes_1.default);

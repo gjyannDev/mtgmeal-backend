@@ -36,4 +36,7 @@ authRouter.post("/email/verify", (0, validate_request_middleware_1.validateReque
 //Get
 authRouter.get("/logout", authController.logOutController);
 authRouter.get("/refresh", authController.refreshController);
+//Delete Account
+authRouter.post("/account/delete", authenticate_middleware_1.default, requireActiveSession_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Customer), (0, validate_request_middleware_1.validateRequest)({ body: auth_schemas_1.deleteCustomerAccountSchema }), authController.deleteCustomerAccountController);
+authRouter.get("/account/delete-check", authenticate_middleware_1.default, requireActiveSession_middleware_1.default, (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Customer), authController.getDeleteAccountPreCheckController);
 exports.default = authRouter;

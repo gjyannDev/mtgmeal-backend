@@ -83,6 +83,10 @@ const userSchema = new mongoose_1.Schema({
         type: Date,
         default: null,
     },
+    isAnonymized: {
+        type: Boolean,
+        default: false,
+    },
 }, {
     timestamps: true,
 });

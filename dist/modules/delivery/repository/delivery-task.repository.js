@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+const mongoose_1 = require("mongoose");
 const BaseRepository_1 = __importDefault(require("../../../shared/BaseRepository"));
 const delivery_task_model_1 = __importDefault(require("../models/delivery-task.model"));
 const delivery_task_types_1 = require("../types/delivery-task.types");
@@ -262,6 +263,17 @@ class DeliveryTaskRepository extends BaseRepository_1.default {
             rows,
             totalCount: countResult[0]?.totalCount ?? 0,
         };
+    }
+    async getRiderTaskStatsCounts({ riderId, deliveryDate, }) {
+        const matchFilter = {
+            assignedRiderId: new mongoose_1.Types.ObjectId(riderId),
+        };
+        if (deliveryDate)
+            matchFilter.deliveryDate = deliveryDate;
+        return this.model.aggregate([
+            { $match: matchFilter },
+            { $group: { _id: "$taskStatus", count: { $sum: 1 } } },
+        ]);
     }
 }
 exports.default = DeliveryTaskRepository;

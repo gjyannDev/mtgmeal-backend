@@ -588,6 +588,43 @@ class DeliveryTaskService {
                 options: { new: true },
             });
         };
+        this.getRiderTaskStats = async ({ riderId, deliveryDate, }) => {
+            const result = await this.deliveryTaskRepository.getRiderTaskStatsCounts({
+                riderId,
+                deliveryDate,
+            });
+            const stats = {
+                assigned: 0,
+                outForDelivery: 0,
+                completed: 0,
+                onHold: 0,
+                pending: 0,
+                cancelled: 0,
+            };
+            for (const row of result) {
+                switch (row._id) {
+                    case delivery_task_types_1.DeliveryTaskStatus.Assigned:
+                        stats.assigned = row.count;
+                        break;
+                    case delivery_task_types_1.DeliveryTaskStatus.OutForDelivery:
+                        stats.outForDelivery = row.count;
+                        break;
+                    case delivery_task_types_1.DeliveryTaskStatus.Completed:
+                        stats.completed = row.count;
+                        break;
+                    case delivery_task_types_1.DeliveryTaskStatus.OnHold:
+                        stats.onHold = row.count;
+                        break;
+                    case delivery_task_types_1.DeliveryTaskStatus.Pending:
+                        stats.pending = row.count;
+                        break;
+                    case delivery_task_types_1.DeliveryTaskStatus.Cancelled:
+                        stats.cancelled = row.count;
+                        break;
+                }
+            }
+            return stats;
+        };
         this.getRiderTasks = async ({ riderId, deliveryDate, pageIndex, pageSize, }) => {
             const filter = {
                 assignedRiderId: new mongoose_1.default.Types.ObjectId(riderId),

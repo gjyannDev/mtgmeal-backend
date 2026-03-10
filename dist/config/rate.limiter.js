@@ -43,10 +43,11 @@ const isWhitelisted = (req) => {
     const ip = req.ip ?? "";
     return whitelistedIPs.size > 0 && whitelistedIPs.has(ip);
 };
+const SSE_PATHS = new Set(["/api/notifications/stream"]);
 exports.globalLimiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000,
     max: 500,
-    skip: isWhitelisted,
+    skip: (req) => isWhitelisted(req) || SSE_PATHS.has(req.originalUrl.split("?")[0]),
     keyGenerator: (req) => {
         return req.cookies?.accessToken || (0, express_rate_limit_1.ipKeyGenerator)(req.ip ?? "");
     },

@@ -189,6 +189,16 @@ class DeliveryBoardController {
             const profile = await this.deliveryTaskService.updateRiderProfile(userId, result.data);
             return response_utils_1.default.ok(res, profile);
         });
+        this.getRiderTaskStatsController = (0, catchError_utils_1.default)(async (req, res) => {
+            const result = delivery_task_schema_1.GetRiderTaskStatsQuerySchema.safeParse(req.query);
+            (0, appAssert_utils_1.default)(result.success, httpStatusCode_1.BAD_REQUEST, "Invalid query parameters");
+            const { riderId, deliveryDate } = result.data;
+            const data = await this.deliveryTaskService.getRiderTaskStats({
+                riderId,
+                deliveryDate,
+            });
+            return response_utils_1.default.ok(res, data);
+        });
         this.getRiderTasksController = (0, catchError_utils_1.default)(async (req, res) => {
             const result = delivery_task_schema_1.GetRiderTasksQuerySchema.safeParse(req.query);
             (0, appAssert_utils_1.default)(result.success, httpStatusCode_1.BAD_REQUEST, "Invalid query parameters");

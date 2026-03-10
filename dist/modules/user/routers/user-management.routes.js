@@ -22,7 +22,7 @@ const userManagementService = new user_management_services_1.default(userReposit
 const userManagementController = new user_management_controller_1.default(userManagementService);
 // All routes require admin authentication
 userManagementRouter.use(authenticate_middleware_1.default);
-userManagementRouter.use((0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin));
+userManagementRouter.use((0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Rider));
 // Get all staff users
 userManagementRouter.get("/staff", userManagementController.getAllStaffUsersController);
 // Create staff user (unified endpoint)

@@ -379,9 +379,7 @@ class NotificationSSEService {
                 });
             }
         });
-        if (adminCount > 0) {
-            console.log(`Rider location update sent to ${adminCount} admin client(s)`);
-        }
+        console.log(`Rider location update sent to ${adminCount} admin client(s)`);
     }
     /**
      * Send data to a single client
@@ -389,6 +387,10 @@ class NotificationSSEService {
     sendToClient(response, data) {
         try {
             response.write(`data: ${JSON.stringify(data)}\n\n`);
+            // Flush immediately to prevent buffering from delaying SSE delivery
+            if (typeof response.flush === "function") {
+                response.flush();
+            }
         }
         catch (error) {
             console.error("Error sending to client:", error);

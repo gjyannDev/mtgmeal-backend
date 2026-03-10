@@ -97,6 +97,19 @@ class AuthController {
             const result = await this.authService.resendVerificationEmail(req.body.email);
             return response_utils_1.default.ok(res, result, "Verification email resent successfully");
         });
+        this.deleteCustomerAccountController = (0, catchError_utils_1.default)(async (req, res) => {
+            const userId = req.userId;
+            const { password } = req.body;
+            (0, appAssert_utils_1.default)(userId, httpStatusCode_1.UNAUTHORIZED, "Missing User ID.");
+            await this.authService.deleteCustomerAccount(String(userId), password);
+            return response_utils_1.default.ok((0, jwt_utils_1.clearAuthCookies)(res), { deleted: true }, "Account deleted successfully");
+        });
+        this.getDeleteAccountPreCheckController = (0, catchError_utils_1.default)(async (req, res) => {
+            const userId = req.userId;
+            (0, appAssert_utils_1.default)(userId, httpStatusCode_1.UNAUTHORIZED, "Missing User ID.");
+            const result = await this.authService.getDeleteAccountPreCheck(String(userId));
+            return response_utils_1.default.ok(res, result, "Pre-check completed");
+        });
     }
 }
 exports.default = AuthController;

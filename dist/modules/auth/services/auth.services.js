@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+const crypto_1 = require("crypto");
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const jwt_utils_1 = require("../../../modules/auth/utils/jwt.utils");
 const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
@@ -21,6 +22,9 @@ const otp_utils_1 = require("../utils/otp.utils");
 const security_logger_1 = require("../../../utils/security-logger");
 const admin_profile_model_1 = __importDefault(require("../../../modules/user/models/admin-profile.model"));
 const rider_profile_model_1 = __importDefault(require("../../../modules/delivery/models/rider-profile.model"));
+const subscription_model_1 = __importDefault(require("../../../modules/orders/models/subscription.model"));
+const order_model_1 = __importDefault(require("../../../modules/orders/models/order.model"));
+const orders_types_1 = require("../../../modules/orders/types/orders.types");
 const MAX_OTP_ATTEMPTS = 5;
 class AuthService {
     constructor(userRepository = new user_repository_1.default(), verificationCodeRepository = new verification_repository_1.default(), sessionRepository = new session_repository_1.default(), pendingSignupRepository = new pending_signup_repository_1.default()) {
@@ -47,6 +51,11 @@ class AuthService {
                     (0, security_logger_1.logFailedLogin)(email, "Role not allowed");
                     (0, appAssert_utils_1.default)(false, httpStatusCode_1.UNAUTHORIZED, "Invalid email or password", "AUTH_INVALID_EMAIL_PASSWORD" /* AppErrorCode.InvalidEmailPassword */);
                 }
+            }
+            // Block sign-in for anonymized (deleted) accounts
+            if (user.isAnonymized) {
+                (0, security_logger_1.logFailedLogin)(email, "Anonymized account");
+                (0, appAssert_utils_1.default)(false, httpStatusCode_1.UNAUTHORIZED, "This account has been deleted.", "AUTH_INVALID_EMAIL_PASSWORD" /* AppErrorCode.InvalidEmailPassword */);
             }
             const isPasswordMatch = await user.comparePassword(userData.password);
             if (!isPasswordMatch) {
@@ -350,6 +359,105 @@ class AuthService {
                 console.error(error);
             return {
                 emailSent: true,
+            };
+        };
+        this.deleteCustomerAccount = async (userId, password) => {
+            const user = await this.userRepository.findById({ id: userId });
+            (0, appAssert_utils_1.default)(user, httpStatusCode_1.NOT_FOUND, "User not found", "USER_NOT_FOUND" /* AppErrorCode.UserNotFound */);
+            (0, appAssert_utils_1.default)(user.role === user_types_1.UserRole.Customer, httpStatusCode_1.BAD_REQUEST, "Only customer accounts can be deleted through this endpoint");
+            (0, appAssert_utils_1.default)(!user.isAnonymized, httpStatusCode_1.BAD_REQUEST, "This account has already been deleted");
+            // Block during business hours (8am–8pm PHT / UTC+8)
+            const nowPHT = new Date(Date.now() + 8 * 60 * 60 * 1000);
+            const phtHour = nowPHT.getUTCHours();
+            (0, appAssert_utils_1.default)(!(phtHour >= 8 && phtHour < 20), httpStatusCode_1.BAD_REQUEST, "Account deletion is only available outside business hours (8pm–8am PHT)");
+            // Block if any orders are currently being prepared or in delivery
+            const blockingOrderCount = await order_model_1.default.countDocuments({
+                userId: user._id,
+                orderStatus: {
+                    $in: [
+                        orders_types_1.OrderStatus.InKitchen,
+                        orders_types_1.OrderStatus.Prepared,
+                        orders_types_1.OrderStatus.Assigned,
+                        orders_types_1.OrderStatus.OutForDelivery,
+                    ],
+                },
+            });
+            (0, appAssert_utils_1.default)(blockingOrderCount === 0, httpStatusCode_1.BAD_REQUEST, "You have orders currently being prepared or delivered. Please wait until they are completed.");
+            const isPasswordMatch = await user.comparePassword(password);
+            (0, appAssert_utils_1.default)(isPasswordMatch, httpStatusCode_1.UNAUTHORIZED, "Incorrect password", "AUTH_INVALID_EMAIL_PASSWORD" /* AppErrorCode.InvalidEmailPassword */);
+            await this.userBaseService.withTransaction(async (session) => {
+                // Anonymize user record (keep for FK integrity with sale transactions/orders)
+                await this.userRepository.findByIdAndUpdate({
+                    id: userId,
+                    update: {
+                        email: `deleted_${userId}@deleted.com`,
+                        password: await (0, bcrypt_utils_1.hashValue)((0, crypto_1.randomUUID)()),
+                        healthProfile: null,
+                        onboardingCompleted: false,
+                        isAnonymized: true,
+                    },
+                    options: { session },
+                });
+                // Cancel all active subscriptions
+                await subscription_model_1.default.updateMany({ userId: user._id, subscriptionStatus: orders_types_1.SubscriptionStatus.Active }, { $set: { subscriptionStatus: orders_types_1.SubscriptionStatus.Cancelled } }, { session });
+                // Cancel all orders that have not yet been delivered or picked up
+                // Keeps: delivered, picked_up, on_hold, cancelled — needed for order history
+                await order_model_1.default.updateMany({
+                    userId: user._id,
+                    orderStatus: {
+                        $in: [
+                            orders_types_1.OrderStatus.Scheduled,
+                            orders_types_1.OrderStatus.InKitchen,
+                            orders_types_1.OrderStatus.Prepared,
+                            orders_types_1.OrderStatus.Assigned,
+                            orders_types_1.OrderStatus.OutForDelivery,
+                        ],
+                    },
+                }, { $set: { orderStatus: orders_types_1.OrderStatus.Cancelled } }, { session });
+                // Delete all sessions (forces immediate logout from all devices)
+                await this.sessionRepository.deleteMany({
+                    filter: { userId: user._id },
+                    session,
+                });
+            });
+            return { message: "Account deleted successfully" };
+        };
+        this.getDeleteAccountPreCheck = async (userId) => {
+            // Business hours check (PHT = UTC+8)
+            const nowPHT = new Date(Date.now() + 8 * 60 * 60 * 1000);
+            const phtHour = nowPHT.getUTCHours();
+            const blockedByBusinessHours = phtHour >= 8 && phtHour < 20;
+            // Count orders that would block deletion (currently in-progress)
+            const blockingOrderCount = await order_model_1.default.countDocuments({
+                userId,
+                orderStatus: {
+                    $in: [
+                        orders_types_1.OrderStatus.InKitchen,
+                        orders_types_1.OrderStatus.Prepared,
+                        orders_types_1.OrderStatus.Assigned,
+                        orders_types_1.OrderStatus.OutForDelivery,
+                    ],
+                },
+            });
+            const blockedByActiveOrders = blockingOrderCount > 0;
+            // Count active subscriptions (informational — non-blocking)
+            const activeSubscriptionCount = await subscription_model_1.default.countDocuments({
+                userId,
+                subscriptionStatus: orders_types_1.SubscriptionStatus.Active,
+            });
+            // Count upcoming scheduled orders (informational — non-blocking)
+            const upcomingOrderCount = await order_model_1.default.countDocuments({
+                userId,
+                orderStatus: orders_types_1.OrderStatus.Scheduled,
+            });
+            const canDelete = !blockedByBusinessHours && !blockedByActiveOrders;
+            return {
+                canDelete,
+                blockedByActiveOrders,
+                blockedByBusinessHours,
+                blockingOrderCount,
+                activeSubscriptionCount,
+                upcomingOrderCount,
             };
         };
     }

@@ -9,6 +9,7 @@ const purchase_request_types_1 = require("../types/purchase-request.types");
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const logs_utils_1 = require("../../../utils/logs.utils");
+const notification_types_1 = require("../../../modules/notifications/types/notification.types");
 class PurchaseRequestService {
     constructor(purchaseRequestRepository, twoWeekForecastService, itemRepository) {
         this.purchaseRequestRepository = purchaseRequestRepository;
@@ -22,7 +23,14 @@ class PurchaseRequestService {
      */
     async generateFromStockAlerts(userId, params = {}, notes, sourceReportRef) {
         const generatedBy = userId;
-        const forecasts = await this.twoWeekForecastService.getItemsNeedingReorder(params);
+        const allForecasts = await this.twoWeekForecastService.calculateAllItemsForecasts(params);
+        const INCLUDED_PRIORITIES = new Set([
+            notification_types_1.NotificationPriority.Critical,
+            notification_types_1.NotificationPriority.High,
+            notification_types_1.NotificationPriority.Medium,
+            notification_types_1.NotificationPriority.Low,
+        ]);
+        const forecasts = allForecasts.filter((f) => INCLUDED_PRIORITIES.has(f.priority));
         (0, appAssert_utils_1.default)(forecasts.length > 0, httpStatusCode_1.BAD_REQUEST, "No items currently need reordering.");
         // Fetch unit costs for all items
         const itemIds = forecasts.map((f) => String(f.itemId));

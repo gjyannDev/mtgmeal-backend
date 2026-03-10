@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GetOnlineRidersQuerySchema = exports.EndShiftBodySchema = exports.StartShiftBodySchema = exports.UpdateRiderLocationBodySchema = exports.UpdateRiderProfileBodySchema = exports.CreateRiderProfileBodySchema = exports.OrderIdsParamsSchema = exports.OrderIdParamsSchema = exports.TaskIdParamsSchema = exports.MarkOrderPickedUpBodySchema = exports.GetTasksForRouteOptimizerQuerySchema = exports.AssignRiderWithSequencesBodySchema = exports.UpdateTaskSequencesBodySchema = exports.UpdateTaskStatusBodySchema = exports.CreateAssignedMultipleTaskSchema = exports.AssignRiderBodySchema = exports.CreateDeliveryTasksFromGroupingBodySchema = exports.CreateDeliveryTaskBodySchema = exports.GetRiderTasksQuerySchema = exports.GetRidersQuerySchema = exports.GetDeliveryTasksQuerySchema = exports.GetPickUpOrdersQuerySchema = exports.GetUnassignedOrdersQuerySchema = void 0;
+exports.GetRiderTaskStatsQuerySchema = exports.GetOnlineRidersQuerySchema = exports.EndShiftBodySchema = exports.StartShiftBodySchema = exports.UpdateRiderLocationBodySchema = exports.UpdateRiderProfileBodySchema = exports.CreateRiderProfileBodySchema = exports.OrderIdsParamsSchema = exports.OrderIdParamsSchema = exports.TaskIdParamsSchema = exports.MarkOrderPickedUpBodySchema = exports.GetTasksForRouteOptimizerQuerySchema = exports.AssignRiderWithSequencesBodySchema = exports.UpdateTaskSequencesBodySchema = exports.UpdateTaskStatusBodySchema = exports.CreateAssignedMultipleTaskSchema = exports.AssignRiderBodySchema = exports.CreateDeliveryTasksFromGroupingBodySchema = exports.CreateDeliveryTaskBodySchema = exports.GetRiderTasksQuerySchema = exports.GetRidersQuerySchema = exports.GetDeliveryTasksQuerySchema = exports.GetPickUpOrdersQuerySchema = exports.GetUnassignedOrdersQuerySchema = void 0;
 const common_schema_1 = require("../../shared/schema/common.schema");
 const zod_1 = require("zod");
 const delivery_task_types_1 = require("./types/delivery-task.types");
@@ -87,8 +87,8 @@ exports.CreateDeliveryTaskBodySchema = zod_1.z.object({
 });
 exports.CreateDeliveryTasksFromGroupingBodySchema = zod_1.z.object({
     deliveryDate: common_schema_1.DateSchema,
-    deliveryArea: zod_1.z.string().min(1, "Delivery area is required"),
-    deliveryWindow: DeliveryWindowSchema,
+    deliveryArea: zod_1.z.string().optional(),
+    deliveryWindow: zod_1.z.string().optional(),
 });
 exports.AssignRiderBodySchema = zod_1.z.object({
     riderId: ObjectIdStringSchema,
@@ -167,4 +167,8 @@ exports.StartShiftBodySchema = zod_1.z.object({});
 exports.EndShiftBodySchema = zod_1.z.object({});
 exports.GetOnlineRidersQuerySchema = zod_1.z.object({
     deliveryArea: zod_1.z.string().optional(),
+});
+exports.GetRiderTaskStatsQuerySchema = zod_1.z.object({
+    riderId: ObjectIdStringSchema,
+    deliveryDate: common_schema_1.DateSchema.optional(),
 });
