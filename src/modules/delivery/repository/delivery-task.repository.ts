@@ -1,4 +1,4 @@
-import { Model, PipelineStage } from "mongoose";
+import { Model, PipelineStage, Types } from "mongoose";
 import BaseRepository from "@/shared/BaseRepository";
 import DeliveryTask from "../models/delivery-task.model";
 import {
@@ -309,5 +309,23 @@ export default class DeliveryTaskRepository extends BaseRepository<IDeliveryTask
       rows,
       totalCount: countResult[0]?.totalCount ?? 0,
     };
+  }
+
+  async getRiderTaskStatsCounts({
+    riderId,
+    deliveryDate,
+  }: {
+    riderId: string;
+    deliveryDate?: string;
+  }) {
+    const matchFilter: Record<string, unknown> = {
+      assignedRiderId: new Types.ObjectId(riderId),
+    };
+    if (deliveryDate) matchFilter.deliveryDate = deliveryDate;
+
+    return this.model.aggregate<{ _id: string; count: number }>([
+      { $match: matchFilter },
+      { $group: { _id: "$taskStatus", count: { $sum: 1 } } },
+    ]);
   }
 }

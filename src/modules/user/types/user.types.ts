@@ -19,6 +19,7 @@ export interface IUser {
   healthProfile?: IHealthProfile | null;
   onboardingCompleted: boolean;
   lastLoginAt: Date | null;
+  isAnonymized: boolean;
 }
 
 export interface IUserMethods {

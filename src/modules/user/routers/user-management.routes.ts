@@ -27,7 +27,7 @@ const userManagementController = new UserManagementController(
 
 // All routes require admin authentication
 userManagementRouter.use(authenticate);
-userManagementRouter.use(requireRole(UserRole.Admin));
+userManagementRouter.use(requireRole(UserRole.Admin, UserRole.Rider));
 
 // Get all staff users
 userManagementRouter.get(

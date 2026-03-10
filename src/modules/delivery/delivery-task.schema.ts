@@ -107,8 +107,8 @@ export const CreateDeliveryTaskBodySchema = z.object({
 
 export const CreateDeliveryTasksFromGroupingBodySchema = z.object({
   deliveryDate: DateSchema,
-  deliveryArea: z.string().min(1, "Delivery area is required"),
-  deliveryWindow: DeliveryWindowSchema,
+  deliveryArea: z.string().optional(),
+  deliveryWindow: z.string().optional(),
 });
 
 export const AssignRiderBodySchema = z.object({
@@ -210,6 +210,11 @@ export const GetOnlineRidersQuerySchema = z.object({
   deliveryArea: z.string().optional(),
 });
 
+export const GetRiderTaskStatsQuerySchema = z.object({
+  riderId: ObjectIdStringSchema,
+  deliveryDate: DateSchema.optional(),
+});
+
 // ============ Type Exports ============
 export type GetUnassignedOrdersQuery = z.infer<
   typeof GetUnassignedOrdersQuerySchema
@@ -246,3 +251,6 @@ export type UpdateRiderLocationBody = z.infer<
   typeof UpdateRiderLocationBodySchema
 >;
 export type GetOnlineRidersQuery = z.infer<typeof GetOnlineRidersQuerySchema>;
+export type GetRiderTaskStatsQuery = z.infer<
+  typeof GetRiderTaskStatsQuerySchema
+>;

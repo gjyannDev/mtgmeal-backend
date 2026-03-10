@@ -20,6 +20,7 @@ import {
   GetTasksForRouteOptimizerQuerySchema,
   UpdateRiderLocationBodySchema,
   GetOnlineRidersQuerySchema,
+  GetRiderTaskStatsQuerySchema,
 } from "../delivery-task.schema";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST } from "@/constants/httpStatusCode";
@@ -291,6 +292,20 @@ export default class DeliveryBoardController {
     );
 
     return response.ok(res, profile);
+  });
+
+  getRiderTaskStatsController = catchErrors(async (req, res) => {
+    const result = GetRiderTaskStatsQuerySchema.safeParse(req.query);
+    appAssert(result.success, BAD_REQUEST, "Invalid query parameters");
+
+    const { riderId, deliveryDate } = result.data;
+
+    const data = await this.deliveryTaskService.getRiderTaskStats({
+      riderId,
+      deliveryDate,
+    });
+
+    return response.ok(res, data);
   });
 
   getRiderTasksController = catchErrors(async (req, res) => {

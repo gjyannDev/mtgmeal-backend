@@ -105,13 +105,18 @@ app.use(
       includeSubDomains: true,
       preload: true,
     },
-    crossOriginEmbedderPolicy: true,
+    crossOriginEmbedderPolicy: false,
     crossOriginOpenerPolicy: true,
-    crossOriginResourcePolicy: { policy: "same-origin" },
+    crossOriginResourcePolicy: { policy: "cross-origin" },
     // Explicitly hide X-Powered-By via helmet too
     hidePoweredBy: true,
   }),
 );
+
+app.use("/api/notifications/stream", (req, res, next) => {
+  res.setHeader("X-Accel-Buffering", "no");
+  next();
+});
 
 // ───── Rate Limiters ─────
 app.use("/api/", globalLimiter);
@@ -188,7 +193,7 @@ app.use("/api/meal-plan", mealPlanRouter);
 app.use(
   "/api/uploads",
   authenticate,
-  requireRole(UserRole.Admin, UserRole.Kitchen),
+  requireRole(UserRole.Admin, UserRole.Kitchen, UserRole.Rider),
   uploadRouter,
 );
 app.use("/api/payment", paymentRouter);

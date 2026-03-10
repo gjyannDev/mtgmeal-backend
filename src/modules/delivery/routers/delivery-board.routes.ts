@@ -191,12 +191,18 @@ deliveryBoardRouter.post(
 
 deliveryBoardRouter.patch(
   "/riders/:userId",
-  requireRole(UserRole.Admin, UserRole.Kitchen),
+  requireRole(UserRole.Admin, UserRole.Kitchen, UserRole.Rider),
   validateRequest({
     params: ParamsUserIdSchema,
     body: UpdateRiderProfileBodySchema,
   }),
   deliveryBoardController.updateRiderProfileController,
+);
+
+deliveryBoardRouter.get(
+  "/rider/task-stats",
+  requireRole(UserRole.Rider),
+  deliveryBoardController.getRiderTaskStatsController,
 );
 
 deliveryBoardRouter.get(
@@ -234,28 +240,28 @@ deliveryBoardRouter.get(
 // ============ Route Optimizer Routes ============
 deliveryBoardRouter.get(
   "/route-optimizer/tasks",
-  requireRole(UserRole.Admin, UserRole.Kitchen),
+  requireRole(UserRole.Admin, UserRole.Kitchen, UserRole.Rider),
   validateRequest({ query: GetTasksForRouteOptimizerQuerySchema }),
   deliveryBoardController.getTasksForRouteOptimizerController,
 );
 
 deliveryBoardRouter.patch(
   "/route-optimizer/sequences",
-  requireRole(UserRole.Admin, UserRole.Kitchen),
+  requireRole(UserRole.Admin, UserRole.Kitchen, UserRole.Rider),
   validateRequest({ body: UpdateTaskSequencesBodySchema }),
   deliveryBoardController.updateTaskSequencesController,
 );
 
 deliveryBoardRouter.post(
   "/route-optimizer/create-tasks",
-  requireRole(UserRole.Admin, UserRole.Kitchen),
+  requireRole(UserRole.Admin, UserRole.Kitchen, UserRole.Rider),
   validateRequest({ body: CreateDeliveryTasksFromGroupingBodySchema }),
   deliveryBoardController.createDeliveryTasksWithoutRiderController,
 );
 
 deliveryBoardRouter.post(
   "/route-optimizer/assign-with-sequences",
-  requireRole(UserRole.Admin, UserRole.Kitchen),
+  requireRole(UserRole.Admin, UserRole.Kitchen, UserRole.Rider),
   validateRequest({ body: AssignRiderWithSequencesBodySchema }),
   deliveryBoardController.assignRiderWithSequencesController,
 );

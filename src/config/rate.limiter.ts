@@ -13,10 +13,13 @@ const isWhitelisted = (req: Request): boolean => {
   return whitelistedIPs.size > 0 && whitelistedIPs.has(ip);
 };
 
+const SSE_PATHS = new Set(["/api/notifications/stream"]);
+
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
-  skip: isWhitelisted,
+  skip: (req: Request) =>
+    isWhitelisted(req) || SSE_PATHS.has(req.originalUrl.split("?")[0]),
   keyGenerator: (req: Request) => {
     return req.cookies?.accessToken || ipKeyGenerator(req.ip ?? "");
   },

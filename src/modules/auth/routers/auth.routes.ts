@@ -13,6 +13,7 @@ import {
   resetPasswordByIdSchema,
   resetPasswordSelfServiceSchema,
   verifyOTPSchema,
+  deleteCustomerAccountSchema,
 } from "../auth.schemas";
 import { signInSchema, signUpSchema } from "../../user/user.schema";
 
@@ -79,5 +80,23 @@ authRouter.post(
 //Get
 authRouter.get("/logout", authController.logOutController);
 authRouter.get("/refresh", authController.refreshController);
+
+//Delete Account
+authRouter.post(
+  "/account/delete",
+  authenticate,
+  requireActiveSession,
+  requireRole(UserRole.Customer),
+  validateRequest({ body: deleteCustomerAccountSchema }),
+  authController.deleteCustomerAccountController,
+);
+
+authRouter.get(
+  "/account/delete-check",
+  authenticate,
+  requireActiveSession,
+  requireRole(UserRole.Customer),
+  authController.getDeleteAccountPreCheckController,
+);
 
 export default authRouter;
