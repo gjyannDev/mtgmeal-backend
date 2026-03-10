@@ -62,9 +62,16 @@ app.disable("x-powered-by");
 let server: ReturnType<typeof app.listen> | undefined;
 
 // ───── CORS ─────
+const allowedOrigins = APP_ORIGIN.split(',').map((o) => o.trim());
+
 app.use(
   cors({
-    origin: APP_ORIGIN,
+    origin: (origin, callback) => {
+      // Allow requests with no origin (React Native / mobile apps, Postman, curl)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      callback(new Error(`CORS: origin '${origin}' not allowed`));
+    },
     credentials: true,
   }),
 );
