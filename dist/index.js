@@ -54,8 +54,16 @@ if (env_1.NODE_ENV === "production") {
 app.disable("x-powered-by");
 let server;
 // ───── CORS ─────
+const allowedOrigins = env_1.APP_ORIGIN.split(',').map((o) => o.trim());
 app.use((0, cors_1.default)({
-    origin: env_1.APP_ORIGIN,
+    origin: (origin, callback) => {
+        // Allow requests with no origin (React Native / mobile apps, Postman, curl)
+        if (!origin)
+            return callback(null, true);
+        if (allowedOrigins.includes(origin))
+            return callback(null, true);
+        callback(new Error(`CORS: origin '${origin}' not allowed`));
+    },
     credentials: true,
 }));
 // ───── Security Headers ─────
