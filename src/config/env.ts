@@ -13,8 +13,8 @@ export const PORT = getEnv("PORT", "3000");
 export const MONGO_URL = getEnv("MONGO_URL");
 export const APP_ORIGIN =
   process.env.NODE_ENV === "production"
-    ? getEnv("APP_ORIGIN") // must be https://yourdomain.com
-    : "http://localhost:5173";
+    ? getEnv("APP_ORIGIN") // must be https://yourdomain.com (comma-separated for multiple)
+    : getEnv("APP_ORIGIN", "http://localhost:5173"); // comma-separated origins allowed in dev too
 export const JWT_SECRET = getEnv("JWT_SECRET");
 export const JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
 export const RESEND_API_KEY = getEnv("RESEND_API_KEY");
