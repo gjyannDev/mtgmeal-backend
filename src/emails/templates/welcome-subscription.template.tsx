@@ -49,17 +49,14 @@ export const WelcomeSubscriptionTemplate = ({
           <Text style={infoText}>
             <strong>Delivery Window:</strong> {deliveryWindow}
           </Text>
-          <Text style={infoText}>
-            <strong>Meals Per Day:</strong> {mealsPerDay}
-          </Text>
         </Section>
         <Text style={paragraph}>
           Your first delivery is on the way! Make sure someone is available to
           receive your meals during your selected delivery window.
         </Text>
         <Section style={buttonContainer}>
-          <Button style={button} href="https://mtgmeal.com/dashboard">
-            View Your Dashboard
+          <Button style={button} href="https://mtgmealplan.com/my-orders">
+            View Your Subscriptions
           </Button>
         </Section>
         <Hr style={hr} />
