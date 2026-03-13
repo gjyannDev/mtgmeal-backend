@@ -51,6 +51,7 @@ adminOrdersRouter.get("/delivered-orders/:taskId", (0, validate_request_middlewa
 // ============ Bulk Order Status Routes ============
 // Bulk update order status (Admin endpoint)
 adminOrdersRouter.patch("/orders/bulk-status", (0, validate_request_middleware_1.validateRequest)({ body: order_schema_1.BulkUpdateOrderStatusSchema }), adminOrderController.bulkUpdateOrderStatusController);
+adminOrdersRouter.patch("/orders/bulk-status/by-filter", (0, validate_request_middleware_1.validateRequest)({ body: order_schema_1.BulkUpdateOrderStatusByFilterSchema }), adminOrderController.bulkUpdateOrderStatusByFilterController);
 // ============ On-Hold Orders Routes ============
 // Get all on-hold orders (Admin endpoint)
 adminOrdersRouter.get("/on-hold-orders", (0, validate_request_middleware_1.validateRequest)({ query: order_schema_1.GetOnHoldOrdersQuerySchema }), adminOrderController.getOnHoldOrdersController);

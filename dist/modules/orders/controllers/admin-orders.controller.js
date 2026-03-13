@@ -78,6 +78,17 @@ class AdminOrderController {
             const updatedOrders = await this.adminOrderService.bulkUpdateOrderStatus(orderIds, orderStatus);
             return response_utils_1.default.ok(res, updatedOrders, `Orders updated to ${orderStatus} successfully`);
         });
+        this.bulkUpdateOrderStatusByFilterController = (0, catchError_utils_1.default)(async (req, res) => {
+            const { kitchenDate, deliveryArea, deliveryWindow, customerNotes, orderStatus, } = req.body;
+            const updatedOrders = await this.adminOrderService.bulkUpdateOrderStatusByFilter({
+                kitchenDate,
+                deliveryArea,
+                deliveryWindow,
+                customerNotes,
+                orderStatus,
+            });
+            return response_utils_1.default.ok(res, updatedOrders, `Orders updated to ${orderStatus} successfully`);
+        });
         // ============ On-Hold Orders Controllers ============
         this.getOnHoldOrdersController = (0, catchError_utils_1.default)(async (req, res) => {
             const { deliveryArea, deliveryWindow, pageIndex = 0, pageSize = 10, } = req.query;

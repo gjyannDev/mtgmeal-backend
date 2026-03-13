@@ -7,6 +7,7 @@ const mongoose_1 = __importDefault(require("mongoose"));
 const BaseService_1 = __importDefault(require("../../../shared/BaseService"));
 const cancellation_request_types_1 = require("../types/cancellation-request.types");
 const orders_types_1 = require("../types/orders.types");
+const date_orders_utils_1 = require("../utils/date.orders.utils");
 const delivery_task_types_1 = require("../../../modules/delivery/types/delivery-task.types");
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
@@ -654,6 +655,44 @@ class AdminOrderService {
             for (const order of orders) {
                 (0, appAssert_utils_1.default)(requiredStatuses.includes(order.orderStatus), httpStatusCode_1.BAD_REQUEST, `Order must be in ${requiredStatuses.join(" or ")} status to transition to ${orderStatus}`);
             }
+            await this.orderRepository.updateMany({
+                filter: { _id: { $in: orderIds } },
+                update: { orderStatus },
+            });
+            const updatedOrders = await this.orderRepository.findAllDataInCollection({
+                filter: { _id: { $in: orderIds } },
+                options: { lean: true },
+            });
+            return updatedOrders;
+        };
+        this.bulkUpdateOrderStatusByFilter = async ({ kitchenDate, deliveryArea, deliveryWindow, customerNotes, orderStatus, }) => {
+            const allowedTransitions = {
+                [orders_types_1.OrderStatus.InKitchen]: [orders_types_1.OrderStatus.Scheduled],
+                [orders_types_1.OrderStatus.Prepared]: [orders_types_1.OrderStatus.InKitchen],
+            };
+            const requiredStatuses = allowedTransitions[orderStatus];
+            const filter = {
+                kitchenDate: (0, date_orders_utils_1.parseEncodedQueryDateToISO)(kitchenDate),
+                orderStatus: { $in: requiredStatuses },
+            };
+            if (deliveryArea) {
+                filter.deliveryArea = deliveryArea;
+            }
+            if (deliveryWindow) {
+                filter.deliveryWindow = deliveryWindow;
+            }
+            if (customerNotes === "with_notes") {
+                filter.customerNotes = { $nin: [null, ""] };
+            }
+            else if (customerNotes === "without_notes") {
+                filter.customerNotes = { $in: [null, ""] };
+            }
+            const matchingOrders = await this.orderRepository.findAllDataInCollection({
+                filter,
+                options: { select: "_id", lean: true },
+            });
+            (0, appAssert_utils_1.default)(matchingOrders.length > 0, httpStatusCode_1.NOT_FOUND, "No matching orders found for the selected filters");
+            const orderIds = matchingOrders.map((order) => order._id);
             await this.orderRepository.updateMany({
                 filter: { _id: { $in: orderIds } },
                 update: { orderStatus },

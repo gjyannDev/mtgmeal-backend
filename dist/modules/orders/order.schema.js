@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AllergyReportQuerySchema = exports.CancelOnHoldTaskSchema = exports.GetOnHoldOrdersQuerySchema = exports.GetDeliveredOrdersQuerySchema = exports.BulkUpdateOrderStatusSchema = exports.GetCancellationRequestsQuerySchema = exports.ProcessCancellationRequestSchema = exports.CreateCancellationRequestSchema = exports.CancellationRequestStatusEnum = exports.CancellationReasonEnum = exports.PaginatedDKVQuerySchema = void 0;
+exports.AllergyReportQuerySchema = exports.CancelOnHoldTaskSchema = exports.GetOnHoldOrdersQuerySchema = exports.GetDeliveredOrdersQuerySchema = exports.BulkUpdateOrderStatusByFilterSchema = exports.BulkUpdateOrderStatusSchema = exports.GetCancellationRequestsQuerySchema = exports.ProcessCancellationRequestSchema = exports.CreateCancellationRequestSchema = exports.CancellationRequestStatusEnum = exports.CancellationReasonEnum = exports.PaginatedDKVQuerySchema = void 0;
 const common_schema_1 = require("../../shared/schema/common.schema");
 const zod_1 = __importDefault(require("zod"));
 const DKVFilterQuerySchema = zod_1.default.object({
@@ -63,6 +63,13 @@ exports.BulkUpdateOrderStatusSchema = zod_1.default.object({
     orderIds: zod_1.default
         .array(ObjectIdStringSchema)
         .min(1, "At least one order is required"),
+    orderStatus: zod_1.default.enum(["in_kitchen", "prepared"]),
+});
+exports.BulkUpdateOrderStatusByFilterSchema = zod_1.default.object({
+    kitchenDate: zod_1.default.string().min(1, "Kitchen date is required"),
+    deliveryArea: zod_1.default.string().optional(),
+    deliveryWindow: zod_1.default.string().optional(),
+    customerNotes: zod_1.default.enum(["with_notes", "without_notes"]).optional(),
     orderStatus: zod_1.default.enum(["in_kitchen", "prepared"]),
 });
 // ============ Delivered Orders Schemas ============
