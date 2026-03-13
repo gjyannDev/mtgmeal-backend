@@ -73,6 +73,14 @@ export const BulkUpdateOrderStatusSchema = z.object({
   orderStatus: z.enum(["in_kitchen", "prepared"]),
 });
 
+export const BulkUpdateOrderStatusByFilterSchema = z.object({
+  kitchenDate: z.string().min(1, "Kitchen date is required"),
+  deliveryArea: z.string().optional(),
+  deliveryWindow: z.string().optional(),
+  customerNotes: z.enum(["with_notes", "without_notes"]).optional(),
+  orderStatus: z.enum(["in_kitchen", "prepared"]),
+});
+
 // ============ Delivered Orders Schemas ============
 export const GetDeliveredOrdersQuerySchema = PaginationQuerySchema.extend({
   deliveryArea: z.string().optional(),

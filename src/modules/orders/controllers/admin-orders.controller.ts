@@ -131,6 +131,31 @@ export default class AdminOrderController {
     );
   });
 
+  bulkUpdateOrderStatusByFilterController = catchErrors(async (req, res) => {
+    const {
+      kitchenDate,
+      deliveryArea,
+      deliveryWindow,
+      customerNotes,
+      orderStatus,
+    } = req.body;
+
+    const updatedOrders =
+      await this.adminOrderService.bulkUpdateOrderStatusByFilter({
+        kitchenDate,
+        deliveryArea,
+        deliveryWindow,
+        customerNotes,
+        orderStatus,
+      });
+
+    return response.ok(
+      res,
+      updatedOrders,
+      `Orders updated to ${orderStatus} successfully`,
+    );
+  });
+
   // ============ On-Hold Orders Controllers ============
   getOnHoldOrdersController = catchErrors(async (req, res) => {
     const {

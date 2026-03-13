@@ -18,6 +18,7 @@ import {
   OrderStatus,
   SubscriptionStatus,
 } from "../types/orders.types";
+import { parseEncodedQueryDateToISO } from "../utils/date.orders.utils";
 import { DeliveryTaskStatus } from "@/modules/delivery/types/delivery-task.types";
 import appAssert from "@/utils/appAssert.utils";
 import { BAD_REQUEST, NOT_FOUND } from "@/constants/httpStatusCode";
@@ -909,6 +910,71 @@ export default class AdminOrderService {
         `Order must be in ${requiredStatuses.join(" or ")} status to transition to ${orderStatus}`,
       );
     }
+
+    await this.orderRepository.updateMany({
+      filter: { _id: { $in: orderIds } },
+      update: { orderStatus },
+    });
+
+    const updatedOrders = await this.orderRepository.findAllDataInCollection({
+      filter: { _id: { $in: orderIds } },
+      options: { lean: true },
+    });
+
+    return updatedOrders;
+  };
+
+  bulkUpdateOrderStatusByFilter = async ({
+    kitchenDate,
+    deliveryArea,
+    deliveryWindow,
+    customerNotes,
+    orderStatus,
+  }: {
+    kitchenDate: string;
+    deliveryArea?: string;
+    deliveryWindow?: string;
+    customerNotes?: "with_notes" | "without_notes";
+    orderStatus: OrderStatus.InKitchen | OrderStatus.Prepared;
+  }) => {
+    const allowedTransitions: Record<string, string[]> = {
+      [OrderStatus.InKitchen]: [OrderStatus.Scheduled],
+      [OrderStatus.Prepared]: [OrderStatus.InKitchen],
+    };
+
+    const requiredStatuses = allowedTransitions[orderStatus];
+
+    const filter: Record<string, any> = {
+      kitchenDate: parseEncodedQueryDateToISO(kitchenDate),
+      orderStatus: { $in: requiredStatuses },
+    };
+
+    if (deliveryArea) {
+      filter.deliveryArea = deliveryArea;
+    }
+
+    if (deliveryWindow) {
+      filter.deliveryWindow = deliveryWindow;
+    }
+
+    if (customerNotes === "with_notes") {
+      filter.customerNotes = { $nin: [null, ""] };
+    } else if (customerNotes === "without_notes") {
+      filter.customerNotes = { $in: [null, ""] };
+    }
+
+    const matchingOrders = await this.orderRepository.findAllDataInCollection({
+      filter,
+      options: { select: "_id", lean: true },
+    });
+
+    appAssert(
+      matchingOrders.length > 0,
+      NOT_FOUND,
+      "No matching orders found for the selected filters",
+    );
+
+    const orderIds = matchingOrders.map((order) => order._id);
 
     await this.orderRepository.updateMany({
       filter: { _id: { $in: orderIds } },

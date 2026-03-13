@@ -12,6 +12,7 @@ import {
   GetCancellationRequestsQuerySchema,
   GetDeliveredOrdersQuerySchema,
   BulkUpdateOrderStatusSchema,
+  BulkUpdateOrderStatusByFilterSchema,
   AllergyReportQuerySchema,
   GetOnHoldOrdersQuerySchema,
   CancelOnHoldTaskSchema,
@@ -106,6 +107,12 @@ adminOrdersRouter.patch(
   "/orders/bulk-status",
   validateRequest({ body: BulkUpdateOrderStatusSchema }),
   adminOrderController.bulkUpdateOrderStatusController,
+);
+
+adminOrdersRouter.patch(
+  "/orders/bulk-status/by-filter",
+  validateRequest({ body: BulkUpdateOrderStatusByFilterSchema }),
+  adminOrderController.bulkUpdateOrderStatusByFilterController,
 );
 
 // ============ On-Hold Orders Routes ============
