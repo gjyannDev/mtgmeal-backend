@@ -40,6 +40,7 @@ class SalesService {
                         deliveryType: checkoutData.metadata.deliveryType,
                         label: checkoutData.metadata.label,
                         startDate: checkoutData.metadata.startDate,
+                        customerNotes: checkoutData.metadata.customerNotes,
                         coordinates: checkoutData.metadata.coordinates
                             ? {
                                 latitude: checkoutData.metadata.coordinates.latitude,

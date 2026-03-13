@@ -540,10 +540,11 @@ class DeliveryTaskService {
             const riders = await this.riderProfileCrud.findAllDataInCollection({
                 filter,
                 options: {
-                    lean: true,
+                    populate: "userId",
                 },
             });
-            return riders;
+            // Filter out any rider profiles whose user account no longer exists
+            return riders.filter((r) => r.userId !== null);
         };
         this.getAvailableRidersForOptions = async ({ deliveryArea, deliveryWindow, isActive = true, }) => {
             const options = {
@@ -860,7 +861,9 @@ class DeliveryTaskService {
             return riderProfile;
         };
         /**
-         * End rider shift - sets rider as offline and clears tracking data
+         * End rider shift - sets rider as offline and clears live tracking data.
+         * lastLocationUpdate and trackingStartedAt are intentionally preserved so
+         * the admin roster can show when the rider was last seen and last on shift.
          */
         this.endRiderShift = async (userId) => {
             const riderProfile = await this.riderProfileRepository.findOneAndUpdate({
@@ -869,8 +872,6 @@ class DeliveryTaskService {
                     $set: {
                         isOnline: false,
                         currentLocation: null,
-                        lastLocationUpdate: null,
-                        trackingStartedAt: null,
                     },
                 },
             });

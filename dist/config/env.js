@@ -12,8 +12,8 @@ exports.NODE_ENV = getEnv("NODE_ENV", "development");
 exports.PORT = getEnv("PORT", "3000");
 exports.MONGO_URL = getEnv("MONGO_URL");
 exports.APP_ORIGIN = process.env.NODE_ENV === "production"
-    ? getEnv("APP_ORIGIN") // must be https://yourdomain.com
-    : "http://localhost:5173";
+    ? getEnv("APP_ORIGIN") // must be https://yourdomain.com (comma-separated for multiple)
+    : getEnv("APP_ORIGIN", "http://localhost:5173"); // comma-separated origins allowed in dev too
 exports.JWT_SECRET = getEnv("JWT_SECRET");
 exports.JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
 exports.RESEND_API_KEY = getEnv("RESEND_API_KEY");

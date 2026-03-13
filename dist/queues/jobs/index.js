@@ -9,3 +9,4 @@ require("./subscription.ending.job");
 require("./expire.subscription.job");
 require("./flag.stale.orders.job");
 require("./auto.approve.cancellation.job");
+require("./sync.slot.counter.job");

@@ -51,4 +51,11 @@ async function registerSchedules() {
             "data.cronTime": "0 * * * *",
         },
     });
+    await agenda_client_1.default.every("0 3 * * *", "sync weekly slot counters", { cronTime: "0 3 * * *" }, {
+        ...baseOptions,
+        unique: {
+            name: "sync weekly slot counters",
+            "data.cronTime": "0 3 * * *",
+        },
+    });
 }

@@ -20,6 +20,7 @@ const inventory_deduction_repository_1 = __importDefault(require("../../../modul
 const kitchen_stock_repository_1 = __importDefault(require("../../../modules/inventory/repository/kitchen.stock.repository"));
 const kitchen_stock_services_1 = __importDefault(require("../../../modules/inventory/services/kitchen.stock.services"));
 const stock_adjustment_repository_1 = __importDefault(require("../../../modules/inventory/repository/stock-adjustment.repository"));
+const weekly_slot_services_1 = require("./weekly-slot.services");
 const itemRepository = new item_repository_1.default();
 const mealRepository = new meal_repository_1.default();
 const mealCategoryRepository = new meal_category_repository_1.default();
@@ -193,7 +194,7 @@ class OrderService {
                 select: "_id createdAt startDate endDate mealPlanName daysOccurences subscriptionStatus deliveryType deliveryWindow calories saleTransactionId",
                 populate: {
                     path: "saleTransactionId",
-                    select: "amount metadata.address metadata.label",
+                    select: "amount metadata.address metadata.label metadata.customerNotes",
                 },
                 lean: true,
             };
@@ -242,6 +243,9 @@ class OrderService {
                 options: { new: true },
             });
             (0, appAssert_utils_1.default)(subscription, httpStatusCode_1.NOT_FOUND, "Subscription not found.");
+            // Release the weekly slot so another customer can subscribe
+            const weekStart = subscription.startDate.toISOString().split("T")[0];
+            await (0, weekly_slot_services_1.releaseWeeklySlot)(weekStart);
             // Cancel all scheduled orders for this subscription
             await this.orderRepository.updateMany({
                 filter: {

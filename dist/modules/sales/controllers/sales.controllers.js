@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const response_utils_1 = __importDefault(require("../../../utils/response.utils"));
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const catchError_utils_1 = __importDefault(require("../../../utils/catchError.utils"));
+const luxon_1 = require("luxon");
 const date_orders_utils_1 = require("../../orders/utils/date.orders.utils");
 const VALID_PERIODS = [
     "this_week",
@@ -41,7 +42,29 @@ class SalesController {
             const { transactionDate, paymentMethodUsed } = req.query;
             const query = {};
             if (transactionDate) {
-                query.transactionDate = (0, date_orders_utils_1.parseEncodedQueryDateToISO)(transactionDate);
+                const parsedDate = (0, date_orders_utils_1.parseEncodedQueryDateToISO)(transactionDate);
+                // transactionDate is stored as UTC ISO string; convert selected Manila day
+                // to its UTC start/end range so filtering is by local calendar date.
+                if (parsedDate) {
+                    const startUtc = luxon_1.DateTime.fromISO(parsedDate, {
+                        zone: "Asia/Manila",
+                    })
+                        .startOf("day")
+                        .toUTC()
+                        .toISO();
+                    const endUtc = luxon_1.DateTime.fromISO(parsedDate, {
+                        zone: "Asia/Manila",
+                    })
+                        .endOf("day")
+                        .toUTC()
+                        .toISO();
+                    if (startUtc && endUtc) {
+                        query.transactionDate = {
+                            $gte: startUtc,
+                            $lte: endUtc,
+                        };
+                    }
+                }
             }
             if (paymentMethodUsed && typeof paymentMethodUsed === "string") {
                 query.paymentMethodUsed = paymentMethodUsed;
@@ -54,7 +77,7 @@ class SalesController {
                 filter: query,
                 pageIndex,
                 pageSize,
-                sort: { createdAt: 1 },
+                sort: { createdAt: -1 },
                 options,
             });
             return response_utils_1.default.ok(res, sales_transactions);

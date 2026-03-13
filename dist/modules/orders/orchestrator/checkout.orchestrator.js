@@ -24,6 +24,9 @@ const sse_instance_1 = require("../../../modules/notifications/config/sse.instan
 const user_repository_1 = __importDefault(require("../../../modules/user/repository/user.repository"));
 const email_services_1 = require("../../../emails/email.services");
 const templates_1 = require("../../../emails/templates");
+const app_settings_model_1 = __importDefault(require("../../../modules/user/models/app-settings.model"));
+const subscription_model_1 = __importDefault(require("../../../modules/orders/models/subscription.model"));
+const orders_types_1 = require("../../../modules/orders/types/orders.types");
 const orderRepository = new order_repository_1.default();
 const subscriptionRepository = new subscription_repository_1.default();
 const mealPlanRepository = new meal_plan_repository_1.default();
@@ -63,6 +66,21 @@ const handleCheckoutProcessPaid = async ({ sessionData, paymentEventId, paymentI
                 paymentId,
             });
             (0, appAssert_utils_1.default)(saleTransaction, httpStatusCode_1.NOT_FOUND, "Failed to create sale transaction");
+            // Safety check: verify slot capacity inside transaction
+            const weekStart = sessionData.metadata.startDate;
+            const settings = await app_settings_model_1.default.findOne({}).lean();
+            const maxPerWeek = settings?.subscriptionSettings?.maxActiveSubscriptionsPerWeek ?? 500;
+            const activeCountResult = await subscription_model_1.default.aggregate([
+                {
+                    $match: {
+                        subscriptionStatus: orders_types_1.SubscriptionStatus.Active,
+                        startDate: new Date(weekStart),
+                    },
+                },
+                { $group: { _id: null, count: { $sum: "$quantity" } } },
+            ]).session(session);
+            const currentCount = activeCountResult[0]?.count ?? 0;
+            (0, appAssert_utils_1.default)(currentCount < maxPerWeek, httpStatusCode_1.BAD_REQUEST, `Week ${weekStart} is at full capacity (${currentCount}/${maxPerWeek}). Subscription cannot be created.`);
             // 2) Create subscription
             const subscription = await orderService.createSubscriptionService({
                 metaData: sessionData.metadata,
