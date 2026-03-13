@@ -94,4 +94,17 @@ export async function registerSchedules() {
       },
     },
   );
+
+  await agenda.every(
+    "0 3 * * *",
+    "sync weekly slot counters",
+    { cronTime: "0 3 * * *" },
+    {
+      ...baseOptions,
+      unique: {
+        name: "sync weekly slot counters",
+        "data.cronTime": "0 3 * * *",
+      },
+    },
+  );
 }

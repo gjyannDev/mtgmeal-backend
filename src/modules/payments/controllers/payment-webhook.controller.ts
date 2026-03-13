@@ -127,11 +127,48 @@ export const paymentWebhookController = catchErrors(async (req, res) => {
           customerName: failedAttributes?.billing?.name ?? null,
           amount: failedAttributes?.amount ?? null,
           currency: failedAttributes?.currency ?? "PHP",
+          weekStart: failedAttributes?.metadata?.startDate ?? null,
         });
         logger.info(
           "Enqueued payment.failed event %s to Agenda",
           paymentEventId,
         );
+        break;
+      }
+
+      case "checkout_session.payment.expired":
+      case "checkout_session.payment.failed": {
+        // Re-fetch checkout session to get metadata with startDate
+        let expiredWeekStart: string | null = null;
+        const expiredSessionId = event?.data?.attributes?.data?.id;
+
+        if (expiredSessionId) {
+          try {
+            const response = await paymongoClient.get(
+              `/checkout_sessions/${expiredSessionId}`,
+            );
+            expiredWeekStart =
+              response.data?.data?.attributes?.metadata?.startDate ?? null;
+          } catch (fetchError: any) {
+            logger.error(
+              "Failed to re-fetch expired checkout session %s: %s",
+              expiredSessionId,
+              fetchError?.message ?? fetchError,
+            );
+          }
+        }
+
+        await agenda.now("process failed payment", {
+          paymentEventId,
+          failedCode:
+            type === "checkout_session.payment.expired" ? "expired" : "failed",
+          failedMessage:
+            type === "checkout_session.payment.expired"
+              ? "Checkout session expired"
+              : "Checkout session payment failed",
+          weekStart: expiredWeekStart,
+        });
+        logger.info("Enqueued %s event %s to Agenda", type, paymentEventId);
         break;
       }
 

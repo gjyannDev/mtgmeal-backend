@@ -130,4 +130,5 @@ export type FailedPaymentJob = {
   customerName?: string;
   amount?: number;
   currency?: string;
+  weekStart?: string;
 };

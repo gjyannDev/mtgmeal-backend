@@ -7,3 +7,4 @@ import "./subscription.ending.job";
 import "./expire.subscription.job";
 import "./flag.stale.orders.job";
 import "./auto.approve.cancellation.job";
+import "./sync.slot.counter.job";

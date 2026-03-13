@@ -25,6 +25,9 @@ import {
   WelcomeSubscriptionTemplate,
   PaymentFailedTemplate,
 } from "@/emails/templates";
+import AppSettings from "@/modules/user/models/app-settings.model";
+import Subscription from "@/modules/orders/models/subscription.model";
+import { SubscriptionStatus } from "@/modules/orders/types/orders.types";
 
 const orderRepository = new OrderRepository();
 const subscriptionRepository = new SubscriptionRepository();
@@ -102,6 +105,29 @@ export const handleCheckoutProcessPaid = async ({
           saleTransaction,
           NOT_FOUND,
           "Failed to create sale transaction",
+        );
+
+        // Safety check: verify slot capacity inside transaction
+        const weekStart = sessionData.metadata.startDate;
+        const settings = await AppSettings.findOne({}).lean();
+        const maxPerWeek =
+          settings?.subscriptionSettings?.maxActiveSubscriptionsPerWeek ?? 500;
+
+        const activeCountResult = await Subscription.aggregate([
+          {
+            $match: {
+              subscriptionStatus: SubscriptionStatus.Active,
+              startDate: new Date(weekStart),
+            },
+          },
+          { $group: { _id: null, count: { $sum: "$quantity" } } },
+        ]).session(session);
+
+        const currentCount = activeCountResult[0]?.count ?? 0;
+        appAssert(
+          currentCount < maxPerWeek,
+          BAD_REQUEST,
+          `Week ${weekStart} is at full capacity (${currentCount}/${maxPerWeek}). Subscription cannot be created.`,
         );
 
         // 2) Create subscription

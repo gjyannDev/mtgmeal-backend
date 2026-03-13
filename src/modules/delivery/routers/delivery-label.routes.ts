@@ -37,7 +37,7 @@ const deliveryLabelController = new DeliveryLabelController(
 deliveryLabelRouter.post(
   "/generate",
   authenticate,
-  requireRole(UserRole.Admin),
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({ query: GenerateLabelsQuerySchema }),
   deliveryLabelController.generateLabelsController,
 );
@@ -45,7 +45,7 @@ deliveryLabelRouter.post(
 deliveryLabelRouter.get(
   "/download",
   authenticate,
-  requireRole(UserRole.Admin, UserRole.Rider),
+  requireRole(UserRole.Admin, UserRole.Rider, UserRole.Kitchen),
   validateRequest({ query: GenerateLabelsQuerySchema }),
   deliveryLabelController.downloadLabelsPdfController,
 );

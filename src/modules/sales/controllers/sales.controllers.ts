@@ -1,6 +1,7 @@
 import response from "@/utils/response.utils";
 import { OK } from "../../../constants/httpStatusCode";
 import catchErrors from "../../../utils/catchError.utils";
+import { DateTime } from "luxon";
 import { parseEncodedQueryDateToISO } from "../../orders/utils/date.orders.utils";
 import SalesService from "../services/sales.services";
 import { AnalyticsFilterParams, PeriodFilter } from "../types/sales.types";
@@ -51,9 +52,32 @@ export default class SalesController {
     const query: Record<string, any> = {};
 
     if (transactionDate) {
-      query.transactionDate = parseEncodedQueryDateToISO(
-        transactionDate as string,
-      );
+      const parsedDate = parseEncodedQueryDateToISO(transactionDate as string);
+
+      // transactionDate is stored as UTC ISO string; convert selected Manila day
+      // to its UTC start/end range so filtering is by local calendar date.
+      if (parsedDate) {
+        const startUtc = DateTime.fromISO(parsedDate, {
+          zone: "Asia/Manila",
+        })
+          .startOf("day")
+          .toUTC()
+          .toISO();
+
+        const endUtc = DateTime.fromISO(parsedDate, {
+          zone: "Asia/Manila",
+        })
+          .endOf("day")
+          .toUTC()
+          .toISO();
+
+        if (startUtc && endUtc) {
+          query.transactionDate = {
+            $gte: startUtc,
+            $lte: endUtc,
+          };
+        }
+      }
     }
 
     if (paymentMethodUsed && typeof paymentMethodUsed === "string") {
@@ -71,7 +95,7 @@ export default class SalesController {
         filter: query,
         pageIndex,
         pageSize,
-        sort: { createdAt: 1 },
+        sort: { createdAt: -1 },
         options,
       });
 

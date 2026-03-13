@@ -2,6 +2,7 @@ import { Job } from "agenda";
 import { NOT_FOUND } from "../../constants/httpStatusCode";
 import { handleCheckoutProcessPaid } from "../../modules/orders/orchestrator/checkout.orchestrator";
 import { handleProcessFailedPayment } from "../../modules/orders/orchestrator/checkout.orchestrator";
+import { releaseWeeklySlot } from "../../modules/orders/services/weekly-slot.services";
 import { FailedPaymentJob } from "../../modules/payments/types/payment.types";
 import { PaymentWebhookJob } from "../../modules/sales/types/sales.types";
 import { logger } from "../../utils/logs.utils";
@@ -52,6 +53,11 @@ agenda.define(
 
     try {
       await handleProcessFailedPayment(event);
+
+      // Release the reserved weekly slot if weekStart is present
+      if (event.weekStart) {
+        await releaseWeeklySlot(event.weekStart);
+      }
     } catch (error: any) {
       logger.error(
         "Failed to process failed payment job: %s",

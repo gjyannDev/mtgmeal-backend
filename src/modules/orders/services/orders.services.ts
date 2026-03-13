@@ -36,6 +36,7 @@ import { IInventoryDeductionRunDocument } from "@/modules/inventory/types/kitche
 import KitchenStockRepository from "@/modules/inventory/repository/kitchen.stock.repository";
 import KitchenStockService from "@/modules/inventory/services/kitchen.stock.services";
 import StockAdjustmentRepository from "@/modules/inventory/repository/stock-adjustment.repository";
+import { releaseWeeklySlot } from "./weekly-slot.services";
 
 const itemRepository = new ItemRepository();
 const mealRepository = new MealRepository();
@@ -373,6 +374,10 @@ export default class OrderService {
     });
 
     appAssert(subscription, NOT_FOUND, "Subscription not found.");
+
+    // Release the weekly slot so another customer can subscribe
+    const weekStart = subscription.startDate.toISOString().split("T")[0];
+    await releaseWeeklySlot(weekStart);
 
     // Cancel all scheduled orders for this subscription
     await this.orderRepository.updateMany({
