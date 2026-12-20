@@ -18,6 +18,8 @@ export const APP_ORIGIN =
 export const JWT_SECRET = getEnv("JWT_SECRET");
 export const JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
 export const RESEND_API_KEY = getEnv("RESEND_API_KEY");
+// Production sender. Must use a domain verified in Resend; resend.dev only delivers to your own Resend account email.
+export const EMAIL_FROM = getEnv("EMAIL_FROM", "MTG Meal <onboarding@resend.dev>");
 export const PAYMONGO_SECRET_KEY = getEnv("PAYMONGO_SECRET_KEY");
 export const PAYMONGO_WEBHOOK_SECRET_KEY = getEnv(
   "PAYMONGO_WEBHOOK_SECRET_KEY",

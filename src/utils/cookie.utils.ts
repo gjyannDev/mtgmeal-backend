@@ -4,8 +4,11 @@ import { fifteenMinutesFromNow, thirtyDaysFromNow } from "./date.utils";
 
 const isProduction = process.env.NODE_ENV === "production";
 
+// Production: frontend (Vercel) and backend (Render) are on different sites,
+// so cookies must be SameSite=None (which browsers only accept with Secure).
+// Dev: localhost:5173 -> localhost:3000 is same-site, so Strict works.
 const defaults: CookieOptions = {
-  sameSite: "strict",
+  sameSite: isProduction ? "none" : "strict",
   httpOnly: true,
   secure: isProduction,
 };

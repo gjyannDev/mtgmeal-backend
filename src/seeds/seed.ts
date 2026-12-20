@@ -1,4 +1,5 @@
-import "dotenv/config";
+// Same loader as the server: reads .env.<NODE_ENV> (.env.development via npm scripts)
+import "../config/env-loader.js";
 import connectToMongoDataBase from "@/config/db.connection";
 import { seedMap } from "@/seeds";
 import type { Model } from "mongoose";

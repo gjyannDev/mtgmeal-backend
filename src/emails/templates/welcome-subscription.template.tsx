@@ -11,6 +11,7 @@ import {
   Text,
 } from "@react-email/components";
 import type { WelcomeSubscriptionProps } from "../email.types";
+import { APP_ORIGIN } from "@/config/env";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CSSProperties = Record<string, any>;
@@ -55,7 +56,7 @@ export const WelcomeSubscriptionTemplate = ({
           receive your meals during your selected delivery window.
         </Text>
         <Section style={buttonContainer}>
-          <Button style={button} href="https://mtgmealplan.com/my-orders">
+          <Button style={button} href={`${APP_ORIGIN}/my-orders`}>
             View Your Subscriptions
           </Button>
         </Section>

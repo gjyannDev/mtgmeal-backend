@@ -5,8 +5,13 @@ import { UNAUTHORIZED } from "../../../constants/httpStatusCode";
 import { ISession, SignOptionsAndSecret } from "../types/auth.types";
 import { IUser, UserRole } from "../../user/types/user.types";
 import appAssert from "../../../utils/appAssert.utils";
+import {
+  getAccessTokenCookieOptions,
+  getRefreshTokenCookieOptions,
+} from "../../../utils/cookie.utils";
 
-export const REFRESH_PATH = "/auth/refresh";
+// Must match the refresh cookie path in utils/cookie.utils.ts and the route mount (/api/auth)
+export const REFRESH_PATH = "/api/auth/refresh";
 
 export type AccessTokenPayload = {
   userId: IUser["userId"];
@@ -96,7 +101,9 @@ export const verifyTokenByRole = (
   return decoded;
 };
 
+// Clear with the same attributes the cookies were set with (path, SameSite,
+// Secure), otherwise browsers ignore the clear. Express 5 drops expires here.
 export const clearAuthCookies = (res: Response) =>
   res
-    .clearCookie("accessToken")
-    .clearCookie("refreshToken", { path: REFRESH_PATH });
+    .clearCookie("accessToken", getAccessTokenCookieOptions())
+    .clearCookie("refreshToken", getRefreshTokenCookieOptions());
