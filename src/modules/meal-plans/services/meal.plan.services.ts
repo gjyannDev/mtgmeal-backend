@@ -32,7 +32,7 @@ import { DateTime } from "luxon";
 import agenda from "@/queues/agenda.client";
 import MealPlanCategoryModel from "@/modules/meal-plans/models/meal-plan.category.model";
 import { GoogleGenAI } from "@google/genai";
-import { GEMINI_API_KEY } from "../../../config/env";
+import { GEMINI_API_KEY, GEMINI_MODEL } from "../../../config/env";
 
 export default class MealPlanService {
   private readonly mealPlanCategoryCrud: BaseService<IMealPlanCategoryDocument>;
@@ -399,11 +399,10 @@ export default class MealPlanService {
       ];
 
       const response = await this.genAI.models.generateContent({
-        model: "gemini-2.5-flash-lite",
+        model: GEMINI_MODEL,
         contents,
         config: {
-          temperature: 0.7,
-          maxOutputTokens: 512,
+          maxOutputTokens: 2048, // includes the model's thinking tokens
         },
       });
 

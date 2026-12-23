@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.RATE_LIMIT_WHITELIST = exports.CLOUDINARY_SECRET_KEY = exports.CLOUDINARY_API_KEY = exports.CLOUDINARY_CLOUD_NAME = exports.GEMINI_API_KEY = exports.QR_CODE_JWT_SECRET = exports.LOG_LEVEL = exports.PAYMONGO_WEBHOOK_SECRET_KEY = exports.PAYMONGO_SECRET_KEY = exports.EMAIL_TEST_MODE = exports.EMAIL_FROM = exports.RESEND_API_KEY = exports.JWT_REFRESH_SECRET = exports.JWT_SECRET = exports.APP_ORIGIN = exports.MONGO_URL = exports.PORT = exports.NODE_ENV = void 0;
+exports.RATE_LIMIT_WHITELIST = exports.CLOUDINARY_SECRET_KEY = exports.CLOUDINARY_API_KEY = exports.CLOUDINARY_CLOUD_NAME = exports.GEMINI_MODEL = exports.GEMINI_API_KEY = exports.QR_CODE_JWT_SECRET = exports.LOG_LEVEL = exports.PAYMONGO_WEBHOOK_SECRET_KEY = exports.PAYMONGO_SECRET_KEY = exports.EMAIL_TEST_MODE = exports.EMAIL_FROM = exports.RESEND_API_KEY = exports.JWT_REFRESH_SECRET = exports.JWT_SECRET = exports.APP_ORIGIN = exports.MONGO_URL = exports.PORT = exports.NODE_ENV = void 0;
 const getEnv = (key, defaultValue) => {
     const value = process.env[key] || defaultValue;
     if (value === undefined) {
@@ -26,6 +26,7 @@ exports.PAYMONGO_WEBHOOK_SECRET_KEY = getEnv("PAYMONGO_WEBHOOK_SECRET_KEY");
 exports.LOG_LEVEL = getEnv("LOG_LEVEL");
 exports.QR_CODE_JWT_SECRET = getEnv("QR_CODE_JWT_SECRET");
 exports.GEMINI_API_KEY = getEnv("GEMINI_API_KEY");
+exports.GEMINI_MODEL = getEnv("GEMINI_MODEL", "gemini-3.5-flash-lite");
 exports.CLOUDINARY_CLOUD_NAME = getEnv("CLOUDINARY_CLOUD_NAME");
 exports.CLOUDINARY_API_KEY = getEnv("CLOUDINARY_API_KEY");
 exports.CLOUDINARY_SECRET_KEY = getEnv("CLOUDINARY_SECRET_KEY");

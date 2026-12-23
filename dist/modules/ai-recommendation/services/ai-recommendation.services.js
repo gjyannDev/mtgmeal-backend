@@ -68,11 +68,10 @@ class AIRecommendationService {
         try {
             // Request with JSON mode enabled
             const response = await this.genAI.models.generateContent({
-                model: "gemini-2.5-flash-lite",
+                model: env_1.GEMINI_MODEL,
                 contents: prompt,
                 config: {
-                    temperature: 0.7,
-                    maxOutputTokens: 512,
+                    maxOutputTokens: 2048, // includes the model's thinking tokens
                     responseMimeType: "application/json", // Force JSON output
                 },
             });

@@ -247,11 +247,10 @@ class MealPlanService {
                     { role: "user", parts: [{ text: question }] },
                 ];
                 const response = await this.genAI.models.generateContent({
-                    model: "gemini-2.5-flash-lite",
+                    model: env_1.GEMINI_MODEL,
                     contents,
                     config: {
-                        temperature: 0.7,
-                        maxOutputTokens: 512,
+                        maxOutputTokens: 2048, // includes the model's thinking tokens
                     },
                 });
                 const text = response?.text;

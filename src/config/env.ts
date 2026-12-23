@@ -19,7 +19,10 @@ export const JWT_SECRET = getEnv("JWT_SECRET");
 export const JWT_REFRESH_SECRET = getEnv("JWT_REFRESH_SECRET");
 export const RESEND_API_KEY = getEnv("RESEND_API_KEY");
 // Production sender. Must use a domain verified in Resend; resend.dev only delivers to your own Resend account email.
-export const EMAIL_FROM = getEnv("EMAIL_FROM", "MTG Meal <onboarding@resend.dev>");
+export const EMAIL_FROM = getEnv(
+  "EMAIL_FROM",
+  "MTG Meal <onboarding@resend.dev>",
+);
 // Sends every email to Resend's test inbox (always on in development). For demos without a verified domain.
 export const EMAIL_TEST_MODE =
   NODE_ENV === "development" || getEnv("EMAIL_TEST_MODE", "false") === "true";
@@ -30,6 +33,7 @@ export const PAYMONGO_WEBHOOK_SECRET_KEY = getEnv(
 export const LOG_LEVEL = getEnv("LOG_LEVEL");
 export const QR_CODE_JWT_SECRET = getEnv("QR_CODE_JWT_SECRET");
 export const GEMINI_API_KEY = getEnv("GEMINI_API_KEY");
+export const GEMINI_MODEL = getEnv("GEMINI_MODEL", "gemini-3.5-flash-lite");
 export const CLOUDINARY_CLOUD_NAME = getEnv("CLOUDINARY_CLOUD_NAME");
 export const CLOUDINARY_API_KEY = getEnv("CLOUDINARY_API_KEY");
 export const CLOUDINARY_SECRET_KEY = getEnv("CLOUDINARY_SECRET_KEY");
