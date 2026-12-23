@@ -78,5 +78,5 @@ Then set up the frontend (`mtgmeal-frontend`) and point its `VITE_API_URL` to `h
 - **Node version:** taken from `.nvmrc` (22).
 - **Environment:** add every variable from `.env.example` in the Render dashboard with `NODE_ENV=production`. Leave `PORT` unset. Set `APP_ORIGIN` to your Vercel URL (single URL, no trailing slash).
 - **MongoDB Atlas:** Network Access must allow Render (`0.0.0.0/0`).
-- **Puppeteer (PDF reports):** add `PUPPETEER_CACHE_DIR=/opt/render/project/src/.cache/puppeteer` so Chrome is downloaded inside the project folder during the build and is still there at runtime.
+- **Puppeteer (PDF reports):** add `PUPPETEER_CACHE_DIR=/opt/render/project/src/.cache/puppeteer` so Chrome is downloaded inside the project folder during the build and is still there at runtime. The `postinstall` script downloads Chrome on every install if it is missing, because Render reuses `node_modules` and Puppeteer's own download is then skipped.
 - **PayMongo:** register a webhook pointing to `https://<render-host>/api/payment/webhooks/paymongo` and put its signing secret in `PAYMONGO_WEBHOOK_SECRET_KEY`.
