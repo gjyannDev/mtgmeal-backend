@@ -30,14 +30,18 @@ ordersRouter.get("/get-orders", (0, requireRole_middleware_1.requireRole)(user_t
     query: order_schema_1.PaginatedDKVQuerySchema,
 }), orderController.getDKVOrdersTableDataController);
 ordersRouter.get("/subscriptions", (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), orderController.getAllSubscriptionsWithUsersController);
-ordersRouter.get("/subscriptions/weekly-counts", (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), orderController.getActiveSubscriptionCountsByWeekController);
+ordersRouter.get("/subscriptions/weekly-counts", 
+// Customers need the totals to see which weeks are fully booked
+(0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen, user_types_1.UserRole.Customer), orderController.getActiveSubscriptionCountsByWeekController);
 ordersRouter.get("/get-subscriptions/:userId/list", (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Customer, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsUserIdSchema,
 }), orderController.getAllCustomerSubscriptionsController);
 ordersRouter.get("/get-orders/:subscriptionId/list", (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Customer, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsSubscriptionIdSchema,
 }), orderController.getOrdersSubscriptionController);
-ordersRouter.patch("/subscriptions/:subscriptionId/cancel", (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Customer, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
+ordersRouter.patch("/subscriptions/:subscriptionId/cancel", 
+// Customers must go through a cancellation request (admin approval)
+(0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Kitchen), (0, validate_request_middleware_1.validateRequest)({
     params: common_schema_1.ParamsSubscriptionIdSchema,
 }), orderController.cancelSubscriptionController);
 exports.default = ordersRouter;

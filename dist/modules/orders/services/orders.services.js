@@ -209,7 +209,14 @@ class OrderService {
                 subscriptions,
             };
         };
-        this.getOrdersSubscription = async (subscriptionId) => {
+        this.getOrdersSubscription = async (subscriptionId, ownerId) => {
+            if (ownerId) {
+                const subscription = await this.subscriptionCrud.findOne({
+                    filter: { _id: subscriptionId, userId: ownerId },
+                    options: { select: "_id", lean: true },
+                });
+                (0, appAssert_utils_1.default)(subscription, httpStatusCode_1.NOT_FOUND, "Subscription not found.");
+            }
             const options = {
                 select: "_id orderStatus kitchenDate deliveryDate",
                 lean: true,

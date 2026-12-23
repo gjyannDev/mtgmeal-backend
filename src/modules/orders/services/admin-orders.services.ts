@@ -140,7 +140,12 @@ export default class AdminOrderService {
       },
     });
 
-    appAssert(subscription, NOT_FOUND, "Subscription not found.");
+    // Same error for missing and not-owned, so other customers' IDs aren't revealed
+    appAssert(
+      subscription && subscription.userId.toString() === userId,
+      NOT_FOUND,
+      "Subscription not found.",
+    );
     appAssert(
       subscription.subscriptionStatus === SubscriptionStatus.Active,
       BAD_REQUEST,

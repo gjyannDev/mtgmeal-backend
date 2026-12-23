@@ -3,6 +3,7 @@ import appAssert from "../../../utils/appAssert.utils";
 import catchErrors from "../../../utils/catchError.utils";
 import { CreateSessionSchema } from "../payment.schema";
 import {
+  buildCheckoutPricing,
   createPaymongoCheckoutSessionService,
   createPaymongoRefundService,
 } from "../services/payment.services";
@@ -15,6 +16,8 @@ import { logger } from "../../../utils/logs.utils";
 
 export const createCheckoutSessionController = catchErrors(async (req, res) => {
   const request_data = CreateSessionSchema.parse(req.body);
+  // The order always belongs to the logged-in user, whatever the client sent
+  request_data.metaData.userId = req.userId!.toString();
   const weekStart = request_data.metaData.startDate;
 
   // Fetch max subscriptions per week from app settings
@@ -30,6 +33,9 @@ export const createCheckoutSessionController = catchErrors(async (req, res) => {
     "New subscriptions are currently not available. Please check back later.",
   );
 
+  // Check prices before reserving, so a rejected request never holds a slot
+  const pricing = await buildCheckoutPricing(request_data.metaData);
+
   // Atomically reserve a slot — rejects if week is full
   const reserved = await reserveWeeklySlot(weekStart, maxPerWeek);
   appAssert(
@@ -40,7 +46,7 @@ export const createCheckoutSessionController = catchErrors(async (req, res) => {
 
   try {
     const checkout_session_result =
-      await createPaymongoCheckoutSessionService(request_data);
+      await createPaymongoCheckoutSessionService(request_data, pricing);
     appAssert(
       checkout_session_result,
       BAD_REQUEST,

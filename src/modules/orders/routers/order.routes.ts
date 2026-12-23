@@ -52,7 +52,8 @@ ordersRouter.get(
 );
 ordersRouter.get(
   "/subscriptions/weekly-counts",
-  requireRole(UserRole.Admin, UserRole.Kitchen),
+  // Customers need the totals to see which weeks are fully booked
+  requireRole(UserRole.Admin, UserRole.Kitchen, UserRole.Customer),
   orderController.getActiveSubscriptionCountsByWeekController,
 );
 ordersRouter.get(
@@ -74,7 +75,8 @@ ordersRouter.get(
 
 ordersRouter.patch(
   "/subscriptions/:subscriptionId/cancel",
-  requireRole(UserRole.Admin, UserRole.Customer, UserRole.Kitchen),
+  // Customers must go through a cancellation request (admin approval)
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({
     params: ParamsSubscriptionIdSchema,
   }),

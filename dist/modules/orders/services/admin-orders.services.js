@@ -77,7 +77,8 @@ class AdminOrderService {
                     lean: true,
                 },
             });
-            (0, appAssert_utils_1.default)(subscription, httpStatusCode_1.NOT_FOUND, "Subscription not found.");
+            // Same error for missing and not-owned, so other customers' IDs aren't revealed
+            (0, appAssert_utils_1.default)(subscription && subscription.userId.toString() === userId, httpStatusCode_1.NOT_FOUND, "Subscription not found.");
             (0, appAssert_utils_1.default)(subscription.subscriptionStatus === orders_types_1.SubscriptionStatus.Active, httpStatusCode_1.BAD_REQUEST, "Cannot cancel a subscription that is not active.", "SUBSCRIPTION_NOT_ACTIVE" /* AppErrorCode.SUBSCRIPTION_NOT_ACTIVE */);
             // Check for existing cancellation requests (any status)
             const existingRequest = await this.cancellationRequestCrud.findOne({

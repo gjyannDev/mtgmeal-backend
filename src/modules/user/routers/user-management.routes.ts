@@ -1,6 +1,8 @@
 import { Router } from "express";
 import authenticate from "@/middleware/authenticate.middleware";
 import { requireRole } from "@/middleware/requireRole.middleware";
+import { FORBIDDEN } from "@/constants/httpStatusCode";
+import appAssert from "@/utils/appAssert.utils";
 import { UserRole } from "../types/user.types";
 import UserManagementController from "../controllers/user-management.controller";
 import UserManagementService from "../services/user-management.services";
@@ -25,9 +27,26 @@ const userManagementController = new UserManagementController(
   userManagementService,
 );
 
-// All routes require admin authentication
 userManagementRouter.use(authenticate);
-userManagementRouter.use(requireRole(UserRole.Admin, UserRole.Rider));
+
+// Update rider: admins can update any rider, riders only themselves
+userManagementRouter.patch(
+  "/staff/rider/:userId",
+  requireRole(UserRole.Admin, UserRole.Rider),
+  (req, _res, next) => {
+    appAssert(
+      req.role === UserRole.Admin ||
+        req.userId?.toString() === req.params.userId,
+      FORBIDDEN,
+      "Forbidden: insufficient permissions",
+    );
+    next();
+  },
+  userManagementController.updateRiderUserController,
+);
+
+// All routes below are admin only
+userManagementRouter.use(requireRole(UserRole.Admin));
 
 // Get all staff users
 userManagementRouter.get(
@@ -69,10 +88,6 @@ userManagementRouter.patch(
   userManagementController.updateAdminUserController,
 );
 
-userManagementRouter.patch(
-  "/staff/rider/:userId",
-  userManagementController.updateRiderUserController,
-);
 
 // Delete staff user
 userManagementRouter.delete(

@@ -6,6 +6,8 @@ import SubscriptionRepository from "../repository/subscription.repository";
 import OrderRepository from "../repository/order.repository";
 import DeliveryTaskRepository from "@/modules/delivery/repository/delivery-task.repository";
 import { validateRequest } from "@/middleware/validate-request.middleware";
+import { requireRole } from "@/middleware/requireRole.middleware";
+import { UserRole } from "@/modules/user/types/user.types";
 import {
   CreateCancellationRequestSchema,
   ProcessCancellationRequestSchema,
@@ -52,6 +54,7 @@ const adminOrderController = new AdminOrderController(adminOrderService);
 // Create cancellation request (Customer endpoint)
 adminOrdersRouter.post(
   "/cancellation-requests",
+  requireRole(UserRole.Customer),
   validateRequest({ body: CreateCancellationRequestSchema }),
   adminOrderController.createCancellationRequestController,
 );
@@ -59,6 +62,7 @@ adminOrdersRouter.post(
 // Get all cancellation requests (Admin endpoint)
 adminOrdersRouter.get(
   "/cancellation-requests",
+  requireRole(UserRole.Admin, UserRole.Kitchen), // kitchen dashboard loads this too
   validateRequest({ query: GetCancellationRequestsQuerySchema }),
   adminOrderController.getCancellationRequestsController,
 );
@@ -66,6 +70,7 @@ adminOrdersRouter.get(
 // Get cancellation request by ID
 adminOrdersRouter.get(
   "/cancellation-requests/:requestId",
+  requireRole(UserRole.Admin),
   validateRequest({
     params: ParamsRequestIdSchema,
   }),
@@ -75,6 +80,7 @@ adminOrdersRouter.get(
 // Process cancellation request (Admin endpoint)
 adminOrdersRouter.patch(
   "/cancellation-requests/:requestId/process",
+  requireRole(UserRole.Admin),
   validateRequest({
     params: ParamsRequestIdSchema,
     body: ProcessCancellationRequestSchema,
@@ -87,6 +93,7 @@ adminOrdersRouter.patch(
 // Get all delivered orders (Admin endpoint)
 adminOrdersRouter.get(
   "/delivered-orders",
+  requireRole(UserRole.Admin),
   validateRequest({ query: GetDeliveredOrdersQuerySchema }),
   adminOrderController.getDeliveredOrdersController,
 );
@@ -94,6 +101,7 @@ adminOrdersRouter.get(
 // Get delivered order by ID
 adminOrdersRouter.get(
   "/delivered-orders/:taskId",
+  requireRole(UserRole.Admin),
   validateRequest({
     params: ParamsTaskIdSchema,
   }),
@@ -105,12 +113,14 @@ adminOrdersRouter.get(
 // Bulk update order status (Admin endpoint)
 adminOrdersRouter.patch(
   "/orders/bulk-status",
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({ body: BulkUpdateOrderStatusSchema }),
   adminOrderController.bulkUpdateOrderStatusController,
 );
 
 adminOrdersRouter.patch(
   "/orders/bulk-status/by-filter",
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({ body: BulkUpdateOrderStatusByFilterSchema }),
   adminOrderController.bulkUpdateOrderStatusByFilterController,
 );
@@ -120,6 +130,7 @@ adminOrdersRouter.patch(
 // Get all on-hold orders (Admin endpoint)
 adminOrdersRouter.get(
   "/on-hold-orders",
+  requireRole(UserRole.Admin),
   validateRequest({ query: GetOnHoldOrdersQuerySchema }),
   adminOrderController.getOnHoldOrdersController,
 );
@@ -127,6 +138,7 @@ adminOrdersRouter.get(
 // Get on-hold order by task ID
 adminOrdersRouter.get(
   "/on-hold-orders/:taskId",
+  requireRole(UserRole.Admin),
   validateRequest({ params: ParamsTaskIdSchema }),
   adminOrderController.getOnHoldOrderByIdController,
 );
@@ -134,6 +146,7 @@ adminOrdersRouter.get(
 // Cancel on-hold task and associated subscription (Admin endpoint)
 adminOrdersRouter.post(
   "/on-hold-orders/:taskId/cancel",
+  requireRole(UserRole.Admin),
   validateRequest({
     params: ParamsTaskIdSchema,
     body: CancelOnHoldTaskSchema,
@@ -146,6 +159,7 @@ adminOrdersRouter.post(
 // Download allergy exclusion report PDF (Admin endpoint)
 adminOrdersRouter.get(
   "/allergy-report/download",
+  requireRole(UserRole.Admin, UserRole.Kitchen),
   validateRequest({ query: AllergyReportQuerySchema }),
   adminOrderController.downloadAllergyReportController,
 );

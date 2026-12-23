@@ -1,5 +1,6 @@
 import appAssert from "@/utils/appAssert.utils";
-import { NOT_FOUND, OK } from "../../../constants/httpStatusCode";
+import { FORBIDDEN, NOT_FOUND, OK } from "../../../constants/httpStatusCode";
+import { UserRole } from "@/modules/user/types/user.types";
 import catchErrors from "../../../utils/catchError.utils";
 import OrderService from "../services/orders.services";
 import response from "@/utils/response.utils";
@@ -40,6 +41,12 @@ export default class OrderController {
   getAllCustomerSubscriptionsController = catchErrors(async (req, res) => {
     const { userId } = req.params as { userId: string };
     appAssert(userId, NOT_FOUND, "User ID is Missing.");
+    // Staff can view any customer, customers only themselves
+    appAssert(
+      req.role !== UserRole.Customer || req.userId?.toString() === userId,
+      FORBIDDEN,
+      "Forbidden: insufficient permissions",
+    );
 
     const { subscriptions } =
       await this.orderService.getAllCustomerSubscriptions(userId);
@@ -51,8 +58,11 @@ export default class OrderController {
     const { subscriptionId } = req.params as { subscriptionId: string };
     appAssert(subscriptionId, NOT_FOUND, "Subscription ID is Missing.");
 
-    const { orders } =
-      await this.orderService.getOrdersSubscription(subscriptionId);
+    // Customers can only view orders of their own subscriptions
+    const { orders } = await this.orderService.getOrdersSubscription(
+      subscriptionId,
+      req.role === UserRole.Customer ? req.userId!.toString() : undefined,
+    );
 
     return response.ok(res, orders);
   });

@@ -6,6 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const authenticate_middleware_1 = __importDefault(require("../../../middleware/authenticate.middleware"));
 const requireRole_middleware_1 = require("../../../middleware/requireRole.middleware");
+const httpStatusCode_1 = require("../../../constants/httpStatusCode");
+const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
 const user_types_1 = require("../types/user.types");
 const user_management_controller_1 = __importDefault(require("../controllers/user-management.controller"));
 const user_management_services_1 = __importDefault(require("../services/user-management.services"));
@@ -20,9 +22,15 @@ const riderProfileRepository = new rider_profile_repository_1.default();
 // Initialize service and controller
 const userManagementService = new user_management_services_1.default(userRepository, adminProfileRepository, riderProfileRepository);
 const userManagementController = new user_management_controller_1.default(userManagementService);
-// All routes require admin authentication
 userManagementRouter.use(authenticate_middleware_1.default);
-userManagementRouter.use((0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Rider));
+// Update rider: admins can update any rider, riders only themselves
+userManagementRouter.patch("/staff/rider/:userId", (0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin, user_types_1.UserRole.Rider), (req, _res, next) => {
+    (0, appAssert_utils_1.default)(req.role === user_types_1.UserRole.Admin ||
+        req.userId?.toString() === req.params.userId, httpStatusCode_1.FORBIDDEN, "Forbidden: insufficient permissions");
+    next();
+}, userManagementController.updateRiderUserController);
+// All routes below are admin only
+userManagementRouter.use((0, requireRole_middleware_1.requireRole)(user_types_1.UserRole.Admin));
 // Get all staff users
 userManagementRouter.get("/staff", userManagementController.getAllStaffUsersController);
 // Create staff user (unified endpoint)
@@ -35,7 +43,6 @@ userManagementRouter.post("/staff/rider", userManagementController.createRiderUs
 userManagementRouter.patch("/staff/:userId/toggle-status", userManagementController.toggleUserStatusController);
 // Update staff user
 userManagementRouter.patch("/staff/admin/:userId", userManagementController.updateAdminUserController);
-userManagementRouter.patch("/staff/rider/:userId", userManagementController.updateRiderUserController);
 // Delete staff user
 userManagementRouter.delete("/staff/:userId", userManagementController.deleteStaffUserController);
 exports.default = userManagementRouter;

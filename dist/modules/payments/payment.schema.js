@@ -53,7 +53,7 @@ exports.MetaDataSchema = zod_1.z.object({
     unitPrice: zod_1.z.number(),
     mealsPerDay: zod_1.z.number(),
     calories: zod_1.z.number(),
-    quantity: zod_1.z.number(),
+    quantity: zod_1.z.number().int().min(1, "Quantity must be at least 1"),
     days: zod_1.z.number().int().min(1, "Days is required"),
     deliveryWindow: zod_1.z.string().min(1, "Deliveyr window is required"),
     deliveryType: zod_1.z.string().min(1, "Deliveyr type is required"),

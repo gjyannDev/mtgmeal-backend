@@ -59,7 +59,7 @@ export const MetaDataSchema = z.object({
   unitPrice: z.number(),
   mealsPerDay: z.number(),
   calories: z.number(),
-  quantity: z.number(),
+  quantity: z.number().int().min(1, "Quantity must be at least 1"),
   days: z.number().int().min(1, "Days is required"),
   deliveryWindow: z.string().min(1, "Deliveyr window is required"),
   deliveryType: z.string().min(1, "Deliveyr type is required"),
