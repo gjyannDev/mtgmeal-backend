@@ -138,6 +138,7 @@ app.get("/", (req, res) => {
 });
 const SENSITIVE_FIELDS = [
     "password",
+    "confirmPassword",
     "currentPassword",
     "newPassword",
     "token",

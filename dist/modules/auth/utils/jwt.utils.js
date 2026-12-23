@@ -8,7 +8,9 @@ const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const env_1 = require("../../../config/env");
 const httpStatusCode_1 = require("../../../constants/httpStatusCode");
 const appAssert_utils_1 = __importDefault(require("../../../utils/appAssert.utils"));
-exports.REFRESH_PATH = "/auth/refresh";
+const cookie_utils_1 = require("../../../utils/cookie.utils");
+// Must match the refresh cookie path in utils/cookie.utils.ts and the route mount (/api/auth)
+exports.REFRESH_PATH = "/api/auth/refresh";
 exports.accessTokenSignOptions = {
     expiresIn: "15m",
     secret: env_1.JWT_SECRET,
@@ -63,7 +65,9 @@ const verifyTokenByRole = (token, role, options) => {
     return decoded;
 };
 exports.verifyTokenByRole = verifyTokenByRole;
+// Clear with the same attributes the cookies were set with (path, SameSite,
+// Secure), otherwise browsers ignore the clear. Express 5 drops expires here.
 const clearAuthCookies = (res) => res
-    .clearCookie("accessToken")
-    .clearCookie("refreshToken", { path: exports.REFRESH_PATH });
+    .clearCookie("accessToken", (0, cookie_utils_1.getAccessTokenCookieOptions)())
+    .clearCookie("refreshToken", (0, cookie_utils_1.getRefreshTokenCookieOptions)());
 exports.clearAuthCookies = clearAuthCookies;

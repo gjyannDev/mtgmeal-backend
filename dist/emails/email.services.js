@@ -5,11 +5,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendEmailWithReact = exports.sendEmail = void 0;
 const resend_1 = __importDefault(require("../config/resend"));
+const env_1 = require("../config/env");
 const logs_utils_1 = require("../utils/logs.utils");
-const getFromEmail = () => process.env.NODE_ENV === "development"
-    ? "onboarding@resend.dev"
-    : "MTG Meal <noreply@mtgmealplan.com>";
-const getToEmail = (to) => process.env.NODE_ENV === "development" ? "delivered@resend.dev" : to;
+const getFromEmail = () => env_1.EMAIL_TEST_MODE ? "onboarding@resend.dev" : env_1.EMAIL_FROM;
+const getToEmail = (to) => env_1.EMAIL_TEST_MODE ? "delivered@resend.dev" : to;
 /**
  * Send email with HTML content
  */
@@ -22,7 +21,13 @@ const sendEmail = async ({ to, subject, html, text, }) => {
             html,
             text: text || "",
         });
-        logs_utils_1.logger.info(`Email sent successfully to ${to}: ${subject}`);
+        // Resend returns API errors instead of throwing them
+        if (result.error) {
+            logs_utils_1.logger.error(`Failed to send email to ${to}: ${result.error.message}`);
+        }
+        else {
+            logs_utils_1.logger.info(`Email sent successfully to ${to}: ${subject}`);
+        }
         return result;
     }
     catch (error) {
@@ -43,7 +48,13 @@ const sendEmailWithReact = async ({ to, subject, react, }) => {
             subject,
             react,
         });
-        logs_utils_1.logger.info(`React email sent successfully to ${to}: ${subject}`);
+        // Resend returns API errors instead of throwing them
+        if (result.error) {
+            logs_utils_1.logger.error(`Failed to send React email to ${to}: ${result.error.message}`);
+        }
+        else {
+            logs_utils_1.logger.info(`React email sent successfully to ${to}: ${subject}`);
+        }
         return result;
     }
     catch (error) {

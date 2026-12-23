@@ -3,8 +3,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.setAuthCookies = exports.getRefreshTokenCookieOptions = exports.getAccessTokenCookieOptions = void 0;
 const date_utils_1 = require("./date.utils");
 const isProduction = process.env.NODE_ENV === "production";
+// Production: frontend (Vercel) and backend (Render) are on different sites,
+// so cookies must be SameSite=None (which browsers only accept with Secure).
+// Dev: localhost:5173 -> localhost:3000 is same-site, so Strict works.
 const defaults = {
-    sameSite: "strict",
+    sameSite: isProduction ? "none" : "strict",
     httpOnly: true,
     secure: isProduction,
 };

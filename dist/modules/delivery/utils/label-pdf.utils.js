@@ -218,7 +218,7 @@ const buildLabelHtml = (label, logoBase64) => {
         <span class="allergy-warning">
           <b>Food Allergy Warning:</b> peanuts, soy, milk, eggs, wheat or fish.
         </span>
-        <span class="footer-brand">MTG Meal Plan | mtgmealplan.com</span>
+        <span class="footer-brand">MTG Meal Plan</span>
       </div>
 
     </div>`;

@@ -3,7 +3,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-require("dotenv/config");
+// Same loader as the server: reads .env.<NODE_ENV> (.env.development via npm scripts)
+require("../config/env-loader.js");
 const db_connection_1 = __importDefault(require("../config/db.connection"));
 const seeds_1 = require("../seeds");
 const seedNameArg = process.argv.find((arg) => ["items", "meals", "weeklyMenu"].includes(arg));

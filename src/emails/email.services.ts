@@ -1,5 +1,5 @@
 import resend from "@/config/resend";
-import { EMAIL_FROM } from "@/config/env";
+import { EMAIL_FROM, EMAIL_TEST_MODE } from "@/config/env";
 import { logger } from "@/utils/logs.utils";
 import * as React from "react";
 
@@ -17,10 +17,10 @@ export type SendEmailWithReactParams = {
 };
 
 const getFromEmail = () =>
-  process.env.NODE_ENV === "development" ? "onboarding@resend.dev" : EMAIL_FROM;
+  EMAIL_TEST_MODE ? "onboarding@resend.dev" : EMAIL_FROM;
 
 const getToEmail = (to: string) =>
-  process.env.NODE_ENV === "development" ? "delivered@resend.dev" : to;
+  EMAIL_TEST_MODE ? "delivered@resend.dev" : to;
 
 /**
  * Send email with HTML content
@@ -40,7 +40,12 @@ export const sendEmail = async ({
       text: text || "",
     });
 
-    logger.info(`Email sent successfully to ${to}: ${subject}`);
+    // Resend returns API errors instead of throwing them
+    if (result.error) {
+      logger.error(`Failed to send email to ${to}: ${result.error.message}`);
+    } else {
+      logger.info(`Email sent successfully to ${to}: ${subject}`);
+    }
     return result;
   } catch (error) {
     logger.error(`Failed to send email to ${to}: ${(error as Error).message}`);
@@ -65,7 +70,14 @@ export const sendEmailWithReact = async ({
       react,
     });
 
-    logger.info(`React email sent successfully to ${to}: ${subject}`);
+    // Resend returns API errors instead of throwing them
+    if (result.error) {
+      logger.error(
+        `Failed to send React email to ${to}: ${result.error.message}`,
+      );
+    } else {
+      logger.info(`React email sent successfully to ${to}: ${subject}`);
+    }
     return result;
   } catch (error) {
     logger.error(
